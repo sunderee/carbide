@@ -87,7 +87,10 @@ stable**. Publication depends on its complete result, including gallery checks:
   not establish correct font selection in a consuming app.
 - **Browser component contracts** — the explicit `tool/pr_chrome_suites.json`
   subset runs in Chrome on every PR, including component focus, state,
-  semantics, scaling, RTL and overlay lifetimes. Run
+  semantics, scaling, RTL and overlay lifetimes. It must cover every component
+  family that imports a `lib/src/utils/native_*` bridge plus the high-risk
+  interactive families pinned in `tool/run_pr_chrome.py`;
+  `python3 tool/test_pr_chrome_suites.py` enforces both. Run
   `python3 tool/run_pr_chrome.py` locally with Chrome available. These are
   behavior checks: browser test fonts are placeholders and their pixels are
   excluded from golden comparison.
@@ -95,6 +98,13 @@ stable**. Publication depends on its complete result, including gallery checks:
   page and preview in a release browser; the same job builds the deployed WASM
   configuration. Deployment downloads that verified artifact and depends on
   the complete verification result.
+- **Native bridge contracts** — VM coverage cannot see the
+  `native_*_web.dart` bridges, so the manifest's `nativeContracts` give every
+  bridge at least one gallery contract in a real browser. They run in parallel
+  shards (`gallery-web.yaml`), each keeping its debug/release mode inside the
+  15-minute job limit. With chromedriver on port 4444, run one shard with
+  `python3 tool/run_pr_chrome.py --native-shard focus`. A new bridge fails
+  the manifest check until a contract names it.
 - **Minimum SDK** — `tool/sdk_floor.py` cross-checks both independent packages
   (tested by `tool/test_sdk_floor.py`), installs their declared Flutter floor
   and verifies its bundled Dart version. Both packages are analyzed and tested
@@ -119,14 +129,18 @@ Off-PR cadence: **OS matrix** is a broader scheduled canary
 Windows (text goldens get the lenient off-Linux bound), the dart:io-free
 suites on the web platform (`--platform chrome`, goldens skipped), and the
 gallery's `integration_test/` contracts driven in a real browser — the same
-configuration the deployed gallery ships. Native web contracts run in six
-parallel groups (gallery, lifecycle, data, controls, pickers, preferences),
-each preserving its debug/release modes and limited to 15 minutes. A failing
-group does not cancel the others, so the full matrix remains visible.
+configuration the deployed gallery ships. The web run includes every
+dart:io-free component test directory; `tool/platform_support.py` fails when
+one is missing. Native web contracts other than the PR bridge shards run in
+six parallel groups (gallery, lifecycle, data, controls, pickers,
+preferences), each preserving its debug/release modes and limited to 15
+minutes; the generator also rejects a bridge contract repeated there. A
+failing group does not cancel the others, so the full matrix remains visible.
 It also runs when its workflow changes. Its macOS/Windows hosts run widget
 tests; they do not prove native Android/iOS runners. The PR Chrome subset,
-native route smoke and minimum-SDK jobs are in the shared verification graph,
-so both publication and gallery deployment depend on them. CI runs on all PR
+native bridge shards, native route smoke and minimum-SDK jobs are in the
+shared verification graph, so both publication and gallery deployment depend
+on them. CI runs on all PR
 bases, including stacked branches; branch-protection configuration is separate
 from these workflow definitions.
 
