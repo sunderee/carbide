@@ -6,10 +6,13 @@ import re
 import subprocess
 import tempfile
 import urllib.parse
-from sdk_floor import read_floor
+from sdk_floor import package_floor
 
 ROOT = Path(__file__).resolve().parents[1]
+# Release adoption guides record the floor of their own release. They are
+# historical, so only their API examples are checked against the live package.
 GUIDE = ROOT / 'docs/releases/0.5.0-adoption.md'
+FLOOR_CITATION = ROOT / 'CONTRIBUTING.md'
 
 
 def headings(source):
@@ -48,6 +51,13 @@ def check_links(files, root=ROOT):
     return count
 
 
+def check_floor_citation(source, floor):
+    """Require the hand-written contributor citation to match the package floor."""
+    expected = f"Flutter {floor['flutter']} / Dart {floor['sdk']}"
+    if expected not in ' '.join(source.split()):
+        raise ValueError(f'{FLOOR_CITATION.name} does not cite the package floor {expected}')
+
+
 def examples(source):
     blocks = re.findall(r'```dart\n([\s\S]*?)```', source)
     if not blocks:
@@ -73,11 +83,8 @@ def main():
     print(f'Documentation: {count} local file/heading links resolve.')
     if args.links_only:
         return
-    floor = read_floor((ROOT / 'pubspec.yaml').read_text())
-    guide = GUIDE.read_text()
-    if f"Flutter {floor['flutter']} / Dart {floor['sdk']}" not in guide:
-        raise ValueError('Adoption guide SDK floor differs from the package')
-    sources = examples(guide)
+    check_floor_citation(FLOOR_CITATION.read_text(), package_floor())
+    sources = examples(GUIDE.read_text())
     with tempfile.TemporaryDirectory(prefix='.compiled-doc-examples-', dir=ROOT / 'example') as directory:
         scratch = Path(directory)
         for index, source in enumerate(sources):

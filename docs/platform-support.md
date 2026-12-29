@@ -19,7 +19,7 @@ platform file adapter was exercised.
 
 PR, deployment, publication and rehearsal reuse the complete verification graph.
 Both independent packages are analyzed/tested at their declared minimum Flutter
-3.47.6 / Dart 3.13.5; latest stable is checked separately.
+3.50.4 / Dart 3.14.4; latest stable is checked separately.
 The host/browser canary is scheduled with UTC cron `30 5 * * 1` and can
 be dispatched manually. Editing its workflow also triggers it on that PR.
 A scheduled canary passing does not mean every PR executed native desktop or
@@ -62,7 +62,7 @@ screen-reader gestures and hardware combinations still need host-app validation.
 ## Target-size policy
 
 Flutter's test guidelines require 48×48 logical pixels for Android and 44×44 for
-iOS ([SDK source](https://github.com/flutter/flutter/blob/3.47.6/packages/flutter_test/lib/src/accessibility.dart)).
+iOS ([SDK source](https://github.com/flutter/flutter/blob/3.50.4/packages/flutter_test/lib/src/accessibility.dart)).
 Carbide's interactive family tests use the stricter Android guideline for full
 controls. Compact Carbon sizes can be below it: reviewed axis overrides name
 the pinned Carbon specification beside the test. They are intentional density

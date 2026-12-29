@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import re
 from gallery_coverage import catalog
-from sdk_floor import read_floor
+from sdk_floor import package_floor
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / 'docs/platform-support.md'
@@ -85,9 +85,7 @@ def facts(root=ROOT):
     workflows = root / '.github/workflows'
     data = classify(*[(workflows / name).read_text() for name in [
         'ci.yaml', 'verify.yaml', 'gallery-web.yaml', 'os-matrix.yaml']])
-    data['floor'] = read_floor((root / 'pubspec.yaml').read_text())
-    if data['floor'] != read_floor((root / 'example/pubspec.yaml').read_text()):
-        raise ValueError('Root and gallery SDK floors differ')
+    data['floor'] = package_floor(root)
     data['chromeSuites'] = len(json.loads((root / 'tool/pr_chrome_suites.json').read_text())['suites'])
     data['routes'] = len(catalog(root))
     return data
@@ -158,7 +156,7 @@ screen-reader gestures and hardware combinations still need host-app validation.
 ## Target-size policy
 
 Flutter's test guidelines require 48×48 logical pixels for Android and 44×44 for
-iOS ([SDK source](https://github.com/flutter/flutter/blob/3.47.6/packages/flutter_test/lib/src/accessibility.dart)).
+iOS ([SDK source](https://github.com/flutter/flutter/blob/{data['floor']['flutter']}/packages/flutter_test/lib/src/accessibility.dart)).
 Carbide's interactive family tests use the stricter Android guideline for full
 controls. Compact Carbon sizes can be below it: reviewed axis overrides name
 the pinned Carbon specification beside the test. They are intentional density

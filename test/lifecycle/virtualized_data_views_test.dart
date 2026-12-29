@@ -5,10 +5,12 @@
 import 'dart:ui' show SemanticsRole;
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import '../support/golden.dart';
 import '../support/legibility.dart';
@@ -60,6 +62,10 @@ void check(String name, WidgetTesterCallback body) =>
       }
     });
 void main() {
+  // Leak tracking stays on for the VM run of this file. On the web with
+  // Flutter 3.50, the tracker's records for these 1,000-row sweeps fill
+  // Chrome's 4 GB renderer heap and crash the browser suite.
+  if (kIsWeb) LeakTesting.settings = LeakTesting.settings.withIgnoredAll();
   for (final sticky in [false, true]) {
     check('1,000 virtual table rows stay bounded with sticky=$sticky', (
       tester,

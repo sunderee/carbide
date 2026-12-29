@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import unittest
-from platform_support import ROOT, classify, run_commands
+from platform_support import ROOT, classify, facts, render, run_commands
 
 class PlatformSupportTests(unittest.TestCase):
     def setUp(self):
@@ -29,4 +29,10 @@ class PlatformSupportTests(unittest.TestCase):
     def test_changed_host_matrix_requires_review(self):
         self.sources[3] = self.sources[3].replace('os: [macos-latest, windows-latest]', 'os: [ubuntu-latest]')
         with self.assertRaisesRegex(ValueError, 'platform set'): classify(*self.sources)
+    def test_sdk_source_link_follows_package_floor(self):
+        data = facts()
+        data['floor'] = {'flutter': '9.8.7', 'sdk': '6.5.4'}
+        report = render(data)
+        self.assertIn('flutter/blob/9.8.7/packages/flutter_test/', report)
+        self.assertIn('Flutter\n9.8.7 / Dart 6.5.4', report)
 if __name__ == '__main__': unittest.main()

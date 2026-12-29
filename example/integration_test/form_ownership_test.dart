@@ -202,7 +202,10 @@ void _expectInput(String text) {
   expect(identical(input.getRootNode().activeElement, input), isTrue);
 }
 
-_Element _input() => _document.querySelector('input,textarea')!;
+// Scoped to the semantics tree: Flutter 3.50 places an autofill form with a
+// submit input ahead of it in document order while editing is active.
+_Element _input() =>
+    _document.querySelector('flt-semantics input, flt-semantics textarea')!;
 
 @JS('document')
 external _Document get _document;

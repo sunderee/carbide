@@ -54,8 +54,10 @@ void main() {
   testWidgets('text renders in the bundled Plex families', (
     WidgetTester tester,
   ) async {
-    await loadCarbidePlexFonts();
-
+    // `flutter_test_config.dart` has already registered the Plex families.
+    // Loading them again here would deliver a late `fontsChange` message
+    // after the paragraphs attach, leaving a relayout frame callback pending
+    // at teardown.
     await tester.pumpWidget(
       const Directionality(
         textDirection: TextDirection.ltr,
