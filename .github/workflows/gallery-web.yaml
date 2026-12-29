@@ -71,7 +71,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [text-entry, focus, navigation]
+        shard: [controls, focus, navigation]
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2

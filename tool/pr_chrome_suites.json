@@ -44,28 +44,40 @@
   ],
   "nativeContracts": [
     {
-      "shard": "text-entry",
+      "shard": "controls",
       "target": "integration_test/text_area_limit_test.dart",
       "mode": "debug",
       "bridges": ["native_text_composition"]
     },
     {
-      "shard": "text-entry",
+      "shard": "controls",
       "target": "integration_test/number_input_commit_test.dart",
       "mode": "debug",
       "bridges": ["native_text_composition", "native_text_value"]
     },
     {
-      "shard": "text-entry",
+      "shard": "controls",
       "target": "integration_test/slider_state_test.dart",
       "mode": "debug",
       "bridges": ["native_range_semantics", "native_text_value"]
     },
     {
-      "shard": "text-entry",
+      "shard": "controls",
       "target": "integration_test/reduced_motion_test.dart",
       "mode": "release",
       "bridges": []
+    },
+    {
+      "shard": "controls",
+      "target": "integration_test/tabs_release_contract_test.dart",
+      "mode": "release",
+      "bridges": []
+    },
+    {
+      "shard": "controls",
+      "target": "integration_test/tabs_overflow_test.dart",
+      "mode": "release",
+      "bridges": ["native_tab_semantics"]
     },
     {
       "shard": "focus",
@@ -90,18 +102,6 @@
       "target": "integration_test/high_contrast_test.dart",
       "mode": "release",
       "bridges": ["native_control_focus"]
-    },
-    {
-      "shard": "navigation",
-      "target": "integration_test/tabs_release_contract_test.dart",
-      "mode": "release",
-      "bridges": []
-    },
-    {
-      "shard": "navigation",
-      "target": "integration_test/tabs_overflow_test.dart",
-      "mode": "release",
-      "bridges": ["native_tab_semantics"]
     },
     {
       "shard": "navigation",

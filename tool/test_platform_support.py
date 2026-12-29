@@ -34,14 +34,14 @@ class PlatformSupportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'platform set'): classify(*self.sources)
     def test_native_bridge_shards_are_classified(self):
         result = classify(*self.sources)
-        self.assertEqual(result['nativeShards'], ['text-entry', 'focus', 'navigation'])
+        self.assertEqual(result['nativeShards'], ['controls', 'focus', 'navigation'])
         self.assertIn('integration_test/date_picker_state_test.dart', result['weeklyTargets'])
         self.assertIn('test/components/tooltip', result['webSmoke'])
     def test_native_bridge_runner_removal_fails(self):
         self.sources[2] = self.sources[2].replace('run: python3 tool/run_pr_chrome.py --native-shard', 'run: echo skipped # python3 tool/run_pr_chrome.py --native-shard')
         with self.assertRaisesRegex(ValueError, 'native bridge'): classify(*self.sources)
     def test_shard_matrix_must_match_manifest(self):
-        self.sources[2] = self.sources[2].replace('shard: [text-entry, focus, navigation]', 'shard: [text-entry, focus]')
+        self.sources[2] = self.sources[2].replace('shard: [controls, focus, navigation]', 'shard: [controls, focus]')
         with self.assertRaisesRegex(ValueError, 'shard matrix'):
             check_web_split(classify(*self.sources), load(), ROOT)
     def test_pr_contract_repeated_weekly_fails(self):
