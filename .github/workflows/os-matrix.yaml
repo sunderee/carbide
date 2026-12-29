@@ -9,10 +9,10 @@ name: OS matrix
 #   Linux-authoritative by design — the comparator grants them a lenient
 #   15% bound off-Linux, and non-text (vector) goldens render
 #   bit-identically everywhere, so no test is excluded.
-# - Web: the dart:io-free suites on the chrome platform with golden
-#   comparison disabled (browser pixels are not baselines), plus the gallery
-#   integration test driven in a real browser — the configuration the
-#   deployed gallery actually ships.
+# - Web: the dart:io-free suites, including every component family, on the
+#   chrome platform with golden comparison disabled (browser pixels are not
+#   baselines), plus the gallery integration tests driven in a real browser —
+#   the configuration the deployed gallery actually ships.
 
 on:
   schedule:
@@ -120,8 +120,10 @@ jobs:
         run: flutter pub get
 
       # The icon fidelity sweep and pictogram suite need dart:io reference
-      # files. Run foundations and the M13 form lifecycle/commit regressions
-      # here; component goldens use the web pass-through comparator.
+      # files. Run foundations, the M13 form lifecycle/commit regressions and
+      # every component family directory here; component goldens use the web
+      # pass-through comparator. tool/platform_support.py fails when a
+      # dart:io-free component directory is missing from this list.
       - name: Run web-compilable suites
         run: >
           flutter test --platform chrome
@@ -150,6 +152,20 @@ jobs:
           test/components/modal test/components/dialog
           test/components/binary_controls test/components/checkbox
           test/components/radio_button test/components/toggle
+          test/components/accordion test/components/ai_label
+          test/components/aspect_ratio test/components/button
+          test/components/chat_button test/components/code_snippet
+          test/components/contained_list test/components/context_menu
+          test/components/copy_button test/components/file_uploader
+          test/components/form test/components/heading
+          test/components/icon_button test/components/indicator
+          test/components/list_box test/components/loading
+          test/components/pagination test/components/pagination_nav
+          test/components/popover test/components/progress_bar
+          test/components/progress_indicator test/components/skeleton
+          test/components/stack test/components/structured_list
+          test/components/tag test/components/text test/components/tile
+          test/components/toggletip test/components/tooltip
 
   gallery-web-integration:
     if: ${{ !inputs.picker-options-only && !inputs.notification-policy-only && !inputs.responsive-shell-only }}
