@@ -15,6 +15,11 @@ Identifier rules: kebab-case -> lowerCamelCase; namespaced icons get a
 get a `$` prefix (e.g. `$4k`). Deprecated icons (deprecated.yml) carry
 @Deprecated with the upstream reason on their CarbonIcons entry.
 
+Upstream sometimes renames an icon without a deprecation period. RENAMED_ICONS
+keeps the old CarbonIcons name as a @Deprecated alias of the replacement once
+the old name is gone upstream; aliases add no artwork and stay out of
+allCarbonIcons.
+
 Run from the repository root:  python3 tool/generate_carbon_icons.py
 Re-run when bumping the Carbon submodule; review the diff.
 """
@@ -188,6 +193,43 @@ def bucket_of(ident: str) -> str:
     return "num" if first == "$" else first
 
 
+# Upstream renames without a deprecation period: old name -> new name. See
+# docs/api-stability.md for how long a deprecated alias is kept.
+RENAMED_ICONS = {
+    # Carbon PR 23645 (fe911c701).
+    "ibm-quantum--safe-advisor": "ibm-quantum--safe-cryptography-manager",
+    "ibm-quantum--safe-remediator": "ibm-quantum--safe-proxy",
+}
+
+
+def rename_aliases(
+    icons: dict[str, dict], idents: dict[str, str], renames: dict[str, str] = RENAMED_ICONS
+) -> list[tuple[str, str, str]]:
+    """Returns `(alias identifier, old name, replacement identifier)` triples.
+
+    [idents] maps each upstream icon name to its identifier. A rename emits an
+    alias only when the old name is gone upstream and the new name exists, so
+    it is a no-op before the rename. When both are gone, generation fails
+    rather than silently dropping a public constant. The alias identifier uses
+    the replacement's namespace.
+    """
+    aliases = []
+    for old, new in renames.items():
+        if old in icons:
+            continue
+        if new not in icons:
+            raise SystemExit(f"rename `{old}` -> `{new}`: neither icon exists upstream")
+        alias = identifier(old, NAMESPACE_PREFIX[icons[new]["namespace"]])
+        assert alias not in idents.values(), f"alias clash: {alias} ({old})"
+        aliases.append((alias, old, idents[new]))
+    return aliases
+
+
+def dart_string(text: str) -> str:
+    """Escapes [text] for a single-quoted Dart string literal."""
+    return text.replace("$", r"\$").replace("'", r"\'")
+
+
 # --- emission -----------------------------------------------------------
 
 
@@ -228,6 +270,80 @@ def sort_key(size):
     return -1 if size == "glyph" else size
 
 
+def identifier_order(ident: str) -> str:
+    return ident.lower().lstrip("$")
+
+
+def index_source(entries, aliases, deprecated: dict[str, str], buckets) -> str:
+    """Returns lib/src/icons/carbon_icons.dart.
+
+    Rename aliases sit in identifier order and initialize from the
+    replacement's constant, so both names are the identical object.
+    """
+    lines = [
+        HEADER,
+        "import 'carbon_icon_data.dart';",
+    ]
+    for bucket in sorted(buckets):
+        lines.append(f"import 'generated/icons_{bucket}.dart' as {bucket}_;")
+    lines += [
+        "",
+        "/// Every Carbon icon, as generated [CarbonIconData] constants.",
+        "///",
+        "/// Each entry is an independent constant, so unused icons are",
+        "/// tree-shaken from release builds. Render one with the icon widget;",
+        "/// names mirror Carbon's (kebab-case to lowerCamelCase, with",
+        "/// `watsonHealth`/`q` namespace prefixes).",
+        "abstract final class CarbonIcons {",
+    ]
+    members = [(ident, name, None) for ident, name, _ in entries]
+    members += aliases
+    names = {ident: name for ident, name, _ in entries}
+    for ident, name, target in sorted(members, key=lambda m: identifier_order(m[0])):
+        if target is None:
+            lines.append(f"  /// The Carbon `{name}` icon.")
+            if name in deprecated:
+                lines.append(f"  @Deprecated('{dart_string(deprecated[name])}')")
+            target = ident
+        else:
+            reason = f"Carbon renamed this icon to {names[target]}. Use {target} instead."
+            lines.append(f"  /// The former Carbon `{name}` icon.")
+            lines.append("  ///")
+            lines.append(f"  /// Carbon renamed it `{names[target]}`.")
+            lines.append(f"  @Deprecated('{dart_string(reason)}')")
+        lines.append(
+            f"  static const CarbonIconData {ident} = {bucket_of(target)}_.{target};"
+        )
+        lines.append("")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def all_icons_source(entries, buckets) -> str:
+    """Returns test/icons/all_icons.dart, which lists unique icons only."""
+    lines = [
+        HEADER.replace("lib/", "test/"),
+        "// Test-only: referencing every icon here would defeat tree-shaking",
+        "// in an app, which is why this list does not live in lib/.",
+        "",
+        "import 'package:carbide/carbide.dart';",
+    ]
+    for bucket in sorted(buckets):
+        lines.append(
+            "import 'package:carbide/src/icons/generated/"
+            f"icons_{bucket}.dart' as {bucket}_;"
+        )
+    lines += [
+        "",
+        "/// Every generated Carbon icon.",
+        "const List<CarbonIconData> allCarbonIcons = <CarbonIconData>[",
+    ]
+    for ident, _, _ in entries:
+        lines.append(f"  {bucket_of(ident)}_.{ident},")
+    lines += ["];", ""]
+    return "\n".join(lines)
+
+
 def main() -> None:
     registry = parse_icons_yml()
     deprecated = parse_deprecated_yml()
@@ -247,7 +363,8 @@ def main() -> None:
             assert vbw > 0 and vbh > 0, f"invalid viewBox: {name}"
             artwork.append((size, vbw, vbh, shapes))
         entries.append((ident, name, artwork))
-    entries.sort(key=lambda e: e[0].lower().lstrip("$"))
+    entries.sort(key=lambda e: identifier_order(e[0]))
+    aliases = rename_aliases(icons, {name: ident for ident, name in seen.items()})
 
     # Heavy data files, bucketed by identifier initial.
     buckets: dict[str, list] = {}
@@ -275,58 +392,8 @@ def main() -> None:
             lines.append("")
         write_generated(GEN_DIR / f"icons_{bucket}.dart", "\n".join(lines))
 
-    # The light index class.
-    lines = [
-        HEADER,
-        "import 'carbon_icon_data.dart';",
-    ]
-    for bucket in sorted(buckets):
-        lines.append(f"import 'generated/icons_{bucket}.dart' as {bucket}_;")
-    lines += [
-        "",
-        "/// Every Carbon icon, as generated [CarbonIconData] constants.",
-        "///",
-        "/// Each entry is an independent constant, so unused icons are",
-        "/// tree-shaken from release builds. Render one with the icon widget;",
-        "/// names mirror Carbon's (kebab-case to lowerCamelCase, with",
-        "/// `watsonHealth`/`q` namespace prefixes).",
-        "abstract final class CarbonIcons {",
-    ]
-    for ident, name, _ in entries:
-        bucket = bucket_of(ident)
-        lines.append(f"  /// The Carbon `{name}` icon.")
-        if name in deprecated:
-            reason = deprecated[name].replace(r"$", r"\$").replace("'", r"\'")
-            lines.append(f"  @Deprecated('{reason}')")
-        lines.append(
-            f"  static const CarbonIconData {ident} = {bucket}_.{ident};"
-        )
-        lines.append("")
-    lines.append("}")
-    write_generated(INDEX, "\n".join(lines))
-
-    # The exhaustive list, for tests only (would defeat tree-shaking in lib).
-    lines = [
-        HEADER.replace("lib/", "test/"),
-        "// Test-only: referencing every icon here would defeat tree-shaking",
-        "// in an app, which is why this list does not live in lib/.",
-        "",
-        "import 'package:carbide/carbide.dart';",
-    ]
-    for bucket in sorted(buckets):
-        lines.append(
-            "import 'package:carbide/src/icons/generated/"
-            f"icons_{bucket}.dart' as {bucket}_;"
-        )
-    lines += [
-        "",
-        "/// Every generated Carbon icon.",
-        "const List<CarbonIconData> allCarbonIcons = <CarbonIconData>[",
-    ]
-    for ident, _, _ in entries:
-        lines.append(f"  {bucket_of(ident)}_.{ident},")
-    lines += ["];", ""]
-    write_generated(ALL_LIST, "\n".join(lines))
+    write_generated(INDEX, index_source(entries, aliases, deprecated, buckets))
+    write_generated(ALL_LIST, all_icons_source(entries, buckets))
 
     # Lockfile: record what this generation was produced from, and report
     # what changed relative to the previous generation (see icons_lock.py).
@@ -343,7 +410,7 @@ def main() -> None:
         f"icons: {len(entries)} (registry {len(registry)}), "
         f"assets: {total_assets}, multi-size: {multi}, glyphs: {glyphs}, "
         f"deprecated: {sum(1 for e in entries if e[1] in deprecated)}, "
-        f"buckets: {len(buckets)}"
+        f"renamed aliases: {len(aliases)}, buckets: {len(buckets)}"
     )
 
 

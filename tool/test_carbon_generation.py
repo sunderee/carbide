@@ -9,6 +9,7 @@ them with that module in #444.
 
 import hashlib
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,6 +21,8 @@ import generate_carbon_layout as layout
 import generate_carbon_motion as motion
 import generate_carbon_themes as themes
 from carbon_svg import extract
+from documentation_facts import artwork_count
+from generate_carbon_icons import all_icons_source, index_source, rename_aliases
 from generate_carbon_themes import ThemeValue, component_defaults, constant_color, resolve_token, theme_tokens
 from generate_carbon_type import normalize_styles, style
 
@@ -511,6 +514,44 @@ class LegacyLayoutShapeTest(unittest.TestCase):
             self.load({"spacing": {"a": {"$type": "dimension", "$value": "2em"}}})
         with self.assertRaisesRegex(ValueError, "Unsupported layout number"):
             layout.dimension(self.load({"spacing": {"a": legacy_dimension(-1, "miniUnits")}})["spacing"]["a"])
+
+
+class IconAliasTest(unittest.TestCase):
+    ICONS = {"new-name": {"namespace": "", "assets": {}}, "scan": {"namespace": "watson-health", "assets": {}}}
+    IDENTS = {"new-name": "newName", "scan": "watsonHealthScan"}
+
+    def test_rename_alias_is_identical_and_excluded_from_all_icons(self):
+        aliases = rename_aliases(self.ICONS, self.IDENTS, {"old-name": "new-name", "old-scan": "scan"})
+        self.assertEqual(aliases, [("oldName", "old-name", "newName"),
+                                   ("watsonHealthOldScan", "old-scan", "watsonHealthScan")])
+        entries = [("newName", "new-name", []), ("watsonHealthScan", "scan", [])]
+        buckets = {"n": [entries[0]], "w": [entries[1]]}
+        index = index_source(entries, aliases, {}, buckets)
+        self.assertIn("  @Deprecated('Carbon renamed this icon to new-name. Use newName instead.')\n"
+                      "  static const CarbonIconData oldName = n_.newName;\n", index)
+        initializers = dict(re.findall(r"static const CarbonIconData (\w+) = ([\w.]+);", index))
+        self.assertEqual(initializers["oldName"], initializers["newName"])
+        self.assertEqual(initializers["watsonHealthOldScan"], initializers["watsonHealthScan"])
+        self.assertLess(index.index(" newName ="), index.index(" oldName ="))
+        listed = all_icons_source(entries, buckets)
+        self.assertIn("  n_.newName,\n", listed)
+        self.assertNotIn("old", listed.lower())
+        self.assertEqual(artwork_count(index), 2)
+
+    def test_rename_is_a_no_op_until_the_old_name_is_gone(self):
+        icons = {**self.ICONS, "old-name": {"namespace": "", "assets": {}}}
+        self.assertEqual(rename_aliases(icons, {**self.IDENTS, "old-name": "oldName"}, {"old-name": "new-name"}), [])
+        self.assertEqual(rename_aliases(icons, {**self.IDENTS, "old-name": "oldName"}, {"old-name": "absent"}), [])
+
+    def test_rename_without_either_icon_fails(self):
+        with self.assertRaisesRegex(SystemExit, "neither icon exists"):
+            rename_aliases(self.ICONS, self.IDENTS, {"old-name": "absent"})
+
+    def test_deprecation_reasons_and_aliases_escape_dart_strings(self):
+        index = index_source([("$4k", "4K", [])], [("$4kOld", "4K-old", "$4k")], {"4K": "Don't use $4K."}, {"num": []})
+        self.assertIn(r"@Deprecated('Don\'t use \$4K.')", index)
+        self.assertIn(r"Use \$4k instead.", index)
+        self.assertIn("static const CarbonIconData $4kOld = num_.$4k;", index)
 
 
 class TypeAndArtworkTest(unittest.TestCase):
