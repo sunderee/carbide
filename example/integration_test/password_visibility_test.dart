@@ -217,7 +217,9 @@ Future<void> _key(
   await _settle(tester);
 }
 
-_Element _input() => _document.querySelectorAll('input').item(0)!;
+// Scoped to the semantics tree: Flutter 3.50 places an autofill form with a
+// submit input ahead of it in document order while editing is active.
+_Element _input() => _document.querySelectorAll('flt-semantics input').item(0)!;
 _Element _button(String label) {
   final _NodeList nodes = _document.querySelectorAll(
     'flt-semantics[role="button"]',
