@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -118,7 +119,8 @@ void main() {
       tester,
       name: 'heading',
       containsText: true,
-      size: const Size(320, 220),
+      // Chrome's placeholder test font sets taller lines; web skips goldens.
+      size: const Size(320, kIsWeb ? 260 : 220),
       builder: (BuildContext context) => const Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
