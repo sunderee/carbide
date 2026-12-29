@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Update the bundled IBM Plex Sans Light, Regular and SemiBold to v3.6
+  (`@ibm/plex-sans` 2.0.0), matching Carbon v11.123.0 (#442). Sans now covers
+  the currency signs U+20BC, U+20BE, U+20C0, U+20C1, U+20C3 and U+20C4,
+  punctuation such as ‖ (U+2016) and ‾ (U+203E), and transliteration letters
+  with marks below, instead of leaving them to a fallback font. Vertical metrics
+  and Latin advance widths are unchanged. Kerning changes only for a few pairs
+  (for example after ľ, ł, ť, Ą, ð, or j before T/V/W). As upstream, a spacing
+  accent (´ \` ¨ ¯ ¸) typed after a letter is now drawn over that letter. The
+  package grows by about 21 KB. Bundled font hashes and their IBM/plex sources
+  are now recorded and checked.
+
 ## 0.5.0
 
 See the [adoption guide](docs/releases/0.5.0-adoption.md).

@@ -10,16 +10,20 @@
 | Barrel declarations | 279 |
 | Minimum Flutter / Dart | 3.50.4 / 3.14.4 |
 | Bundled font files | 7 |
+| IBM Plex font pin | `@ibm/plex-sans@2.0.0` (`2e90fe366fdc27c12682db13e5aa20ded3d90908`) |
 
-| Font asset | Weight |
-| --- | --- |
-| `fonts/IBMPlexSans-Light.ttf` | 300 |
-| `fonts/IBMPlexSans-Regular.ttf` | 400 |
-| `fonts/IBMPlexSans-SemiBold.ttf` | 600 |
-| `fonts/IBMPlexMono-Regular.ttf` | 400 |
-| `fonts/IBMPlexMono-SemiBold.ttf` | 600 |
-| `fonts/IBMPlexSerif-Light.ttf` | 300 |
-| `fonts/IBMPlexSerif-Regular.ttf` | 400 |
+| Font asset | Weight | Font revision | Upstream package | Last upstream change |
+| --- | --- | --- | --- | --- |
+| `fonts/IBMPlexSans-Light.ttf` | 300 | 3.006 | `@ibm/plex-sans@2.0.0` | `bc6a7e4b3763` |
+| `fonts/IBMPlexSans-Regular.ttf` | 400 | 3.006 | `@ibm/plex-sans@2.0.0` | `bc6a7e4b3763` |
+| `fonts/IBMPlexSans-SemiBold.ttf` | 600 | 3.006 | `@ibm/plex-sans@2.0.0` | `bc6a7e4b3763` |
+| `fonts/IBMPlexMono-Regular.ttf` | 400 | 2.005 | `@ibm/plex-mono@2.5.0` | `017181e320cd` |
+| `fonts/IBMPlexMono-SemiBold.ttf` | 600 | 2.005 | `@ibm/plex-mono@2.5.0` | `017181e320cd` |
+| `fonts/IBMPlexSerif-Light.ttf` | 300 | 3.006 | `@ibm/plex-serif@2.0.0` | `93a9767bcc1b` |
+| `fonts/IBMPlexSerif-Regular.ttf` | 400 | 3.006 | `@ibm/plex-serif@2.0.0` | `93a9767bcc1b` |
+
+Each file is copied unmodified from IBM/plex; `tool/plex_fonts.lock.json` records its
+source path and hashes, and `tool/check_font_provenance.py` verifies them.
 
 Counts describe the current checkout. Historical benchmarks and spike measurements
 describe their recorded source/engine and are not regenerated as current performance claims.
