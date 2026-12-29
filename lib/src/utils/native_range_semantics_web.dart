@@ -9,10 +9,11 @@ import 'dart:js_interop';
 
 /// Completes the native role/label for Flutter's adjustable semantics.
 ///
-/// Flutter 3.47.6 puts a slider's label on the parent of its native range input,
-/// which does not give that input an accessible name. Without adjustment
-/// actions it renders a generic node instead, losing the slider role and value
-/// for disabled/read-only controls. Preserve the engine's input and surrogate
+/// Since Flutter 3.50 the engine copies a slider's label onto its native range
+/// input, but the input still announces surrogate min/max/value and no
+/// disabled/read-only state. Without adjustment actions the engine renders a
+/// generic node instead, losing the slider role and value for
+/// disabled/read-only controls. Preserve the engine's input and surrogate
 /// range behavior when it exists; expose a static slider when it does not.
 /// [identifier] must have no CSS selector metacharacters.
 String? syncNativeRangeSemantics(
