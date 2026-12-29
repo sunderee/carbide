@@ -95,10 +95,13 @@ stable**. Publication depends on its complete result, including gallery checks:
   page and preview in a release browser; the same job builds the deployed WASM
   configuration. Deployment downloads that verified artifact and depends on
   the complete verification result.
-- **Minimum SDK** — `tool/sdk_floor.py` cross-checks both independent packages,
-  installs their declared Flutter floor and verifies its bundled Dart version.
-  Both packages are analyzed and tested at that floor (currently Flutter
-  3.47.6 / Dart 3.13.5). Latest-stable jobs remain separate checks.
+- **Minimum SDK** — `tool/sdk_floor.py` cross-checks both independent packages
+  (tested by `tool/test_sdk_floor.py`), installs their declared Flutter floor
+  and verifies its bundled Dart version. Both packages are analyzed and tested
+  at that floor (currently Flutter 3.50.4 / Dart 3.14.4); bump both pubspecs
+  together. `tool/check_documentation.py` requires this citation to match.
+  Release adoption guides keep the floor of their own release. Latest-stable
+  jobs remain separate checks.
 - **Strict package validation** — `python3 tool/release_verification.py dry-run`
   allows only Pub's complete ignored-reference-gitlinks warning. Additional
   warnings, hints, errors, unexpected paths or changed diagnostic text fail.

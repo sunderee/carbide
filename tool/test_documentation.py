@@ -2,7 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
-from check_documentation import check_links, examples, headings, links
+from check_documentation import check_floor_citation, check_links, examples, headings, links
 
 class DocumentationTests(unittest.TestCase):
     def test_heading_ids_handle_code_punctuation_and_duplicates(self):
@@ -23,4 +23,9 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn('class Demo {}',result[0]);self.assertIn('final Object example1',result[1])
     def test_guide_must_have_examples(self):
         with self.assertRaisesRegex(ValueError,'no checked'): examples('# Guide')
+    def test_floor_citation_matches_live_floor_across_line_wraps(self):
+        floor={'flutter':'3.50.4','sdk':'3.14.4'}
+        check_floor_citation('at that floor (currently Flutter\n  3.50.4 / Dart 3.14.4).',floor)
+        with self.assertRaisesRegex(ValueError,'Flutter 3.50.4 / Dart 3.14.4'):
+            check_floor_citation('(currently Flutter 3.47.6 / Dart 3.13.5)',floor)
 if __name__=='__main__': unittest.main()
