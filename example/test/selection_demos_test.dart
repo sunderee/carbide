@@ -59,15 +59,27 @@ void main() {
             .hasAction(SemanticsAction.tap),
         isFalse,
       );
+      // Regression for #440: the toggles above scroll the page, which used
+      // to leave `Account` above the viewport so the tap hit nothing and the
+      // assertion passed vacuously.
+      await tester.ensureVisible(find.text('Account'));
+      await tester.pumpAndSettle();
+      _expectTappable(tester, find.text('Account'));
       await tester.tap(find.text('Account'));
-      expect(
-        tester
-            .widget<CarbonProgressIndicator>(
-              find.byType(CarbonProgressIndicator),
-            )
-            .currentIndex,
-        2,
-      );
+      await tester.pumpAndSettle();
+      expect(_progress(tester).currentIndex, 2);
+      // Positive control: the same tap activates the step once Interactive
+      // is back on, so the assertion above fails if the step still reacted.
+      await tester.ensureVisible(_toggle('Interactive'));
+      await tester.tap(_toggle('Interactive'));
+      await tester.pumpAndSettle();
+      expect(_progress(tester).interactive, isTrue);
+      await tester.ensureVisible(find.text('Account'));
+      await tester.pumpAndSettle();
+      _expectTappable(tester, find.text('Account'));
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      expect(_progress(tester).currentIndex, 0);
     } finally {
       handle.dispose();
     }
@@ -149,3 +161,23 @@ Widget _host(String slug) => Directionality(
 Finder _toggle(String label) => find.byWidgetPredicate(
   (Widget widget) => widget is Semantics && widget.properties.label == label,
 );
+
+CarbonProgressIndicator _progress(WidgetTester tester) => tester
+    .widget<CarbonProgressIndicator>(find.byType(CarbonProgressIndicator));
+
+/// Fails unless [finder]'s center is inside the test view and a pointer
+/// there hits [finder]'s render object.
+void _expectTappable(WidgetTester tester, Finder finder) {
+  final Offset center = tester.getCenter(finder);
+  final Size viewport = tester.view.physicalSize / tester.view.devicePixelRatio;
+  expect(
+    (Offset.zero & viewport).contains(center),
+    isTrue,
+    reason: '$finder is at $center, outside the $viewport viewport',
+  );
+  expect(
+    tester.hitTestOnBinding(center).path.map((entry) => entry.target),
+    contains(tester.renderObject(finder)),
+    reason: 'a tap at $center does not reach $finder',
+  );
+}
