@@ -21,13 +21,19 @@ def read_floor(source):
     return result
 
 
+def package_floor(root=ROOT):
+    """Return the shared floor, failing when the root and gallery packages differ."""
+    package = read_floor((root / "pubspec.yaml").read_text())
+    gallery = read_floor((root / "example/pubspec.yaml").read_text())
+    if package != gallery:
+        raise ValueError(f"package SDK floors differ: {package} vs {gallery}")
+    return package
+
+
 def main():
-    root = read_floor((ROOT / "pubspec.yaml").read_text())
-    gallery = read_floor((ROOT / "example/pubspec.yaml").read_text())
-    if root != gallery:
-        raise ValueError(f"package SDK floors differ: {root} vs {gallery}")
-    print(f"flutter={root['flutter']}")
-    print(f"dart={root['sdk']}")
+    floor = package_floor()
+    print(f"flutter={floor['flutter']}")
+    print(f"dart={floor['sdk']}")
 
 
 if __name__ == "__main__":
