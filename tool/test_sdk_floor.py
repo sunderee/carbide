@@ -40,7 +40,7 @@ class SdkFloorTest(unittest.TestCase):
                          {'sdk': '3.14.4', 'flutter': '3.50.4'})
 
     def test_root_and_gallery_mismatch_fails(self):
-        for changed in [{'sdk': '>=3.13.5 <4.0.0'}, {'flutter': '>=3.47.6'}]:
+        for changed in [{'sdk': '>=3.0.0 <4.0.0'}, {'flutter': '>=3.0.0'}]:
             with self.subTest(changed=changed):
                 self.write(pubspec('carbide'), pubspec('carbide_gallery', **changed))
                 with self.assertRaisesRegex(ValueError, 'floors differ'):

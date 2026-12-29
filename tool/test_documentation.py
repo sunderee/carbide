@@ -27,5 +27,5 @@ class DocumentationTests(unittest.TestCase):
         floor={'flutter':'3.50.4','sdk':'3.14.4'}
         check_floor_citation('at that floor (currently Flutter\n  3.50.4 / Dart 3.14.4).',floor)
         with self.assertRaisesRegex(ValueError,'Flutter 3.50.4 / Dart 3.14.4'):
-            check_floor_citation('(currently Flutter 3.47.6 / Dart 3.13.5)',floor)
+            check_floor_citation('(currently Flutter 3.0.0 / Dart 3.0.0)',floor)
 if __name__=='__main__': unittest.main()
