@@ -3,6 +3,16 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 
+/// Checks that the bundled IBM Plex Sans covers code points added in v3.6.
+///
+/// VM-only: under `flutter test --platform chrome` the `rootBundle.load`
+/// future for a font asset never completes (#271), and Chrome widget tests
+/// render with a placeholder font regardless. Web font rendering in a
+/// consuming app is covered by
+/// `example/integration_test/font_resolution_test.dart`.
+@TestOn('vm')
+library;
+
 import 'package:carbide/carbide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
