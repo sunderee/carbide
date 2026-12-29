@@ -8,7 +8,7 @@
 | Public icon constants | 2,775 |
 | Public pictogram constants | 1,576 |
 | Barrel declarations | 279 |
-| Minimum Flutter / Dart | 3.47.6 / 3.13.5 |
+| Minimum Flutter / Dart | 3.50.4 / 3.14.4 |
 | Bundled font files | 7 |
 
 | Font asset | Weight |
