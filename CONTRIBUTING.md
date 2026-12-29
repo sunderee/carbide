@@ -85,6 +85,13 @@ stable**. Publication depends on its complete result, including gallery checks:
   contract verify the package-qualified font names without test aliases. See
   [font resolution](docs/testing/font-resolution.md); real Plex VM goldens do
   not establish correct font selection in a consuming app.
+- **Font provenance** — `python3 tool/check_font_provenance.py` hashes every
+  file under `fonts/` against `tool/plex_fonts.lock.json` and requires the lock
+  to name the `documentation/plex` gitlink. To update a font, copy the IBM/plex
+  file unmodified, move the gitlink, update the lock entry and run the check
+  with `--upstream` against an IBM/plex clone with full history (a blob-less
+  clone is enough). Then run `python3 tool/documentation_facts.py`, update
+  `NOTICE` and regenerate text goldens on Linux.
 - **Browser component contracts** — the explicit `tool/pr_chrome_suites.json`
   subset runs in Chrome on every PR, including component focus, state,
   semantics, scaling, RTL and overlay lifetimes. It must cover every component

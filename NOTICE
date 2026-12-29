@@ -53,8 +53,16 @@ https://github.com/carbon-design-system/carbon/blob/v11.118.0/packages/react/src
 IBM Plex typeface
 --------------------------------------------------------------------------------
 
-Carbide bundles seven IBM Plex font files: Sans Light/Regular/SemiBold, Mono
-Regular/SemiBold, and Serif Light/Regular.
+Carbide bundles seven IBM Plex font files, copied unmodified from the IBM/plex
+repository at commit 2e90fe366fdc27c12682db13e5aa20ded3d90908 (release tag
+@ibm/plex-sans@2.0.0):
+
+    IBM Plex Sans v3.6 (@ibm/plex-sans 2.0.0): Light, Regular, SemiBold
+    IBM Plex Mono v2.5 (@ibm/plex-mono 2.5.0): Regular, SemiBold
+    IBM Plex Serif v3.6 (@ibm/plex-serif 2.0.0): Light, Regular
+
+The source repository's tool/plex_fonts.lock.json records each file's
+upstream path and hashes.
 
     Copyright IBM Corp. with Reserved Font Name "Plex".
     Licensed under the SIL Open Font License, Version 1.1.

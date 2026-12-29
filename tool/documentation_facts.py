@@ -18,16 +18,28 @@ def artwork_count(source):
     return len(names)
 
 
-def facts(root=ROOT):
-    reference = json.loads((root / 'tool/carbon_reference.lock.json').read_text())
-    pubspec = (root / 'pubspec.yaml').read_text()
+def font_facts(root, pubspec):
+    """Pairs each pubspec font declaration with its recorded Plex provenance."""
     fonts = re.findall(r'asset:\s*(fonts/\S+\.ttf)\s*\n\s*weight:\s*(\d+)', pubspec)
     if {p for p, _ in fonts} != {p.relative_to(root).as_posix() for p in (root / 'fonts').glob('*.ttf')}:
         raise ValueError('Font files and pubspec declarations differ')
+    # tool/check_font_provenance.py proves the lock matches the bundled bytes.
+    lock = json.loads((root / 'tool/plex_fonts.lock.json').read_text())
+    missing = [path for path, _ in fonts if path not in lock['assets']]
+    if missing:
+        raise ValueError(f'Fonts without recorded provenance: {missing}')
+    return lock, [(path, weight, lock['assets'][path]) for path, weight in fonts]
+
+
+def facts(root=ROOT):
+    reference = json.loads((root / 'tool/carbon_reference.lock.json').read_text())
+    pubspec = (root / 'pubspec.yaml').read_text()
+    plex, fonts = font_facts(root, pubspec)
     return {
         'icons': artwork_count((root / 'lib/src/icons/carbon_icons.dart').read_text()),
         'pictograms': artwork_count((root / 'lib/src/pictograms/carbon_pictograms.dart').read_text()),
         'fonts': fonts,
+        'plex': plex,
         'floor': read_floor(pubspec),
         'reference': reference,
         'exports': len(inventory(root)),
@@ -48,10 +60,15 @@ def render(data):
         f"| Public pictogram constants | {data['pictograms']:,} |",
         f"| Barrel declarations | {data['exports']} |",
         f"| Minimum Flutter / Dart | {data['floor']['flutter']} / {data['floor']['sdk']} |",
-        f"| Bundled font files | {len(data['fonts'])} |", '',
-        '| Font asset | Weight |', '| --- | --- |']
-    lines += [f'| `{path}` | {weight} |' for path, weight in data['fonts']]
-    lines += ['', 'Counts describe the current checkout. Historical benchmarks and spike measurements',
+        f"| Bundled font files | {len(data['fonts'])} |",
+        f"| IBM Plex font pin | `{data['plex']['plexTag']}` (`{data['plex']['plexCommit']}`) |", '',
+        '| Font asset | Weight | Font revision | Upstream package | Last upstream change |',
+        '| --- | --- | --- | --- | --- |']
+    lines += [f"| `{path}` | {weight} | {entry['fontRevision']} | `{entry['package']}` | `{entry['sourceCommit'][:12]}` |"
+              for path, weight, entry in data['fonts']]
+    lines += ['', 'Each file is copied unmodified from IBM/plex; `tool/plex_fonts.lock.json` records its',
+              'source path and hashes, and `tool/check_font_provenance.py` verifies them.',
+              '', 'Counts describe the current checkout. Historical benchmarks and spike measurements',
               'describe their recorded source/engine and are not regenerated as current performance claims.', '']
     return '\n'.join(lines)
 
