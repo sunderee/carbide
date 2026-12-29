@@ -32,9 +32,12 @@ the gitlink — no submodule checkout needed).
    dart format lib test
    ```
 
-   Carbon 11.118 uses DTCG JSON for colors and themes. The generators read
-   those authoritative files directly, preserve palette aliases and the
-   ported theme subset, and resolve per-theme opacity and token references.
+   Carbon 11.119 and later keep color, theme, layout and motion tokens in
+   DTCG 2025.10 files under `packages/*/tokens/`; 11.118 and earlier use
+   `src/dtcg/*.json`. The generators read either format directly, preserve
+   palette aliases and the ported theme subset, and resolve per-theme opacity
+   and token references; see
+   [token verification](testing/token-verification.md).
    `test_carbon_generation.py` runs without a submodule checkout in CI.
    Re-capture Storybook references with `tool/fidelity/capture.sh` after a bump.
    Regenerate text goldens through the Linux workflow in `CONTRIBUTING.md`.
@@ -57,6 +60,12 @@ the gitlink — no submodule checkout needed).
    - **Removed** icons fail compilation wherever referenced; delete their
      Dart symbols (the generator already dropped them). For published
      releases, prefer a deprecation cycle before removal.
+   - **Renamed** icons: map the old upstream name to the new one in
+     `RENAMED_ICONS` (`tool/generate_carbon_icons.py`). Once the old name is
+     gone upstream and the new one exists, the generator keeps the old
+     `CarbonIcons` name as a `@Deprecated` alias that is identical to the
+     replacement. Aliases stay out of `allCarbonIcons`, and the documented icon
+     count covers unique icons only.
 
 4. **Commit everything together** — submodule bump, regenerated data,
    references, lockfile, and any count updates — so the drift guard passes

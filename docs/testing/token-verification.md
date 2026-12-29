@@ -14,6 +14,19 @@ constant declarations must exactly match the upstream token family. Unknown
 units, breakpoint expressions, source structures or public-family additions
 fail for review.
 
+Carbon v11.119 moved the color, theme, layout and motion sources from
+`packages/<package>/src/dtcg/*.json` to DTCG 2025.10 files under
+`packages/<package>/tokens/`. The generators parse the DTCG 2025.10 shapes:
+sRGB color objects (by `hex`), the theme files listed by
+`themes/tokens/themes.resolver.json`, JSON-pointer `$ref` colors with their own
+`alpha`, `{value, unit}` dimensions, and `number` tokens with the
+`com.ibm.carbon` layout unit `vw`. They ignore the experimental v12 tokens in
+`themes/tokens/next/`. When a package has no `tokens/` source, as at the
+v11.118.0 pin, `tool/carbon_legacy_dtcg.py` converts its `src/dtcg` files into
+the same shapes in memory. That reader is temporary and is deleted when the pin
+moves past v11.118.0. `tool/test_carbon_generation.py` checks that both readers
+emit byte-identical Dart for the same values.
+
 Run all checks with Flutter's `dart` on `PATH`:
 
 ```sh
