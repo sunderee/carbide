@@ -136,6 +136,9 @@ def write_new_packages(root):
     return packages
 
 
+# Legacy fixture writers; #444 deletes them with carbon_legacy_dtcg.
+
+
 def legacy_theme_value(value):
     if isinstance(value, tuple):
         path, alpha = value
@@ -214,7 +217,10 @@ class LocaleFontFixtureTest(unittest.TestCase):
 
 
 class DualFormatOutputTest(unittest.TestCase):
-    """The DTCG 2025.10 and legacy readers emit byte-identical Dart."""
+    """The DTCG 2025.10 and legacy readers emit byte-identical Dart.
+
+    #444 keeps the DTCG 2025.10 assertions and drops the legacy comparison.
+    """
 
     def setUp(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))

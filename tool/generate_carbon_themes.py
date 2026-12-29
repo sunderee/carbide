@@ -337,7 +337,7 @@ def _pointer_token(pointer, member: str, find) -> tuple:
 def theme_value(value, find) -> ThemeValue:
     """Parses a DTCG 2025.10 color `$value`.
 
-    [find] returns the token node at a path, or null, for JSON pointers.
+    [find] returns the token node at a path, or None, for JSON pointers.
     """
     if isinstance(value, str) and value.startswith("{") and value.endswith("}"):
         return ThemeValue(reference=value[1:-1])
