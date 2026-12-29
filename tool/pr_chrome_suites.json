@@ -15,6 +15,105 @@
     "test/scaling/expanded_chrome_test.dart",
     "test/rtl/carbon_rtl_test.dart",
     "test/leaks/overlay_lifetime_test.dart",
-    "test/accessibility/family_guidelines_test.dart"
+    "test/accessibility/family_guidelines_test.dart",
+    "test/components/tabs/carbon_tabs_contract_test.dart",
+    "test/components/tabs/carbon_tabs_test.dart",
+    "test/components/tabs/tabs_overflow_test.dart",
+    "test/components/slider/carbon_slider_state_test.dart",
+    "test/components/slider/carbon_slider_test.dart",
+    "test/components/text_area/carbon_text_area_limit_test.dart",
+    "test/components/text_area/carbon_text_area_test.dart",
+    "test/components/text_area/text_area_limit_test.dart",
+    "test/components/number_input/carbon_number_input_commit_test.dart",
+    "test/components/number_input/carbon_number_input_test.dart",
+    "test/components/select/carbon_select_test.dart",
+    "test/components/combo_box/carbon_combo_box_test.dart",
+    "test/components/multi_select/carbon_multi_select_test.dart",
+    "test/components/menu/carbon_menu_test.dart",
+    "test/components/menu/shadow_tokens_test.dart",
+    "test/components/menu/unicode_typeahead_test.dart",
+    "test/components/tree_view/carbon_tree_view_state_test.dart",
+    "test/components/tree_view/carbon_tree_view_test.dart",
+    "test/components/link/carbon_link_test.dart",
+    "test/components/context_menu/carbon_context_menu_keyboard_test.dart",
+    "test/components/dialog/carbon_dialog_test.dart",
+    "test/components/list_box/carbon_list_box_test.dart",
+    "test/components/page_header/page_header_title_test.dart",
+    "test/components/popover/carbon_popover_test.dart",
+    "test/components/time_picker/time_commit_test.dart"
+  ],
+  "nativeContracts": [
+    {
+      "shard": "text-entry",
+      "target": "integration_test/text_area_limit_test.dart",
+      "mode": "debug",
+      "bridges": ["native_text_composition"]
+    },
+    {
+      "shard": "text-entry",
+      "target": "integration_test/number_input_commit_test.dart",
+      "mode": "debug",
+      "bridges": ["native_text_composition", "native_text_value"]
+    },
+    {
+      "shard": "text-entry",
+      "target": "integration_test/slider_state_test.dart",
+      "mode": "debug",
+      "bridges": ["native_range_semantics", "native_text_value"]
+    },
+    {
+      "shard": "text-entry",
+      "target": "integration_test/reduced_motion_test.dart",
+      "mode": "release",
+      "bridges": []
+    },
+    {
+      "shard": "focus",
+      "target": "integration_test/dialog_focus_test.dart",
+      "mode": "release",
+      "bridges": ["native_control_focus"]
+    },
+    {
+      "shard": "focus",
+      "target": "integration_test/data_table_accessibility_test.dart",
+      "mode": "release",
+      "bridges": ["native_control_focus"]
+    },
+    {
+      "shard": "focus",
+      "target": "integration_test/picker_keyboard_contract_test.dart",
+      "mode": "release",
+      "bridges": ["native_control_focus"]
+    },
+    {
+      "shard": "focus",
+      "target": "integration_test/high_contrast_test.dart",
+      "mode": "release",
+      "bridges": ["native_control_focus"]
+    },
+    {
+      "shard": "navigation",
+      "target": "integration_test/tabs_release_contract_test.dart",
+      "mode": "release",
+      "bridges": []
+    },
+    {
+      "shard": "navigation",
+      "target": "integration_test/tabs_overflow_test.dart",
+      "mode": "release",
+      "bridges": ["native_tab_semantics"]
+    },
+    {
+      "shard": "navigation",
+      "target": "integration_test/breadcrumb_overflow_test.dart",
+      "mode": "release",
+      "bridges": ["native_link_semantics"]
+    },
+    {
+      "shard": "navigation",
+      "target": "integration_test/responsive_shell_test.dart",
+      "mode": "release",
+      "bridges": ["native_shell_content_focus"]
+    }
   ]
 }

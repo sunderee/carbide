@@ -59,3 +59,31 @@ jobs:
           name: carbide-gallery-web
           path: example/build/web
           if-no-files-found: error
+
+  native-contracts:
+    name: Native bridge contracts — ${{ matrix.shard }}
+    # tool/pr_chrome_suites.json gives every lib/src/utils/native_*_web.dart
+    # bridge a real-browser contract. VM coverage cannot see those files, so
+    # these shards are the bridges' PR and release evidence. Each shard keeps
+    # its contracts' debug/release modes and stays well inside the timeout.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [text-entry, focus, navigation]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Fetch the gallery package
+        working-directory: example
+        run: flutter pub get
+      - name: Start chromedriver
+        run: chromedriver --port=4444 &
+      - name: Drive the shard's native contracts
+        env:
+          NATIVE_SHARD: ${{ matrix.shard }}
+        run: python3 tool/run_pr_chrome.py --native-shard "$NATIVE_SHARD"

@@ -1,9 +1,10 @@
 name: OS matrix
 
 # Cross-platform canary runs (#233). PR verification includes an explicit Chrome
-# component subset and every gallery route; this broader workflow proves the
-# suite on the other engines and additional native contracts on a weekly cadence
-# (and on demand via workflow_dispatch):
+# component subset, every gallery route and a native contract for every web
+# bridge (tool/pr_chrome_suites.json, #441); this broader workflow proves the
+# suite on the other engines and the remaining native contracts on a weekly
+# cadence (and on demand via workflow_dispatch):
 #
 # - macOS + Windows: the full package suite. Text goldens are
 #   Linux-authoritative by design — the comparator grants them a lenient
@@ -172,6 +173,8 @@ jobs:
     name: Gallery native web — ${{ matrix.group }}
     # All contracts ran sequentially in one job and exceeded 30 minutes.
     # Keep each group bounded and retain every debug/release invocation.
+    # The web-bridge contracts in tool/pr_chrome_suites.json moved to PR and
+    # release verification (gallery-web.yaml); these are the remainder.
     timeout-minutes: 15
     runs-on: ubuntu-latest
     strategy:
@@ -207,20 +210,14 @@ jobs:
           }
           case "$NATIVE_TEST_GROUP" in
             gallery)
-              drive_native --release --target=integration_test/breadcrumb_overflow_test.dart
-              drive_native --release --target=integration_test/tabs_overflow_test.dart
               drive_native --release --target=integration_test/grid_gutters_test.dart
               drive_native --target=integration_test/gallery_smoke_test.dart
-              drive_native --release --target=integration_test/tabs_release_contract_test.dart
               drive_native --target=integration_test/list_markers_test.dart
               drive_native --release --target=integration_test/static_semantics_test.dart
               ;;
             lifecycle)
               drive_native --release --target=integration_test/time_commit_test.dart
               drive_native --target=integration_test/form_ownership_test.dart
-              drive_native --target=integration_test/text_area_limit_test.dart
-              drive_native --target=integration_test/number_input_commit_test.dart
-              drive_native --target=integration_test/slider_state_test.dart
               drive_native --target=integration_test/tree_view_state_test.dart
               ;;
             data)
@@ -228,11 +225,9 @@ jobs:
               drive_native --release --target=integration_test/date_picker_state_test.dart
               drive_native --release --target=integration_test/date_localization_test.dart
               drive_native --target=integration_test/data_table_identity_test.dart
-              drive_native --release --target=integration_test/data_table_accessibility_test.dart
               drive_native --release --target=integration_test/context_menu_keyboard_test.dart
               ;;
             controls)
-              drive_native --release --target=integration_test/dialog_focus_test.dart
               drive_native --release --target=integration_test/binary_control_state_test.dart
               drive_native --release --target=integration_test/password_visibility_test.dart
               drive_native --release --target=integration_test/code_snippet_focus_test.dart
@@ -243,16 +238,12 @@ jobs:
               ;;
             pickers)
               drive_native --release --target=integration_test/read_only_picker_test.dart
-              drive_native --release --target=integration_test/picker_keyboard_contract_test.dart
               drive_native --release --target=integration_test/picker_keyboard_without_semantics_test.dart
               drive_native --release --target=integration_test/picker_option_semantics_test.dart
               ;;
             preferences)
-              drive_native --release --target=integration_test/responsive_shell_test.dart
               drive_native --release --target=integration_test/page_header_heading_test.dart
               drive_native --release --target=integration_test/notification_policy_test.dart
-              drive_native --release --target=integration_test/reduced_motion_test.dart
-              drive_native --release --target=integration_test/high_contrast_test.dart
               ;;
             *)
               echo "Unknown native test group: $NATIVE_TEST_GROUP" >&2
