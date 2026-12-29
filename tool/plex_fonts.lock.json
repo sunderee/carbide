@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "sourceRepository": "https://github.com/IBM/plex",
+  "plexCommit": "2e90fe366fdc27c12682db13e5aa20ded3d90908",
+  "plexTag": "@ibm/plex-sans@2.0.0",
+  "assets": {
+    "fonts/IBMPlexSans-Light.ttf": {
+      "package": "@ibm/plex-sans@2.0.0",
+      "sourcePath": "packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Light.ttf",
+      "sourceCommit": "bc6a7e4b37634eb79785d59781893db63ee3edcb",
+      "gitBlob": "9a9f0d4ece57fb3c2b1f8621deb532f0f903ad14",
+      "sha256": "5cb0d4c69615c6f790e45bfcbc7b964e4d320b1c40ad5fd004878847a8dbf4bf",
+      "bytes": 210248,
+      "fontRevision": "3.006"
+    },
+    "fonts/IBMPlexSans-Regular.ttf": {
+      "package": "@ibm/plex-sans@2.0.0",
+      "sourcePath": "packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Regular.ttf",
+      "sourceCommit": "bc6a7e4b37634eb79785d59781893db63ee3edcb",
+      "gitBlob": "6ef8dd899da4c15af7bc42f58d8109e07d843a94",
+      "sha256": "b47ebd72b5ce53b60f909033ff84d6fc12358cc147e2981f8c321ad3f36246b6",
+      "bytes": 207768,
+      "fontRevision": "3.006"
+    },
+    "fonts/IBMPlexSans-SemiBold.ttf": {
+      "package": "@ibm/plex-sans@2.0.0",
+      "sourcePath": "packages/plex-sans/fonts/complete/ttf/IBMPlexSans-SemiBold.ttf",
+      "sourceCommit": "bc6a7e4b37634eb79785d59781893db63ee3edcb",
+      "gitBlob": "691970511dddb58747bd244fbd92bb387a69847e",
+      "sha256": "c51119b25f4a296da2b66edf3201b9aa1735091ed7efc1fca0313346f3851a4d",
+      "bytes": 209768,
+      "fontRevision": "3.006"
+    },
+    "fonts/IBMPlexMono-Regular.ttf": {
+      "package": "@ibm/plex-mono@2.5.0",
+      "sourcePath": "packages/plex-mono/fonts/complete/ttf/IBMPlexMono-Regular.ttf",
+      "sourceCommit": "017181e320cd0bea18f798d9ceb27a11c885c618",
+      "gitBlob": "4254c37f20ba57e829a3315fdc91cda4e63589f5",
+      "sha256": "7c6fbddca4b700be918f5f6183d9bd4464fa427fe435f0b480d77fe2bb8c5a43",
+      "bytes": 173052,
+      "fontRevision": "2.005"
+    },
+    "fonts/IBMPlexMono-SemiBold.ttf": {
+      "package": "@ibm/plex-mono@2.5.0",
+      "sourcePath": "packages/plex-mono/fonts/complete/ttf/IBMPlexMono-SemiBold.ttf",
+      "sourceCommit": "017181e320cd0bea18f798d9ceb27a11c885c618",
+      "gitBlob": "a48e40a3c0759ed9c21793aa2d10362854f0eaa4",
+      "sha256": "f04d7c488ddf7d1fa99f2574efc3406ea4cbe17bb1af3a1ab960f84d0c96a172",
+      "bytes": 174608,
+      "fontRevision": "2.005"
+    },
+    "fonts/IBMPlexSerif-Light.ttf": {
+      "package": "@ibm/plex-serif@2.0.0",
+      "sourcePath": "packages/plex-serif/fonts/complete/ttf/IBMPlexSerif-Light.ttf",
+      "sourceCommit": "93a9767bcc1b47901066ce51279d48aad9cd6ece",
+      "gitBlob": "5340f47edc7c4f4414776d76230de86f488c23b7",
+      "sha256": "a5327e1e9814932c372b0577694dbd46ced4e139183d3cdc685a6a711b7d8a14",
+      "bytes": 218388,
+      "fontRevision": "3.006"
+    },
+    "fonts/IBMPlexSerif-Regular.ttf": {
+      "package": "@ibm/plex-serif@2.0.0",
+      "sourcePath": "packages/plex-serif/fonts/complete/ttf/IBMPlexSerif-Regular.ttf",
+      "sourceCommit": "93a9767bcc1b47901066ce51279d48aad9cd6ece",
+      "gitBlob": "588d8db4a0b7290ca3d5e6424bccdc7602b5d847",
+      "sha256": "6c490ccd38e856c674e0d163f3f40742a75058b7b935998dbfbc1745ba54e474",
+      "bytes": 217332,
+      "fontRevision": "3.006"
+    },
+    "fonts/IBM-Plex-OFL.txt": {
+      "package": "@ibm/plex-sans@2.0.0",
+      "sourcePath": "packages/plex-sans/LICENSE.txt",
+      "sourceCommit": "c5f949677f6f163e8dfe98ca2c326bd48b42fa1b",
+      "gitBlob": "c35c4c618fab33da8695177b3a6cefe0810b7b28",
+      "sha256": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+      "bytes": 4456
+    }
+  }
+}
