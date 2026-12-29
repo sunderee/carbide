@@ -1,20 +1,35 @@
 #!/usr/bin/env python3
-"""Synchronize motion constants with pinned DTCG while retaining the API helpers."""
+"""Synchronize motion constants with pinned DTCG while retaining the API helpers.
+
+Reads packages/motion/tokens/motion.tokens.json (DTCG 2025.10). Carbon v11.118.0
+and earlier keep the same format at src/dtcg/motion.json, which
+`carbon_legacy_dtcg` reads until #444 bumps the pin.
+"""
 
 import json
 import math
 from pathlib import Path
 import re
 
+import carbon_legacy_dtcg
 from generation_check import run_generation, write_generated
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / 'documentation/carbon/packages/motion/src/dtcg/motion.json'
+PACKAGE = ROOT / 'documentation/carbon/packages/motion'
 OUTPUT = ROOT / 'lib/src/foundations/motion.dart'
 
 
-def parse(source=SOURCE):
-    data = json.loads(source.read_text())
+def load(package=PACKAGE):
+    """Reads the motion token document from a Carbon `motion` package."""
+    source = package / 'tokens/motion.tokens.json'
+    if source.is_file():
+        return json.loads(source.read_text())
+    # TEMPORARY (#444): Carbon <= v11.118.0 has only src/dtcg/motion.json.
+    return carbon_legacy_dtcg.motion(package)
+
+
+def parse(data=None):
+    data = load() if data is None else data
     durations, curves = {}, {}
     for family, members in data['duration'].items():
         if family.startswith('$'):
