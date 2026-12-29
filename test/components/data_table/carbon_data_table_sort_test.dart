@@ -28,6 +28,14 @@ List<CarbonTableRow> _rows() => const <CarbonTableRow>[
   CarbonTableRow(cells: <Widget>[Text('Store'), Text('Stopped')]),
 ];
 
+/// The sortable header cell titled [title].
+///
+/// The label ignores pointers so the full-cell sort target beneath it
+/// receives taps; tap the cell rather than the label text.
+Finder _sortHeader(String title) => find
+    .ancestor(of: find.text(title), matching: find.byType(MouseRegion))
+    .first;
+
 bool _hasIcon(WidgetTester tester, CarbonIconData icon) => tester
     .widgetList<CarbonIcon>(find.byType(CarbonIcon))
     .any((CarbonIcon i) => i.icon == icon);
@@ -55,7 +63,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Name'));
+      await tester.tap(_sortHeader('Name'));
       expect(sorted, 0);
     });
 
@@ -72,7 +80,15 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Status'));
+      // A non-sortable header has no pointer target and its label ignores
+      // pointers, so tap where the label is drawn and prove the pointer
+      // lands on the table rather than empty space.
+      final Offset status = tester.getCenter(find.text('Status'));
+      expect(
+        tester.hitTestOnBinding(status).path.map((entry) => entry.target),
+        contains(tester.renderObject(find.byType(CarbonDataTable))),
+      );
+      await tester.tapAt(status);
       expect(sorted, isNull);
     });
 

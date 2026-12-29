@@ -44,6 +44,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     // and is reported only by golden tests (#271).
     classes: <String>['Image', 'CkPicture'],
   );
+  // A tap whose target is off-screen or covered only prints a warning by
+  // default, so a test asserting "nothing happened" can pass by tapping
+  // empty space (#440). Missed hit-tests fail the test instead.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   TestWidgetsFlutterBinding.ensureInitialized();
   await loadCarbidePlexFonts();
   installCarbideGoldenComparator(skipGoldens: _skipGoldens);

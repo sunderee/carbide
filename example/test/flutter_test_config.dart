@@ -30,6 +30,10 @@ const Map<String, List<String>> _fonts = <String, List<String>>{
 };
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  // A tap whose target is off-screen or covered only prints a warning by
+  // default, so a test asserting "nothing happened" can pass by tapping
+  // empty space (#440). Missed hit-tests fail the test instead.
+  WidgetController.hitTestWarningShouldBeFatal = true;
   TestWidgetsFlutterBinding.ensureInitialized();
   for (final MapEntry<String, List<String>> family in _fonts.entries) {
     for (final String name in <String>[

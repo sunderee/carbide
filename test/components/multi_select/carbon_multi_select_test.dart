@@ -93,7 +93,14 @@ void main() {
       await tester.tap(find.byType(CarbonListBox));
       await tester.pump();
       expect(find.byType(CarbonCheckbox), findsNWidgets(4));
-      await tester.tap(find.text('Cherry'));
+      // The option row owns pointer activation; its checkbox and label
+      // ignore pointers, so tap the row rather than the label text.
+      await tester.tap(
+        find.ancestor(
+          of: find.text('Cherry'),
+          matching: find.byType(CarbonListBoxMenuItem),
+        ),
+      );
       await tester.pump();
       expect(last, <String>{'c'});
     });
