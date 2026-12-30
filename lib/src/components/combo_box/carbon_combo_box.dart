@@ -11,6 +11,10 @@
 // field carries an editable text input that filters the menu as you type, plus
 // a clear (X) control. It reuses the ListBox menu/option chrome and the
 // Dropdown open/roving orchestration, adapted for live filtering.
+//
+// Automatic placement when `menuSide` is null is upstream's
+// `enable-v12-autoalign` flagged behavior, adopted for consistency with the
+// other pickers (ADR 0002).
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

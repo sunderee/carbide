@@ -3,13 +3,14 @@
 - **Status:** accepted
 - **Date:** 2026-07-04
 - **Issue:** #220
+- **Amended:** registry re-read at v11.123.0 (#447)
 
 ## Context
 
 Carbon gates its next-major behavior changes behind `@carbon/feature-flags`.
-The registry (`documentation/carbon/packages/feature-flags/feature-flags.yml`
-@ v11.111.0) lists sixteen flags; only `enable-v11-release` is enabled by
-default. Everything Carbide has ported so far — every SCSS citation, every
+The registry (`documentation/carbon/packages/feature-flags/feature-flags.yml`)
+listed sixteen flags at v11.111.0, when this ADR was accepted, and lists
+nineteen at v11.123.0; only `enable-v11-release` is enabled by default. Everything Carbide has ported so far — every SCSS citation, every
 golden — locks the **default (flags-off) v11 rendering**. A port that never
 looks at the flags re-diverges the day Carbon v12 flips them; a port that
 adopts them piecemeal without a policy stops being comparable to any single
@@ -59,12 +60,16 @@ drive most of the decisions:
    new flags get a row in this ADR (amended or superseded) before any
    component work that touches them.
 
-### Per-flag decisions (registry @ v11.111.0)
+### Per-flag decisions (registry @ v11.123.0)
 
-The v11.118.0 source review for #331 also records `enable-v12-release` below.
-It remains disabled upstream. Its new button-radius fallback and other visual
-changes follow the same deferred migration policy; Carbide does not expose a
-v12 radius mode or a public border-radius token family yet.
+The table covers every flag in the v11.123.0 registry. The v11.118.0 source
+review for #331 added `enable-v12-release`. It remains disabled upstream and,
+when enabled, also turns on every `enable-v12-*` flag
+(`packages/feature-flags/src/FeatureFlagScope.ts:13-30,107` @ v11.123.0). Its
+new button-radius fallback and other visual changes follow the same deferred
+migration policy; Carbide does not expose a v12 radius mode or a public
+border-radius token family yet. The v11.123.0 review for #447 added
+`enable-v12-autoalign`.
 
 | Flag | Decision |
 |---|---|
@@ -79,6 +84,7 @@ v12 radius mode or a public border-radius token family yet.
 | `enable-focus-wrap-without-sentinels` | N/A — outcome is native |
 | `enable-dialog-element` | N/A — web platform primitive |
 | `enable-v12-dynamic-floating-styles` | N/A — positioning is native |
+| `enable-v12-autoalign` | **Split** — pickers and overflow menu adopted (consistency); popover family deferred to v12; AILabel and date pickers unchanged |
 | `enable-tile-contrast` | Defer to v12 |
 | `enable-v12-tile-default-icons` | Defer to v12 |
 | `enable-v12-tile-radio-icons` | Defer to v12 |
@@ -146,6 +152,35 @@ v12 radius mode or a public border-radius token family yet.
   auto-alignment behaviors the flag enables are represented by our
   alignment logic, not by a styling mode.
 
+#### Split: `enable-v12-autoalign`
+
+Carbon v11.123.0 adds `enable-v12-autoalign` (`9bfa9e5aa`, Carbon PR 23663).
+It is disabled, and `enable-v12-release` implies it. An omitted `autoAlign`
+prop now resolves to `prop ?? useFeatureFlag('enable-v12-autoalign')`
+(`packages/react/src/internal/useAutoAlign.ts` @ v11.123.0) in Popover, and
+through it Tooltip, Toggletip and the icon controls, and in Dropdown,
+ComboBox, MultiSelect, FilterableMultiSelect and the next OverflowMenu. Every
+v11 default stays `false`; AILabel keeps its explicit `true`.
+
+- **Pickers and the overflow menu: adopted**, under rule 2 (cross-component
+  consistency). With `direction` or `menuSide` left null, `CarbonDropdown`,
+  `CarbonComboBox`, `CarbonMultiSelect` (including filterable) and
+  `CarbonOverflowMenu` flip and clamp automatically, as described in
+  [overlay placement](../overlay-placement.md). Upstream v11 keeps these fixed
+  unless `autoAlign` is passed. MenuButton and ComboButton already fit the
+  viewport upstream, and the browser positions Select, so Carbide's pickers
+  and action menus share one placement policy. An explicit side pins the v11
+  placement. One difference predates the flag: upstream `autoAlign` hides the
+  menu when the trigger scrolls out of view (floating-ui hide middleware),
+  while Carbide clamps it to the overlay.
+- **Popover family: deferred** to v12. `CarbonPopover`, `CarbonTooltip` and
+  `CarbonToggletip` keep the v11 default `autoAlign: false`. Their placement
+  and carets are golden-locked against the flags-off rendering (rule 1), so
+  the default flips with the coordinated migration (rule 4).
+- **Unchanged:** `CarbonAILabel` keeps upstream's explicit `autoAlign: true`.
+  The date pickers use `autoAlign: true`, matching flatpickr's
+  `position: 'auto'`; neither reads the flag upstream.
+
 #### Defer to v12 (visual deltas; adopt as one migration when defaults flip)
 
 - **`enable-tile-contrast`** — clickable/selectable tiles gain a 1px
@@ -182,7 +217,10 @@ v12 radius mode or a public border-radius token family yet.
 
 - Component headers now name the flag they deliberately track:
   `carbon_overflow_menu.dart`, `carbon_toggle.dart`,
-  `carbon_tree_view.dart`. Overlay mount semantics were already documented
+  `carbon_tree_view.dart`. `carbon_dropdown.dart`,
+  `carbon_combo_box.dart`, `carbon_multi_select.dart` and
+  `carbon_overflow_menu.dart` name `enable-v12-autoalign` for their
+  automatic placement. Overlay mount semantics were already documented
   in the modal/dialog doc comments; those files are left untouched here to
   avoid churn against in-flight PRs.
 - The **#216 deferred item is unblocked**: Selectable/Radio tile AI
@@ -190,7 +228,9 @@ v12 radius mode or a public border-radius token family yet.
   hover/selection for SelectableTile, `checkmarkFilled` for RadioTile).
 - The v12 migration checklist is the "Defer to v12" list above, plus:
   regenerate tile/structured-list goldens, review the existing borderTile
-  token consumption, and swap the RadioTile icon pair.
+  token consumption, swap the RadioTile icon pair, and flip the
+  `CarbonPopover`, `CarbonTooltip` and `CarbonToggletip` `autoAlign` defaults
+  to `true`.
 - TreeView multiselect and controlled active state are delivered in #253.
   Future changes to that API follow the public compatibility policy.
 - No implementation issues are needed for the adopted flags — all four

@@ -11,6 +11,10 @@
 // field trigger + the popup of option rows. The open/close + roving + type-
 // ahead orchestration mirrors the M5 Select (the trigger is a focusable tap
 // target, never a button, so it keeps the keys the open menu needs).
+//
+// Automatic placement when [CarbonDropdown.direction] is omitted is upstream's
+// `enable-v12-autoalign` flagged behavior, adopted for consistency with the
+// other pickers (ADR 0002).
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
