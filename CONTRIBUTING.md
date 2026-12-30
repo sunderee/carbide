@@ -158,12 +158,18 @@ Two machine-checked gates back the DoD's accessibility bullet (#226):
 - **Token-pair contrast** (`test/theme/contrast_test.dart`): every
   (foreground, background) token pairing components render is swept per
   theme against WCAG 2.1 — ≥4.5:1 for text, ≥3:1 for meaningful non-text.
-  Upstream-inherited exceptions (placeholder text is 40%-alpha by
-  definition; the dark themes' `layer03` pairings) live in an allowlist
-  that cites Carbon's theme sources
-  (`documentation/carbon/packages/themes/tokens`, or `themes/src` before
-  v11.119); an entry whose pair starts passing again fails the sweep until
-  removed. New tokens or new pairings belong in the sweep, not around it.
+  That includes the component pairs Carbon's SCSS draws for tags,
+  notifications, the content switcher, support status icons, AI surfaces
+  and the danger and ghost buttons, with translucent fills composited over
+  their surface, on all four themes and their high-contrast adaptations.
+  Exceptions are allowed only where Carbon itself is below AA (placeholder
+  text is 40%-alpha by definition; the dark themes' `layer03` pairings;
+  warning yellow, whose glyph carries a black inner path). They live in an
+  allowlist that cites Carbon's DTCG theme tokens
+  (`documentation/carbon/packages/themes/tokens`); a high-contrast theme
+  inherits an entry only while its colors for that pair are unchanged. An
+  entry whose pair starts passing again fails the sweep until removed. New
+  tokens or new pairings belong in the sweep, not around it.
 - **Guideline matchers**: each interactive component's test file calls
   `expectA11y(tester)` from `test/support/a11y.dart`, running Flutter's
   `androidTapTargetGuideline` (48×48dp) and `labeledTapTargetGuideline`.

@@ -9,11 +9,17 @@
 // non-text/icons (SC 1.4.11). The themes are plain data, so this is an
 // exhaustive value sweep, not a widget test.
 //
+// Component pairings (tag, notification, content switcher, support status,
+// AI, danger and ghost buttons) follow Carbon's component SCSS and run on all
+// four themes and their high-contrast adaptations.
+//
 // Known, upstream-inherited exceptions live in [_allowlist] with citations
-// into documentation/carbon/packages/themes. Disabled-state tokens
-// (textDisabled, iconDisabled, textOnColorDisabled) are swept only in the
-// high-contrast adaptation: WCAG exempts inactive controls, but our adaptation
-// explicitly promises readable labels and visible inactive boundaries.
+// into documentation/carbon/packages/themes/tokens. A high-contrast theme
+// inherits its base theme's entry only while the adaptation leaves both
+// colors of the pair unchanged. Disabled-state tokens (textDisabled,
+// iconDisabled, textOnColorDisabled) are swept only in the high-contrast
+// adaptation: WCAG exempts inactive controls, but our adaptation explicitly
+// promises readable labels and visible inactive boundaries.
 
 import 'package:carbide/carbide.dart';
 import 'package:flutter/widgets.dart';
@@ -21,16 +27,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/a11y.dart';
 
+/// Reads one color token from a theme.
+typedef _Token = Color Function(CarbonThemeData);
+
 /// One token pairing under test.
-typedef _Pair = ({
-  String name,
-  Color Function(CarbonThemeData) fg,
-  Color Function(CarbonThemeData) bg,
-  double floor,
-});
+typedef _Pair = ({String name, _Token fg, _Token bg, double floor});
 
 const double _text = 4.5;
 const double _nonText = 3.0;
+
+/// [layer] composited over [surface], as a translucent fill renders.
+_Token _over(_Token layer, _Token surface) =>
+    (CarbonThemeData t) => Color.alphaBlend(layer(t), surface(t));
 
 final List<_Pair> _pairs = <_Pair>[
   // Body text on every surface step.
@@ -170,6 +178,300 @@ final List<_Pair> _pairs = <_Pair>[
     bg: (CarbonThemeData t) => t.background,
     floor: _nonText,
   ),
+  ..._componentPairs,
+];
+
+/// Component token pairings, as Carbon's component SCSS renders them
+/// (`packages/styles/scss/components`). Translucent fills are composited
+/// over the surface they sit on. Gradient stops, shadows, overlays and
+/// skeleton fills are decorative and carry no WCAG floor.
+final List<_Pair> _componentPairs = <_Pair>[
+  // tag/_mixins.scss tag-theme: text on the fill and the hover fill.
+  for (final (String hue, _Token fill, _Token ink, _Token hover)
+      in _tagHues) ...<_Pair>[
+    (
+      name: 'tagColor$hue on tagBackground$hue',
+      fg: ink,
+      bg: fill,
+      floor: _text,
+    ),
+    (name: 'tagColor$hue on tagHover$hue', fg: ink, bg: hover, floor: _text),
+  ],
+  // notification/_inline-notification.scss and _actionable-notification.scss.
+  for (final (String kind, _Token fill, _Token status, _Token inverse)
+      in _notificationKinds) ...<_Pair>[
+    (
+      name: 'textPrimary on notificationBackground$kind',
+      fg: (CarbonThemeData t) => t.textPrimary,
+      bg: fill,
+      floor: _text,
+    ),
+    (
+      name: 'linkPrimary on notificationBackground$kind',
+      fg: (CarbonThemeData t) => t.linkPrimary,
+      bg: fill,
+      floor: _text,
+    ),
+    (
+      name: 'iconPrimary on notificationBackground$kind',
+      fg: (CarbonThemeData t) => t.iconPrimary,
+      bg: fill,
+      floor: _nonText,
+    ),
+    (
+      name: 'support$kind on notificationBackground$kind',
+      fg: status,
+      bg: fill,
+      floor: _nonText,
+    ),
+    (
+      name: 'support${kind}Inverse on backgroundInverse',
+      fg: inverse,
+      bg: (CarbonThemeData t) => t.backgroundInverse,
+      floor: _nonText,
+    ),
+  ],
+  (
+    name: 'linkPrimary on notificationActionHover',
+    fg: (CarbonThemeData t) => t.linkPrimary,
+    bg: (CarbonThemeData t) => t.notificationActionHover,
+    floor: _text,
+  ),
+  (
+    name: 'linkInverse on backgroundInverseHover',
+    fg: (CarbonThemeData t) => t.linkInverse,
+    bg: (CarbonThemeData t) => t.backgroundInverseHover,
+    floor: _text,
+  ),
+  (
+    name: 'notificationActionTertiaryInverse on backgroundInverse',
+    fg: (CarbonThemeData t) => t.notificationActionTertiaryInverse,
+    bg: (CarbonThemeData t) => t.backgroundInverse,
+    floor: _text,
+  ),
+  for (final (String state, _Token fill) in <(String, _Token)>[
+    ('', (CarbonThemeData t) => t.notificationActionTertiaryInverse),
+    ('Hover', (CarbonThemeData t) => t.notificationActionTertiaryInverseHover),
+    (
+      'Active',
+      (CarbonThemeData t) => t.notificationActionTertiaryInverseActive,
+    ),
+  ])
+    (
+      name:
+          'notificationActionTertiaryInverseText on '
+          'notificationActionTertiaryInverse$state',
+      fg: (CarbonThemeData t) => t.notificationActionTertiaryInverseText,
+      bg: fill,
+      floor: _text,
+    ),
+  // content-switcher/_content-switcher.scss low-contrast variant: the track
+  // fill sits on the page; hover and selected fills sit on the track. A
+  // border-inverse outline marks selection, so the fills carry no floor.
+  (
+    name: 'textSecondary on contentSwitcherBackground',
+    fg: (CarbonThemeData t) => t.textSecondary,
+    bg: _switcherTrack,
+    floor: _text,
+  ),
+  (
+    name: 'textPrimary on contentSwitcherBackgroundHover',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: _over(
+      (CarbonThemeData t) => t.contentSwitcherBackgroundHover,
+      _switcherTrack,
+    ),
+    floor: _text,
+  ),
+  (
+    name: 'textPrimary on contentSwitcherSelected',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: _over((CarbonThemeData t) => t.contentSwitcherSelected, _switcherTrack),
+    floor: _text,
+  ),
+  // Status icons: field validation, inline loading and notifications. No
+  // Carbon or Carbide component renders the support-caution tokens.
+  for (final (String surface, _Token bg) in _surfaces)
+    for (final (String status, _Token fg) in _supportStatuses)
+      (name: 'support$status on $surface', fg: fg, bg: bg, floor: _nonText),
+  // AI label callout (slug/_slug.scss) and AI field aura
+  // (utilities/_ai-gradient.scss).
+  (
+    name: 'textPrimary on aiPopoverBackground',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: (CarbonThemeData t) => t.aiPopoverBackground,
+    floor: _text,
+  ),
+  (
+    name: 'textSecondary on aiPopoverBackground',
+    fg: (CarbonThemeData t) => t.textSecondary,
+    bg: (CarbonThemeData t) => t.aiPopoverBackground,
+    floor: _text,
+  ),
+  (
+    name: 'textPrimary on aiAuraHoverBackground',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: (CarbonThemeData t) => t.aiAuraHoverBackground,
+    floor: _text,
+  ),
+  (
+    name: 'textPrimary on aiAuraStart over field01',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: _over(
+      (CarbonThemeData t) => t.aiAuraStart,
+      (CarbonThemeData t) => t.field01,
+    ),
+    floor: _text,
+  ),
+  (
+    name: 'aiBorderStrong on aiAuraStartSm over field01',
+    fg: (CarbonThemeData t) => t.aiBorderStrong,
+    bg: _over(
+      (CarbonThemeData t) => t.aiAuraStartSm,
+      (CarbonThemeData t) => t.field01,
+    ),
+    floor: _nonText,
+  ),
+  // button/_button.scss danger tertiary and danger ghost: the label on the
+  // page, then text-on-color over the hover fill.
+  (
+    name: 'buttonDangerSecondary on background',
+    fg: (CarbonThemeData t) => t.buttonDangerSecondary,
+    bg: (CarbonThemeData t) => t.background,
+    floor: _text,
+  ),
+  (
+    name: 'buttonDangerSecondary on layer01',
+    fg: (CarbonThemeData t) => t.buttonDangerSecondary,
+    bg: (CarbonThemeData t) => t.layer01,
+    floor: _text,
+  ),
+  (
+    name: 'textOnColor on buttonDangerHover',
+    fg: (CarbonThemeData t) => t.textOnColor,
+    bg: (CarbonThemeData t) => t.buttonDangerHover,
+    floor: _text,
+  ),
+  // button/_button.scss ghost hover: link-primary-hover label and
+  // icon-primary icon over the translucent background-hover fill.
+  for (final (String surface, _Token bg) in _surfaces.take(2)) ...<_Pair>[
+    (
+      name: 'linkPrimaryHover on backgroundHover over $surface',
+      fg: (CarbonThemeData t) => t.linkPrimaryHover,
+      bg: _over((CarbonThemeData t) => t.backgroundHover, bg),
+      floor: _text,
+    ),
+    (
+      name: 'iconPrimary on backgroundHover over $surface',
+      fg: (CarbonThemeData t) => t.iconPrimary,
+      bg: _over((CarbonThemeData t) => t.backgroundHover, bg),
+      floor: _nonText,
+    ),
+  ],
+];
+
+final _Token _switcherTrack = _over(
+  (CarbonThemeData t) => t.contentSwitcherBackground,
+  (CarbonThemeData t) => t.background,
+);
+
+final List<(String, _Token, _Token, _Token)> _tagHues =
+    <(String, _Token, _Token, _Token)>[
+      (
+        'Red',
+        (t) => t.tagBackgroundRed,
+        (t) => t.tagColorRed,
+        (t) => t.tagHoverRed,
+      ),
+      (
+        'Magenta',
+        (t) => t.tagBackgroundMagenta,
+        (t) => t.tagColorMagenta,
+        (t) => t.tagHoverMagenta,
+      ),
+      (
+        'Purple',
+        (t) => t.tagBackgroundPurple,
+        (t) => t.tagColorPurple,
+        (t) => t.tagHoverPurple,
+      ),
+      (
+        'Blue',
+        (t) => t.tagBackgroundBlue,
+        (t) => t.tagColorBlue,
+        (t) => t.tagHoverBlue,
+      ),
+      (
+        'Cyan',
+        (t) => t.tagBackgroundCyan,
+        (t) => t.tagColorCyan,
+        (t) => t.tagHoverCyan,
+      ),
+      (
+        'Teal',
+        (t) => t.tagBackgroundTeal,
+        (t) => t.tagColorTeal,
+        (t) => t.tagHoverTeal,
+      ),
+      (
+        'Green',
+        (t) => t.tagBackgroundGreen,
+        (t) => t.tagColorGreen,
+        (t) => t.tagHoverGreen,
+      ),
+      (
+        'Gray',
+        (t) => t.tagBackgroundGray,
+        (t) => t.tagColorGray,
+        (t) => t.tagHoverGray,
+      ),
+      (
+        'CoolGray',
+        (t) => t.tagBackgroundCoolGray,
+        (t) => t.tagColorCoolGray,
+        (t) => t.tagHoverCoolGray,
+      ),
+      (
+        'WarmGray',
+        (t) => t.tagBackgroundWarmGray,
+        (t) => t.tagColorWarmGray,
+        (t) => t.tagHoverWarmGray,
+      ),
+    ];
+
+final List<(String, _Token, _Token, _Token)> _notificationKinds =
+    <(String, _Token, _Token, _Token)>[
+      (
+        'Error',
+        (t) => t.notificationBackgroundError,
+        (t) => t.supportError,
+        (t) => t.supportErrorInverse,
+      ),
+      (
+        'Success',
+        (t) => t.notificationBackgroundSuccess,
+        (t) => t.supportSuccess,
+        (t) => t.supportSuccessInverse,
+      ),
+      (
+        'Info',
+        (t) => t.notificationBackgroundInfo,
+        (t) => t.supportInfo,
+        (t) => t.supportInfoInverse,
+      ),
+      (
+        'Warning',
+        (t) => t.notificationBackgroundWarning,
+        (t) => t.supportWarning,
+        (t) => t.supportWarningInverse,
+      ),
+    ];
+
+final List<(String, _Token)> _supportStatuses = <(String, _Token)>[
+  ('Error', (t) => t.supportError),
+  ('Success', (t) => t.supportSuccess),
+  ('Warning', (t) => t.supportWarning),
+  ('Info', (t) => t.supportInfo),
 ];
 
 final List<(String, Color Function(CarbonThemeData))> _surfaces =
@@ -271,36 +573,161 @@ final List<_Pair> _highContrastPairs = [
 /// Upstream-inherited pairs that do not meet the floor, keyed
 /// `'<theme>: <pair name>'`, each citing the upstream token choice.
 ///
-/// Populate only with pairs whose values match upstream exactly — a new
-/// entry requires the corresponding token in Carbon's theme sources
-/// (documentation/carbon/packages/themes/tokens, or themes/src/dtcg before
-/// v11.119) to produce the same ratio.
+/// Populate only with pairs whose values match upstream exactly: each entry
+/// cites the Carbon v11.123.0 DTCG token files
+/// (`documentation/carbon/packages/themes/tokens/themes/<theme>/`) that
+/// produce the same ratio. High-contrast themes inherit an entry while their colors
+/// for the pair are unchanged; see [_allowlistKey].
 final Map<String, String> _allowlist = <String, String>{
-  // Placeholder text is defined as 40%-alpha textPrimary in every theme —
-  // sub-AA by construction (themes/src/<theme>.ts:
-  // `textPlaceholder = adjustAlpha(textPrimary, 0.4)` @ v11.111.0).
-  'white: textPlaceholder on layer01':
-      'themes/src/white.ts textPlaceholder = adjustAlpha(textPrimary, 0.4)',
-  'g10: textPlaceholder on layer01':
-      'themes/src/g10.ts textPlaceholder = adjustAlpha(textPrimary, 0.4)',
-  'g90: textPlaceholder on layer01':
-      'themes/src/g90.ts textPlaceholder = adjustAlpha(textPrimary, 0.4)',
-  'g100: textPlaceholder on layer01':
-      'themes/src/g100.ts textPlaceholder = adjustAlpha(textPrimary, 0.4)',
-  // Carbon's third layer step in the dark themes is a constrained surface:
-  // gray30/gray40 secondary inks over gray60/gray70 fills are upstream's
-  // own pairings (themes/src/g90.ts layer03 = gray60 with
-  // textSecondary/textHelper/iconSecondary = gray30; themes/src/g100.ts
-  // layer03 = gray70 with textHelper = gray40 @ v11.111.0).
+  // Placeholder text is 40%-alpha text-primary in every theme: sub-AA by
+  // construction.
+  for (final (String theme, String ink) in _placeholderInks)
+    '$theme: textPlaceholder on layer01':
+        '${_tokens(theme)} text-placeholder = {$ink} at alpha 0.4',
+  // Carbon's third layer step in the dark themes is a constrained surface
+  // for secondary inks and status colors.
   'g90: textSecondary on layer03':
-      'themes/src/g90.ts textSecondary = gray30 over layer03 = gray60',
+      '${_tokens('g90')} text-secondary = {gray.30} over layer-03 = {gray.60}',
   'g90: textHelper on layer03':
-      'themes/src/g90.ts textHelper = gray30 over layer03 = gray60',
+      '${_tokens('g90')} text-helper = {gray.30} over layer-03 = {gray.60}',
   'g90: iconSecondary on layer03':
-      'themes/src/g90.ts iconSecondary = gray30 over layer03 = gray60',
+      '${_tokens('g90')} icon-secondary = {gray.30} over layer-03 = {gray.60}',
   'g100: textHelper on layer03':
-      'themes/src/g100.ts textHelper = gray40 over layer03 = gray70',
+      '${_tokens('g100')} text-helper = {gray.40} over layer-03 = {gray.70}',
+  for (final (String theme, String status, String ink, String layer)
+      in _darkStatusOnLayers)
+    '$theme: support$status on $layer':
+        '${_tokens(theme)} support-${status.toLowerCase()} = {$ink} over '
+        '${_layerTokens[layer]} = ${_darkLayers[theme]![layer]}',
+  // Warning icons pair yellow-30 with a black-100 inner glyph
+  // (text-input/_text-input.scss, notification/_inline-notification.scss,
+  // notification/_toast-notification.scss); the yellow-to-surface edge is
+  // sub-AA by design.
+  for (final theme in <String>['white', 'g10']) ...<String, String>{
+    for (final surface in <String>[
+      'background',
+      'layer01',
+      'layer02',
+      'layer03',
+    ])
+      '$theme: supportWarning on $surface':
+          '${_tokens(theme)} support-warning = {yellow.30} over '
+          '${_layerTokens[surface]} = ${_lightLayers[theme]![surface]}',
+    '$theme: supportWarning on notificationBackgroundWarning':
+        '${_tokens(theme)} support-warning = {yellow.30} over '
+        '${_tokens(theme, 'notification')} notification-background-warning '
+        '= {yellow.10}',
+    // utilities/_ai-gradient.scss: the AI field's bottom border over its aura.
+    '$theme: aiBorderStrong on aiAuraStartSm over field01':
+        '${_tokens(theme)} ai-border-strong = {blue.50} over '
+        'ai-aura-start-sm = {blue.50} at alpha 0.16 over field-01 = '
+        '${_lightLayers[theme]!['layer01']}',
+  },
+  for (final theme in <String>['g90', 'g100'])
+    '$theme: supportWarningInverse on backgroundInverse':
+        '${_tokens(theme)} support-warning-inverse = {yellow.30} over '
+        'background-inverse = {gray.10}',
+  // High-contrast actionable notifications: the ghost action's hover fill.
+  for (final (String theme, String ink, String hover) in _inverseHoverLinks)
+    '$theme: linkInverse on backgroundInverseHover':
+        '${_tokens(theme)} link-inverse = {$ink} over '
+        'background-inverse-hover = {$hover}',
+  'g90: linkPrimary on notificationActionHover':
+      '${_tokens('g90')} link-primary = {blue.40} over '
+      '${_tokens('g90', 'notification')} notification-action-hover = '
+      '{gray.80Hover}',
+  // Dark tags: 20-step ink over the 70-step hover fill.
+  for (final theme in <String>['g90', 'g100'])
+    for (final hue in <String>['Blue', 'Cyan', 'Green', 'Magenta'])
+      '$theme: tagColor$hue on tagHover$hue':
+          '${_tokens(theme, 'tag')} tag-color-${hue.toLowerCase()} = '
+          '{${hue.toLowerCase()}.20} over tag-hover-${hue.toLowerCase()} = '
+          '{${hue.toLowerCase()}.70Hover}',
 };
+
+String _tokens(String theme, [String file = 'theme']) =>
+    'themes/tokens/themes/$theme/$file.tokens.json';
+
+const List<(String, String)> _placeholderInks = <(String, String)>[
+  ('white', 'gray.100'),
+  ('g10', 'gray.100'),
+  ('g90', 'gray.10'),
+  ('g100', 'gray.10'),
+];
+
+const Map<String, String> _layerTokens = <String, String>{
+  'background': 'background',
+  'layer01': 'layer-01',
+  'layer02': 'layer-02',
+  'layer03': 'layer-03',
+};
+
+const Map<String, Map<String, String>> _lightLayers =
+    <String, Map<String, String>>{
+      'white': <String, String>{
+        'background': '{white}',
+        'layer01': '{gray.10}',
+        'layer02': '{white}',
+        'layer03': '{gray.10}',
+      },
+      'g10': <String, String>{
+        'background': '{gray.10}',
+        'layer01': '{white}',
+        'layer02': '{gray.10}',
+        'layer03': '{white}',
+      },
+    };
+
+const Map<String, Map<String, String>> _darkLayers =
+    <String, Map<String, String>>{
+      'g90': <String, String>{'layer02': '{gray.70}', 'layer03': '{gray.60}'},
+      'g100': <String, String>{'layer03': '{gray.70}'},
+    };
+
+const List<(String, String, String, String)> _darkStatusOnLayers =
+    <(String, String, String, String)>[
+      ('g90', 'Error', 'red.40', 'layer03'),
+      ('g90', 'Info', 'blue.50', 'layer02'),
+      ('g90', 'Info', 'blue.50', 'layer03'),
+      ('g90', 'Success', 'green.40', 'layer03'),
+      ('g90', 'Warning', 'yellow.30', 'layer03'),
+      ('g100', 'Error', 'red.50', 'layer03'),
+      ('g100', 'Info', 'blue.50', 'layer03'),
+    ];
+
+const List<(String, String, String)> _inverseHoverLinks =
+    <(String, String, String)>[
+      ('white', 'blue.40', 'gray.80Hover'),
+      ('g10', 'blue.40', 'gray.80Hover'),
+      ('g90', 'blue.60', 'gray.10Hover'),
+      ('g100', 'blue.60', 'gray.10Hover'),
+    ];
+
+const String _highContrast = ' high contrast';
+
+/// The [_allowlist] key that covers [pair] in [theme], if any.
+///
+/// A high-contrast theme falls back to its base theme's entry only when the
+/// adaptation leaves both colors unchanged, so the exception is still the
+/// upstream one.
+String? _allowlistKey(
+  String theme,
+  _Pair pair,
+  Map<String, CarbonThemeData> themes,
+) {
+  final String key = '$theme: ${pair.name}';
+  if (_allowlist.containsKey(key) || !theme.endsWith(_highContrast)) {
+    return _allowlist.containsKey(key) ? key : null;
+  }
+  final String base = theme.substring(0, theme.length - _highContrast.length);
+  final CarbonThemeData upstream = themes[base]!;
+  final CarbonThemeData adapted = themes[theme]!;
+  final bool unchanged =
+      pair.fg(upstream) == pair.fg(adapted) &&
+      pair.bg(upstream) == pair.bg(adapted);
+  final String inherited = '$base: ${pair.name}';
+  return unchanged && _allowlist.containsKey(inherited) ? inherited : null;
+}
 
 void main() {
   final Map<String, CarbonThemeData> themes = <String, CarbonThemeData>{
@@ -323,6 +750,7 @@ void main() {
           if (theme.key.endsWith('high contrast')) ..._highContrastPairs,
         ]) {
           final String key = '${theme.key}: ${pair.name}';
+          final String? allowed = _allowlistKey(theme.key, pair, themes);
           final double ratio = wcagContrastRatio(
             pair.fg(theme.value),
             pair.bg(theme.value),
@@ -330,13 +758,13 @@ void main() {
           final bool passes = ratio >= pair.floor;
           if (passes) {
             expect(
-              _allowlist.containsKey(key),
-              isFalse,
+              allowed,
+              isNull,
               reason:
                   '$key now passes (${ratio.toStringAsFixed(2)}:1) — '
-                  'remove its stale allowlist entry.',
+                  'remove its stale allowlist entry $allowed.',
             );
-          } else if (!_allowlist.containsKey(key)) {
+          } else if (allowed == null) {
             failures.add(
               '$key = ${ratio.toStringAsFixed(2)}:1 '
               '(needs ${pair.floor}:1)',
@@ -351,6 +779,24 @@ void main() {
               '${failures.join('\n')}',
         );
       });
+    }
+  });
+
+  test('allowlist entries cite Carbon tokens and name swept base pairs', () {
+    final Set<String> pairs = {for (final _Pair pair in _pairs) pair.name};
+    for (final MapEntry<String, String> entry in _allowlist.entries) {
+      final [String theme, String pair] = entry.key.split(': ');
+      expect(
+        <String>{'white', 'g10', 'g90', 'g100'},
+        contains(theme),
+        reason: '${entry.key} must name a base theme',
+      );
+      expect(pairs, contains(pair), reason: '${entry.key} is not swept');
+      expect(
+        entry.value,
+        startsWith('themes/tokens/themes/$theme/'),
+        reason: '${entry.key} must cite its theme tokens',
+      );
     }
   });
 
