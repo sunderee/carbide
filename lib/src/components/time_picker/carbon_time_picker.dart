@@ -96,7 +96,10 @@ class CarbonTimePicker extends StatefulWidget {
     this.fluid = false,
     this.focusNode,
     this.children = const <Widget>[],
-  });
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs time picker; use sm, md or lg',
+       );
 
   /// The field label.
   final String labelText;
@@ -678,7 +681,10 @@ class CarbonTimePickerSelect<T> extends StatelessWidget {
     this.disabled = false,
     this.fluid = false,
     this.width = defaultWidth,
-  });
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs time picker; use sm, md or lg',
+       );
 
   /// The accessible label (hidden visually).
   final String labelText;

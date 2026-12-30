@@ -569,9 +569,12 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
         children: <Widget>[
           if (label != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(
+              padding: EdgeInsetsDirectional.only(
                 end: CarbonSpacing.spacing05,
-                top: CarbonSpacing.spacing03,
+                // Centers the 16px label line in the 24px field.
+                top: widget.size == CarbonFieldSize.xs
+                    ? CarbonSpacing.spacing02
+                    : CarbonSpacing.spacing03,
               ),
               child: label,
             ),

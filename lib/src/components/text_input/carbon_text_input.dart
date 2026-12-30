@@ -310,9 +310,12 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
             children: <Widget>[
               if (label != null)
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(
+                  padding: EdgeInsetsDirectional.only(
                     end: CarbonSpacing.spacing05,
-                    top: CarbonSpacing.spacing03,
+                    // Centers the 16px label line in the 24px field.
+                    top: widget.size == CarbonFieldSize.xs
+                        ? CarbonSpacing.spacing02
+                        : CarbonSpacing.spacing03,
                   ),
                   child: ExcludeSemantics(child: label),
                 ),
@@ -763,7 +766,7 @@ class _CarbonPasswordInputState extends State<CarbonPasswordInput> {
 /// The `View` / `ViewOff` button that reveals or hides a password.
 ///
 /// By default it is a square the field's height, with the icon centered
-/// (`_text-input.scss`: full height, `aspect-ratio: 1`). Carbon's 32/40px
+/// (`_text-input.scss`: full height, `aspect-ratio: 1`). Carbon's 24/32/40px
 /// densities are below the 48px guideline; the large density provides a
 /// 48px target.
 ///

@@ -76,7 +76,8 @@ class CarbonListBox extends StatefulWidget {
   /// The value or placeholder shown in the field.
   final Widget child;
 
-  /// The minimum field height: sm/md/lg = 32/40/48. Text scaling can grow it.
+  /// The minimum field height: xs/sm/md/lg = 24/32/40/48. Text scaling can
+  /// grow it.
   final CarbonFieldSize size;
 
   /// Whether the menu is open (rotates the chevron and softens the border).

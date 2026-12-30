@@ -72,7 +72,10 @@ class CarbonAccordion extends StatelessWidget {
     super.key,
     this.size = CarbonFieldSize.md,
     this.align = CarbonAccordionAlign.end,
-  });
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs accordion; use sm, md or lg',
+       );
 
   /// The accordion items.
   final List<Widget> children;

@@ -26,7 +26,20 @@ import '../../utils/focus_ring.dart';
 import 'field_status_icon.dart';
 
 /// The Carbon field heights (`$size-*` via the density scale).
+///
+/// Heights are minimums: a field grows with scaled text instead of clipping.
+///
+/// [xs] and [sm] suit dense, pointer-driven layouts. Their controls are smaller
+/// than the 48px touch-target guideline, so prefer [lg] for touch.
 enum CarbonFieldSize {
+  /// 24px, for the densest layouts.
+  ///
+  /// Carbon defines this size for text, password and number inputs, search,
+  /// select and the list-box pickers (`layout.use('size', $min: 'xs')`). Date
+  /// and time pickers, accordions, content switchers and tabs start at [sm]
+  /// and assert against it.
+  xs(CarbonSize.xSmall),
+
   /// 32px.
   sm(CarbonSize.small),
 
@@ -295,7 +308,9 @@ class CarbonField extends StatelessWidget {
     this.readOnly = false,
     this.focused = false,
     this.trailing,
+    this.statusIconGap = paddingInline,
     this.aiLabel,
+    this.aiLabelGap = CarbonSpacing.spacing03,
     this.aiRevert = false,
     this.fluid = false,
   });
@@ -322,10 +337,19 @@ class CarbonField extends StatelessWidget {
   /// number steppers), laid out after the status icon.
   final Widget? trailing;
 
+  /// The space between the status icon and [trailing].
+  ///
+  /// Applies only with a [trailing] control and no [aiLabel]; otherwise the
+  /// icon keeps its standard inset.
+  final double statusIconGap;
+
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered
   /// nearest the end edge with the AI aura gradient behind the field
   /// (upstream's `decorator` prop).
   final Widget? aiLabel;
+
+  /// The space between [aiLabel] and [trailing], when both are set.
+  final double aiLabelGap;
 
   /// Suppresses the aura while the AI label shows its revert control
   /// (`--ai-label--revert` drops the gradient upstream).
@@ -412,7 +436,11 @@ class CarbonField extends StatelessWidget {
                     start: CarbonSpacing.spacing03,
                     // With an AI label the icon sits flush against it; the
                     // label carries the 16px end inset.
-                    end: aiLabel == null ? paddingInline : 0,
+                    end: aiLabel != null
+                        ? 0
+                        : trailing == null
+                        ? paddingInline
+                        : statusIconGap,
                   ),
                   child: statusIcon,
                 ),
@@ -422,11 +450,7 @@ class CarbonField extends StatelessWidget {
               // `inset-inline-end: $spacing-08 + 8px` in _select.scss).
               if (aiLabel != null) ...<Widget>[
                 aiLabel!,
-                SizedBox(
-                  width: trailing == null
-                      ? paddingInline
-                      : CarbonSpacing.spacing03,
-                ),
+                SizedBox(width: trailing == null ? paddingInline : aiLabelGap),
               ],
               ?trailing,
               if (aiLabel == null && statusIcon == null && trailing == null)

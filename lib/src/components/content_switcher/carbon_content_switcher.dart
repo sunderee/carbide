@@ -87,7 +87,10 @@ class CarbonContentSwitcher extends StatefulWidget {
     this.selectedIndex,
     this.onChanged,
     this.size = CarbonFieldSize.md,
-  });
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs content switcher; use sm, md or lg',
+       );
 
   /// The segments.
   final List<CarbonSwitch> switches;
