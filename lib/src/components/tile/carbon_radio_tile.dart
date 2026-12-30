@@ -7,6 +7,13 @@
 //   styles/scss/components/tile/_tile.scss (radio-tile / is-selected rules)
 //   react/src/components/{RadioTile,TileGroup}
 //
+// Focus reveals the tile, as RadioTile.tsx @ v11.123.0 does: the input's
+// onFocus (:215) scrolls the visible tile into view with `block` and `inline`
+// set to 'nearest' (:188-193, Carbon PR 23214), with no feature flag. The web
+// component's radio-tile.ts does the same (:68-71, Carbon PR 24392). Flutter
+// reveals a node only during focus traversal, so arrow-key roving, wrap-around
+// and autofocus would otherwise leave the focused tile off-screen.
+//
 // Completes the deferral from the tile family (#46): single-select tiles. In
 // the default (v11) treatment a RadioTile shows the CheckmarkFilled indicator
 // — the same chrome as CarbonSelectableTile, but with radio single-selection.
@@ -24,6 +31,7 @@ import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
+import '../../utils/scroll_into_view.dart';
 import '../form/carbon_form.dart';
 import 'carbon_tile.dart';
 
@@ -35,6 +43,25 @@ import 'carbon_tile.dart';
 /// (radio) behaviour. Normally built by [CarbonTileGroup]; use directly only
 /// for a standalone tile. When the platform requests reduced motion, the
 /// indicator fade and AI-decorator slide complete instantly.
+///
+/// Whenever the tile gains focus — by Tab, arrow keys in a
+/// [CarbonTileGroup], [autofocus] or [FocusNode.requestFocus] — every
+/// enclosing [Scrollable] jumps by the least distance that shows the whole
+/// tile. Nothing scrolls when the tile is already fully visible.
+///
+/// ```dart
+/// SizedBox(
+///   height: 200,
+///   child: SingleChildScrollView(
+///     child: CarbonRadioTile(
+///       selected: true,
+///       autofocus: true,
+///       onSelected: () {},
+///       child: const Text('Revealed when focused'),
+///     ),
+///   ),
+/// )
+/// ```
 class CarbonRadioTile extends StatelessWidget {
   /// Creates a radio tile.
   const CarbonRadioTile({
@@ -79,97 +106,99 @@ class CarbonRadioTile extends StatelessWidget {
     final bool enabled = onSelected != null;
     final Duration fast02 = carbonDuration(context, CarbonDuration.fast02);
 
-    return Semantics(
-      inMutuallyExclusiveGroup: true,
-      checked: selected,
-      enabled: enabled,
-      child: CarbonInteraction(
+    return RevealOnFocus(
+      child: Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: selected,
         enabled: enabled,
-        onPressed: onSelected,
-        focusNode: focusNode,
-        autofocus: autofocus,
-        builder: (BuildContext context, Set<WidgetState> states) {
-          final bool hovered = states.contains(WidgetState.hovered);
-          final bool focused = states.contains(WidgetState.focused);
+        child: CarbonInteraction(
+          enabled: enabled,
+          onPressed: onSelected,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          builder: (BuildContext context, Set<WidgetState> states) {
+            final bool hovered = states.contains(WidgetState.hovered);
+            final bool focused = states.contains(WidgetState.focused);
 
-          final Color border = selected
-              ? (enabled
-                    ? theme.layerSelectedInverse
-                    : theme.layerSelectedDisabled)
-              : const Color(0x00000000);
-          final bool indicatorVisible =
-              selected || ((hovered || focused) && enabled);
+            final Color border = selected
+                ? (enabled
+                      ? theme.layerSelectedInverse
+                      : theme.layerSelectedDisabled)
+                : const Color(0x00000000);
+            final bool indicatorVisible =
+                selected || ((hovered || focused) && enabled);
 
-          return CarbonFocusRing(
-            visible: focused,
-            // Background/border per `_tile.scss`: $duration-moderate-01
-            // motion(standard, productive).
-            child: AnimatedContainer(
-              duration: carbonDuration(context, CarbonDuration.moderate01),
-              curve: CarbonEasing.standardProductive,
-              constraints: const BoxConstraints(
-                minHeight: CarbonTileSpec.minHeight,
-                minWidth: CarbonTileSpec.minWidth,
-              ),
-              decoration: BoxDecoration(
-                color: hovered && enabled ? layer.layerHover : layer.layer,
-                border: Border.all(color: border),
-              ),
-              padding: const EdgeInsetsDirectional.only(
-                start: CarbonTileSpec.padding,
-                top: CarbonTileSpec.padding,
-                bottom: CarbonTileSpec.padding,
-                end: endPadding,
-              ),
-              child: Stack(
-                // The indicator and AI decorator sit in the reserved end
-                // padding, outside the Stack's content box, so they must
-                // not be clipped.
-                clipBehavior: Clip.none,
-                children: <Widget>[
-                  DefaultTextStyle(
-                    style: CarbonTypeStyles.bodyCompact01.copyWith(
-                      color: enabled ? theme.textPrimary : theme.textDisabled,
+            return CarbonFocusRing(
+              visible: focused,
+              // Background/border per `_tile.scss`: $duration-moderate-01
+              // motion(standard, productive).
+              child: AnimatedContainer(
+                duration: carbonDuration(context, CarbonDuration.moderate01),
+                curve: CarbonEasing.standardProductive,
+                constraints: const BoxConstraints(
+                  minHeight: CarbonTileSpec.minHeight,
+                  minWidth: CarbonTileSpec.minWidth,
+                ),
+                decoration: BoxDecoration(
+                  color: hovered && enabled ? layer.layerHover : layer.layer,
+                  border: Border.all(color: border),
+                ),
+                padding: const EdgeInsetsDirectional.only(
+                  start: CarbonTileSpec.padding,
+                  top: CarbonTileSpec.padding,
+                  bottom: CarbonTileSpec.padding,
+                  end: endPadding,
+                ),
+                child: Stack(
+                  // The indicator and AI decorator sit in the reserved end
+                  // padding, outside the Stack's content box, so they must
+                  // not be clipped.
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                    DefaultTextStyle(
+                      style: CarbonTypeStyles.bodyCompact01.copyWith(
+                        color: enabled ? theme.textPrimary : theme.textDisabled,
+                      ),
+                      child: child,
                     ),
-                    child: child,
-                  ),
-                  PositionedDirectional(
-                    top: 0,
-                    end: CarbonTileSpec.padding - endPadding,
-                    // Indicator fade per `_tile.scss`: opacity
-                    // $duration-fast-02 motion(standard, productive).
-                    child: AnimatedOpacity(
-                      duration: fast02,
-                      curve: CarbonEasing.standardProductive,
-                      opacity: indicatorVisible ? 1 : 0,
-                      child: CarbonIcon(
-                        CarbonIcons.checkmarkFilled,
-                        color: selected
-                            ? theme.iconPrimary
-                            : theme.iconSecondary,
+                    PositionedDirectional(
+                      top: 0,
+                      end: CarbonTileSpec.padding - endPadding,
+                      // Indicator fade per `_tile.scss`: opacity
+                      // $duration-fast-02 motion(standard, productive).
+                      child: AnimatedOpacity(
+                        duration: fast02,
+                        curve: CarbonEasing.standardProductive,
+                        opacity: indicatorVisible ? 1 : 0,
+                        child: CarbonIcon(
+                          CarbonIcons.checkmarkFilled,
+                          color: selected
+                              ? theme.iconPrimary
+                              : theme.iconSecondary,
+                        ),
                       ),
                     ),
-                  ),
-                  // AI decorator slide per `_tile.scss` `--tile--radio` AI
-                  // selectors: inset-inline-end $duration-fast-02
-                  // motion(standard, productive).
-                  if (aiLabel != null)
-                    AnimatedPositionedDirectional(
-                      duration: fast02,
-                      curve: CarbonEasing.standardProductive,
-                      top: 0,
-                      end:
-                          (selected
-                              ? CarbonSpacing.spacing08
-                              : CarbonSpacing.spacing05) -
-                          endPadding,
-                      child: aiLabel!,
-                    ),
-                ],
+                    // AI decorator slide per `_tile.scss` `--tile--radio` AI
+                    // selectors: inset-inline-end $duration-fast-02
+                    // motion(standard, productive).
+                    if (aiLabel != null)
+                      AnimatedPositionedDirectional(
+                        duration: fast02,
+                        curve: CarbonEasing.standardProductive,
+                        top: 0,
+                        end:
+                            (selected
+                                ? CarbonSpacing.spacing08
+                                : CarbonSpacing.spacing05) -
+                            endPadding,
+                        child: aiLabel!,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
