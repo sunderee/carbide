@@ -38,15 +38,15 @@ class DocumentationFactsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported artwork declaration'):
             artwork_count("static const CarbonIconData a = CarbonIconData(name: 'a');")
     def test_stale_counts_and_theme_names_fail(self):
-        for text in ['2,673 Carbon icons', '1,564 Carbon pictograms', 'CarbideThemeData']:
+        for text in ['2,775 Carbon icons', '1,576 Carbon pictograms', 'CarbideThemeData']:
             with self.subTest(text=text), self.assertRaises(ValueError):
-                check_claims(text, {'icons': 2775, 'pictograms': 1576})
+                check_claims(text, {'icons': 2788, 'pictograms': 1584})
     def test_widgets_only_claim_fails_but_sdk_import_example_is_valid(self):
         with self.assertRaises(ValueError):
             check_claims('Built only on package:flutter/widgets.dart', {})
         check_claims("import 'package:flutter/widgets.dart';", {})
     def test_correct_counts_pass(self):
-        check_claims('2,775 Carbon icons and 1,576 Carbon pictograms', {'icons': 2775, 'pictograms': 1576})
+        check_claims('2,788 Carbon icons and 1,584 Carbon pictograms', {'icons': 2788, 'pictograms': 1584})
     def font_root(self, assets):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         (root / 'fonts').mkdir()

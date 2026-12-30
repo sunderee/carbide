@@ -3,7 +3,7 @@ import copy
 from pathlib import Path
 import tempfile
 import unittest
-from carbon_parity import upstream_snapshot, validate
+from carbon_parity import unrecorded_flags, upstream_snapshot, validate
 
 class ParityTests(unittest.TestCase):
     def setUp(self):
@@ -37,4 +37,23 @@ class ParityTests(unittest.TestCase):
             self.assertEqual(set(first['modules']), {'Button'})
             (folder/'index.ts').write_text('export { Button, NewVariant };\n')
             self.assertNotEqual(first, upstream_snapshot(root))
+    def test_deferred_rows_need_no_api_or_issue(self):
+        self.data['components']['Button'] = {'state': 'Deferred', 'apis': [], 'tier': 'not implemented',
+                                             'note': 'Released module, not implemented yet.', 'issue': 476}
+        self.check()
+        del self.data['components']['Button']['issue']
+        self.check()
+
+class FeatureFlagAdrTests(unittest.TestCase):
+    REGISTRY = "feature-flags:\n  - name: enable-a\n    enabled: true\n  - name: enable-b\n    description: >\n      - name: not-a-flag\n    enabled: false\n"
+    def test_every_flag_needs_a_row(self):
+        adr = "| Flag | Decision |\n|---|---|\n| `enable-a` | Baseline |\n"
+        self.assertEqual(unrecorded_flags(self.REGISTRY, adr), ['enable-b'])
+    def test_alias_rows_and_prose_mentions(self):
+        adr = "Prose names `enable-b` outside the table.\n| `enable-a`, `enable-b` | Aliases |\n"
+        self.assertEqual(unrecorded_flags(self.REGISTRY, adr), [])
+        self.assertEqual(unrecorded_flags(self.REGISTRY, "| `enable-a` | Mentions `enable-b` |\n"), ['enable-b'])
+    def test_unreadable_registry_fails(self):
+        with self.assertRaisesRegex(ValueError, 'registry'): unrecorded_flags('flags: []\n', '')
+
 if __name__ == '__main__': unittest.main()

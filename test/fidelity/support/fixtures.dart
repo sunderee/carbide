@@ -2,7 +2,7 @@
 //
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
-// Fixture compositions mirror the pinned Carbon v11.118.0 stories, not a
+// Fixture compositions mirror the pinned Carbon v11.123.0 stories, not a
 // generic specimen. See stories.json for source, environment and limitations.
 import 'package:carbide/carbide.dart';
 import 'package:flutter/widgets.dart';
@@ -210,16 +210,24 @@ fidelityBuilders = <String, Widget Function()>{
       ],
     ),
   ),
+  // @carbon/react v1.123.0 ComboBox.stories.js: Default sharedArgs/items.
   'combo-box': () => SizedBox(
     width: 300,
     child: CarbonComboBox<int>(
-      titleText: 'Label',
-      helperText: 'Helper text',
-      placeholder: 'Filter...',
+      titleText: 'Deployment region',
+      helperText: 'Choose the region where your resources will be hosted.',
+      placeholder: 'Select a region',
       onChanged: (int? _) {},
       items: const <CarbonComboBoxItem<int>>[
-        CarbonComboBoxItem(value: 0, label: 'Option 1'),
-        CarbonComboBoxItem(value: 1, label: 'Option 2'),
+        CarbonComboBoxItem(
+          value: 0,
+          label: 'North America (United States, Canada, and Mexico)',
+        ),
+        CarbonComboBoxItem(value: 1, label: 'Europe'),
+        CarbonComboBoxItem(value: 2, label: 'Asia Pacific'),
+        CarbonComboBoxItem(value: 3, label: 'South America', disabled: true),
+        CarbonComboBoxItem(value: 4, label: 'Middle East'),
+        CarbonComboBoxItem(value: 5, label: 'Africa'),
       ],
     ),
   ),

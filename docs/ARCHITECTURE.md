@@ -95,7 +95,7 @@ delivered tokens from deferred font families and syntax highlighting.
 
 ## Icons
 
-All 2,775 Carbon icons are generated as const Dart data by
+All 2,788 Carbon icons are generated as const Dart data by
 `tool/generate_carbon_icons.py` (decision and empirical fidelity validation in
 ADR 0001): each icon is SVG path data plus fill rule and optional transform,
 parsed at runtime by `lib/src/icons/svg_path_parser.dart` and painted with a
@@ -112,7 +112,7 @@ upstream-derived rasters (see the fidelity sweep).
 
 `CarbonIconPainter` retains parsed paths for the lifetime of its Dart isolate,
 keyed by the value of the path data, winding rule and transform. Icons and the
-1,576 pictograms share the cache; repeated shapes and separately constructed
+1,584 pictograms share the cache; repeated shapes and separately constructed
 equal definitions reuse entries. Colour and render size do not create entries.
 Unused const artwork is tree-shaken, and an entry is allocated only when its
 shape is painted. The cache has no eviction or automatic clearing.
@@ -257,12 +257,13 @@ overflow, and responsive notification variants are implemented. The gallery
 does not imply that every upstream variant has an independent comparison.
 
 PageHeader deliberately retains constructor composition and its historical v11
-SCSS geometry. Pinned core source contains a newer compound PageHeader with
-scroll/collapse behavior; the v11 entrypoint keeps its deprecated preview
-namespace and defers the newer export to v12. Carbide now supplies responsive
-actions, overflowing tags, truncated-title help and a caller-owned hero slot.
-It does not implement the compound header's scroll/collapse orchestration.
-See the [PageHeader recipe](patterns/page-header.md).
+SCSS geometry. Since v11.121.0 the Carbon v11 entrypoint also exports the newer
+compound PageHeader with scroll/collapse behavior, alongside the deprecated
+preview namespace. Carbide supplies responsive actions, overflowing tags,
+truncated-title help and a caller-owned hero slot. It does not yet implement
+the compound header's scroll/collapse orchestration, which
+[#476](https://github.com/sunderee/carbide/issues/476) tracks. See the
+[PageHeader recipe](patterns/page-header.md).
 
 File selection and transport belong to the application, as documented in the
 [file upload integration recipe](patterns/file-upload.md). React prefix

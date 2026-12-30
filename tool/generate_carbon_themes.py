@@ -9,9 +9,6 @@ exhaustive value tests. The experimental v12 tokens under `tokens/next/` have
 their own resolver and are not read. Syntax and chat tokens beyond the shipped
 chat button remain out of scope.
 
-Carbon v11.118.0 and earlier have no `tokens/` directory; until #444 bumps the
-pin, `carbon_legacy_dtcg` converts their `src/dtcg` files instead.
-
 Run from the repository root: python3 tool/generate_carbon_themes.py
 """
 
@@ -22,10 +19,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import carbon_legacy_dtcg
 from generation_check import run_generation, write_generated
 
-from generate_carbon_colors import color_hex, load as load_palette, parse as parse_colors
+from generate_carbon_colors import color_hex, parse as parse_colors
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "documentation/carbon/packages/themes"
@@ -263,6 +259,8 @@ COMPONENT_TOKENS = [
     'contentSwitcherBackgroundHover',
 ]
 PORTED_TOKENS += COMPONENT_TOKENS
+# Every built-in theme defines these outlines since Carbon v11.121.0. They stay
+# `Color?` through 0.6.0; a non-null type is a breaking-release decision.
 NULLABLE_TOKENS = {'statusOrangeOutline', 'statusYellowOutline'}
 
 
@@ -285,10 +283,6 @@ class ThemeValue:
 def load_documents(package: Path = PACKAGE) -> tuple[dict, dict[str, list[dict]]]:
     """Returns the palette and each theme's token documents in resolver order."""
     source = package / "tokens/themes.resolver.json"
-    if not source.is_file():
-        # TEMPORARY (#444): Carbon <= v11.118.0 has only src/dtcg sources.
-        palette = load_palette(package.parent / "colors")
-        return palette, carbon_legacy_dtcg.themes(package, THEMES.values())
     resolver = json.loads(source.read_text())
 
     def read(entries, context):
@@ -382,13 +376,7 @@ def resolve_token(name, theme, tokens, palette, visiting=()):
         raise ValueError(f"cyclic token reference: {name}")
     value = tokens.get(name)
     if value is None:
-        # Carbon <= v11.118.0 omits status outlines on both dark themes.
-        if name in NULLABLE_TOKENS and theme in ("g90", "g100"):
-            return "null"
-        # _notification.scss supplies layer-hover on dark action surfaces.
-        if name != "notificationActionHover" or theme not in ("g90", "g100"):
-            raise ValueError(f"missing {theme} value for {name}")
-        return resolve_token("layerHover01", theme, tokens, palette, (*visiting, name))
+        raise ValueError(f"missing {theme} value for {name}")
     if value.reference is not None:
         reference = camel(value.reference)
         if reference in palette:
@@ -494,7 +482,9 @@ def emit_lib(order, brightness, resolved) -> str:
         lines.append(f"  /// The `{n}` token.")
         if n in NULLABLE_TOKENS:
             lines.append("  ///")
-            lines.append("  /// Null on the built-in dark themes, which omit this outline.")
+            lines.append("  /// Every built-in theme defines this outline. The type stays nullable")
+            lines.append("  /// so code written for earlier releases, when the dark themes left it")
+            lines.append("  /// null, keeps compiling.")
         lines.append(f"  final {'Color?' if n in NULLABLE_TOKENS else 'Color'} {n};")
     lines.append("")
     for field in THEMES:
@@ -633,7 +623,7 @@ def emit_test(order, brightness, resolved) -> str:
                 "    }", "  });", "",
             ]
         lines += [
-            "  test('new component tokens interpolate including absent outlines', () {",
+            "  test('new component tokens interpolate including nullable outlines', () {",
             "    final themes = <CarbonThemeData>[",
             "      CarbonThemeData.white, CarbonThemeData.gray10,",
             "      CarbonThemeData.gray90, CarbonThemeData.gray100,",

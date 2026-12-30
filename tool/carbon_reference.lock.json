@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "carbonCommit": "44f90d8d6b24889af06cee1422ceb37f58e40bed",
-  "carbonTag": "v11.118.0",
-  "carbonReactVersion": "1.118.0",
+  "carbonCommit": "472442bb88ab79334bf413b51665615cb06d44bd",
+  "carbonTag": "v11.123.0",
+  "carbonReactVersion": "1.123.0",
   "maxCaptureMinorLag": 1
 }

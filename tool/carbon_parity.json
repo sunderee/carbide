@@ -1,9 +1,9 @@
 {
-  "entrypointSha256": "2e0940a2c8bad75b1c14af3aeb1331fdfd9e8920f1f3002f9c680f3145e512bb",
+  "entrypointSha256": "7fde4a52d4d4778c2ea6a86275744074188cf8c8e7868f8a4c8e2d9fd938cc49",
   "modules": {
     "AILabel": {
       "source": "packages/react/src/components/AILabel/index.tsx",
-      "sha256": "75aaa6171928a6754077d5202538d0ef4ab015c8ef36b5c762770372c2a7b3db"
+      "sha256": "f8886cffdc7132dd7b38feb66d80bd12e80c8f4305da67780ce09cdf92e11c14"
     },
     "AISkeleton": {
       "source": "packages/react/src/components/AISkeleton/index.tsx",
@@ -35,7 +35,7 @@
     },
     "Card": {
       "source": "packages/react/src/components/Card/index.ts",
-      "sha256": "598f6039e5f7cd3ca6065ef304f7500d9fd31b60456cac67b7bd49156df92ea4"
+      "sha256": "31455fa07c8dce1a385de51e43302a6e069bc6b586a6bb0c7a17453690e81b96"
     },
     "ChatButton": {
       "source": "packages/react/src/components/ChatButton/index.tsx",
@@ -52,6 +52,10 @@
     "ClassPrefix": {
       "source": "packages/react/src/components/ClassPrefix/index.tsx",
       "sha256": "8f35c932d1d62d50b742f05a85ed4eccc852dd760cd944f9f91a19caac11b9b0"
+    },
+    "Coachmark": {
+      "source": "packages/react/src/components/Coachmark/index.ts",
+      "sha256": "442c09b995e397fd37ad204200a23f0374e49a964b8c8e7ed6eb827f709aeddb"
     },
     "CodeSnippet": {
       "source": "packages/react/src/components/CodeSnippet/index.ts",
@@ -131,7 +135,7 @@
     },
     "FeatureFlags": {
       "source": "packages/react/src/components/FeatureFlags/index.tsx",
-      "sha256": "1362e28f03ed0cffb5f7915e08583fca6076d10fa3a7af2726d5330239a4b2f4"
+      "sha256": "5c87cfcf7d38432ac32685a1d3ad183f27e4c26e2d3960a20431211f3d3c1775"
     },
     "FileUploader": {
       "source": "packages/react/src/components/FileUploader/index.ts",
@@ -219,11 +223,11 @@
     },
     "IconButton": {
       "source": "packages/react/src/components/IconButton/index.tsx",
-      "sha256": "67cbdf8496f96ff4e505a1919ae5ac1c59c76e3a5b67ccb2e983ed2c7cc5c0d9"
+      "sha256": "d0b1f9b76e8b3abe9cc13f40916e6c084d2b635bda38fb504c7f3ca7736479f9"
     },
     "IconIndicator": {
       "source": "packages/react/src/components/IconIndicator/index.tsx",
-      "sha256": "389b7c53f8edb246ef057b4c97bfffc75db0b7084a381bab9d4ac06fe9ddf059"
+      "sha256": "6f8b36b1dd12eb4d66756dbc655f05f8443f0376747ec058ab3e2efbf34ab96d"
     },
     "IdPrefix": {
       "source": "packages/react/src/components/IdPrefix/index.tsx",
@@ -295,7 +299,7 @@
     },
     "OverflowMenu": {
       "source": "packages/react/src/components/OverflowMenu/index.tsx",
-      "sha256": "61cd1bcbc3d8af37788d578a60e4298037293a1afd03b561d0f9da555ce53309"
+      "sha256": "657a5664ed2ebc9bb92713c37434e7d9b64575fe65e0bb077da4999030b9fb63"
     },
     "OverflowMenuItem": {
       "source": "packages/react/src/components/OverflowMenuItem/index.ts",
@@ -304,6 +308,10 @@
     "OverflowMenuV2": {
       "source": "packages/react/src/components/OverflowMenuV2/index.js",
       "sha256": "90b234c3ca7dd3780f3765681bc1a194c45319387a9233a46de17b45b72718c1"
+    },
+    "PageHeader": {
+      "source": "packages/react/src/components/PageHeader/index.ts",
+      "sha256": "2bea712da90248a1f394f6815fc9c521035858184233be13282c26fc562216b9"
     },
     "PageHeaderDeprecated": {
       "source": "packages/react/src/components/PageHeaderDeprecated/index.tsx",
@@ -331,7 +339,7 @@
     },
     "Popover": {
       "source": "packages/react/src/components/Popover/index.tsx",
-      "sha256": "c4c2785a7fe7b345671fc32af49941ae4c687a40548c2836f1dd36e43518874c"
+      "sha256": "83600ef3c1407a73762afef47ff7d69d721153d539ecfbb9502fe5869db35387"
     },
     "PrimaryButton": {
       "source": "packages/react/src/components/PrimaryButton/index.ts",
@@ -383,7 +391,7 @@
     },
     "ShapeIndicator": {
       "source": "packages/react/src/components/ShapeIndicator/index.tsx",
-      "sha256": "231411e7fb39784cf9399ef54f567fdf9d43b967317f0facc9c9cef3e8c8d476"
+      "sha256": "e38c8226d1c27067a59d5419524dc27aa4a52addac15d3af5c6c506e26df9669"
     },
     "SkeletonIcon": {
       "source": "packages/react/src/components/SkeletonIcon/index.ts",
@@ -433,6 +441,10 @@
       "source": "packages/react/src/components/Tag/Tag.Skeleton.tsx",
       "sha256": "1fd560df4864e19235af10fb6630ec2814632f25940d6cedbfacc969f2819495"
     },
+    "Tearsheet": {
+      "source": "packages/react/src/components/Tearsheet/index.ts",
+      "sha256": "7597688d01db4df81ea27ec373456c097314f391b892c4cff61ee5496d7b13b8"
+    },
     "Text": {
       "source": "packages/react/src/components/Text/index.ts",
       "sha256": "c1892cabbafb58e45135eee633df9a55974fd5997752f2d2baa295c38a6e2977"
@@ -479,7 +491,7 @@
     },
     "Toggletip": {
       "source": "packages/react/src/components/Toggletip/index.tsx",
-      "sha256": "c1606141879cc8cf25ba97b09c1bbb8d32464a3d0b81b6afcf56d6bc2c406c2f"
+      "sha256": "2301ed63f88a99f03d7d99ed36cae9500487f06a2063991f9775ac117b4c986e"
     },
     "Tooltip": {
       "source": "packages/react/src/components/Tooltip/index.ts",
@@ -502,8 +514,8 @@
       "sha256": "327472f1f56008791502adaf39da2d2a677c6839dfcacdf50aa011064dc63af0"
     }
   },
-  "carbonCommit": "44f90d8d6b24889af06cee1422ceb37f58e40bed",
-  "carbonTag": "v11.118.0",
+  "carbonCommit": "472442bb88ab79334bf413b51665615cb06d44bd",
+  "carbonTag": "v11.123.0",
   "components": {
     "AILabel": {
       "state": "Consolidated",
@@ -611,6 +623,13 @@
       "apis": [],
       "tier": "not applicable",
       "note": "React CSS class-prefix provider has no corresponding Flutter package mechanism."
+    },
+    "Coachmark": {
+      "state": "Deferred",
+      "apis": [],
+      "tier": "not implemented",
+      "note": "The released v11 Coachmark, beacon and tagline, exported since v11.121.0, are not implemented yet; Popover and Toggletip are not claimed as equivalent. Implementation is tracked in",
+      "issue": 478
     },
     "CodeSnippet": {
       "state": "Present",
@@ -1149,6 +1168,13 @@
       "tier": "golden-locked",
       "note": "Shared menu engine provides the deliberately adopted v12 overflow architecture; no duplicate V2 widget."
     },
+    "PageHeader": {
+      "state": "Deferred",
+      "apis": [],
+      "tier": "not implemented",
+      "note": "The released compound PageHeader, exported since v11.121.0, adds sticky scroll/collapse orchestration. CarbonPageHeader covers the historical band under PageHeaderDeprecated and is not claimed as equivalent. Implementation is tracked in",
+      "issue": 476
+    },
     "PageHeaderDeprecated": {
       "state": "Consolidated",
       "apis": [
@@ -1156,7 +1182,7 @@
         "CarbonPageHeaderAction"
       ],
       "tier": "golden-locked",
-      "note": "Historical band/constructor composition with responsive actions/tags, title recovery and hero content; compound scrolling root is deferred."
+      "note": "Historical band/constructor composition with responsive actions/tags, title recovery and hero content. Released compound scroll/collapse behavior is tracked under PageHeader."
     },
     "Pagination": {
       "state": "Present",
@@ -1421,6 +1447,13 @@
       ],
       "tier": "golden-locked",
       "note": "Tag loading skeleton is implemented."
+    },
+    "Tearsheet": {
+      "state": "Deferred",
+      "apis": [],
+      "tier": "not implemented",
+      "note": "The released v11 Tearsheet, exported since v11.121.0, is not implemented yet; CarbonModal is not claimed as equivalent. Implementation is tracked in",
+      "issue": 477
     },
     "Text": {
       "state": "Consolidated",

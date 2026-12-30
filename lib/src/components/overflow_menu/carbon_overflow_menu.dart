@@ -15,6 +15,11 @@
 // The Menu-based architecture is upstream's `enable-v12-overflowmenu`
 // flagged behavior, adopted deliberately — the unflagged v10-style
 // OverflowMenu is what Carbon v12 removes (ADR 0002).
+//
+// Automatic placement when `menuSide` is null is upstream's
+// `enable-v12-autoalign` flagged behavior for OverflowMenu, adopted for
+// consistency with MenuButton and ComboButton, which fit the viewport
+// natively upstream (ADR 0002).
 
 import 'package:flutter/widgets.dart';
 

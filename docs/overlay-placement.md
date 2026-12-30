@@ -32,6 +32,12 @@ CarbonSelect<String>(
 A null `menuSide` enables automatic placement. Explicit sides pin the main
 axis; cross-axis clamping still applies. `start`/`end` resolve from Directionality.
 
+Automatic placement for the dropdown, combo box, multi-select and overflow menu
+is Carbon's `enable-v12-autoalign` flagged behavior, adopted early for
+consistency with the other pickers and action menus. Popovers, tooltips and
+toggletips keep the v11 `autoAlign: false` default until v12. See
+[ADR 0002](adr/0002-carbon-v12-feature-flag-posture.md#split-enable-v12-autoalign).
+
 The shared follower resolves geometry once per composed frame using the
 leader's current layer transform. Retained ancestor scroll transforms therefore
 update placement without rebuilding option rows, polling, scheduling idle frames,

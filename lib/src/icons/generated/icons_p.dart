@@ -292,6 +292,40 @@ const CarbonIconData paragraph = CarbonIconData(
   ],
 );
 
+/// The Carbon `parallelogram--outline` icon data.
+const CarbonIconData parallelogramOutline = CarbonIconData(
+  name: 'parallelogram--outline',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M20.5908,30H2.8379c-.6494,0-1.2603-.3164-1.6343-.8477-.374-.5303-.4673-1.2129-.249-1.8242L9.5259,3.3276c.2837-.7939,1.0405-1.3276,1.8833-1.3276h17.7529c.6494,0,1.2607.3169,1.6348.8477s.4668,1.2129.248,1.8247l-8.5713,23.9995c-.2852.7949-1.041,1.3281-1.8828,1.3281ZM11.4102,3.9995L2.8384,28h17.7524L29.1621,3.9995H11.4102Z',
+        ),
+      ],
+    ),
+  ],
+);
+
+/// The Carbon `parallelogram--solid` icon data.
+const CarbonIconData parallelogramSolid = CarbonIconData(
+  name: 'parallelogram--solid',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M9.526,3.3273c.2843-.796,1.0382-1.3273,1.8834-1.3273h17.7526c1.3831,0,2.3486,1.3702,1.8835,2.6727l-8.5715,24c-.2842.796-1.0382,1.3273-1.8834,1.3273H2.838c-1.3831,0-2.3487-1.3702-1.8835-2.6727L9.526,3.3273Z',
+        ),
+      ],
+    ),
+  ],
+);
+
 /// The Carbon `parameter` icon data.
 const CarbonIconData parameter = CarbonIconData(
   name: 'parameter',

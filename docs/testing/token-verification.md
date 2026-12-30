@@ -21,11 +21,10 @@ sRGB color objects (by `hex`), the theme files listed by
 `themes/tokens/themes.resolver.json`, JSON-pointer `$ref` colors with their own
 `alpha`, `{value, unit}` dimensions, and `number` tokens with the
 `com.ibm.carbon` layout unit `vw`. They ignore the experimental v12 tokens in
-`themes/tokens/next/`. When a package has no `tokens/` source, as at the
-v11.118.0 pin, `tool/carbon_legacy_dtcg.py` converts its `src/dtcg` files into
-the same shapes in memory. That reader is temporary and is deleted when the pin
-moves past v11.118.0. `tool/test_carbon_generation.py` checks that both readers
-emit byte-identical Dart for the same values.
+`themes/tokens/next/`. They never read the legacy `src/dtcg` files: a package
+without a `tokens/` source fails generation instead of falling back.
+`tool/test_carbon_generation.py` covers these shapes with fixtures that run
+without the submodule.
 
 Run all checks with Flutter's `dart` on `PATH`:
 

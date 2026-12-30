@@ -1,7 +1,7 @@
 {
   "source": "https://react.carbondesignsystem.com",
-  "capturedAt": "2026-10-07T16:36:53.448Z",
-  "carbonReactVersion": "1.118.0",
+  "capturedAt": "2026-12-30T01:47:38.471Z",
+  "carbonReactVersion": "1.123.0",
   "themes": [
     "white",
     "g10",
@@ -12,167 +12,1493 @@
     {
       "component": "button",
       "storyId": "components-button--default",
-      "threshold": 0.64
+      "threshold": 0.010317,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Button/Button.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "finding": "Match the content-sized inline button in the full-width Storybook root with IntrinsicWidth, preserving default primary/lg label and action."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.000317,
+          "g10": 0.000317,
+          "g90": 0.000317,
+          "g100": 0.000317
+        },
+        "maximum": 0.000317,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          123.491982,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "tag",
       "storyId": "components-tag--read-only",
-      "threshold": 0.21
+      "threshold": 0.045477,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Tag/Tag.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 24
+        },
+        "finding": "Correct twelve read-only tag variants, 4px gaps and long red label."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.034052,
+          "g10": 0.033803,
+          "g90": 0.035124,
+          "g100": 0.035477
+        },
+        "maximum": 0.035477,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1158.399849,
+          24
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "checkbox",
       "storyId": "components-checkbox--default",
-      "threshold": 0.3
+      "threshold": 0.01881,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Checkbox/Checkbox.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 89.9844
+        },
+        "finding": "Correct grouped legend/helper and two unchecked rows."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.007636,
+          "g10": 0.007264,
+          "g90": 0.008298,
+          "g100": 0.00881
+        },
+        "maximum": 0.00881,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          122.160004,
+          90
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "toggle",
       "storyId": "components-toggle--default",
-      "threshold": 0.28
+      "threshold": 0.012546,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Toggle/Toggle.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 57.9844
+        },
+        "finding": "Correct default Label and on state."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.002302,
+          "g10": 0.002152,
+          "g90": 0.002307,
+          "g100": 0.002546
+        },
+        "maximum": 0.002546,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          74.183998,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "text-input",
       "storyId": "components-textinput--default",
-      "threshold": 0.12
+      "threshold": 0.010825,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/TextInput/TextInput.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 83.9844
+        },
+        "finding": "Correct 300px width, label and helper; counter remains disabled."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.000618,
+          "g10": 0.000586,
+          "g90": 0.000799,
+          "g100": 0.000825
+        },
+        "maximum": 0.000825,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          300,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "dropdown",
       "storyId": "components-dropdown--default",
-      "threshold": 0.1
+      "threshold": 0.012355,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Dropdown/Dropdown.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 85.9844
+        },
+        "finding": "Default component, label, state and dimensions match the pinned story; preserve original root framing."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.002275,
+          "g10": 0.002355,
+          "g90": 0.001914,
+          "g100": 0.001988
+        },
+        "maximum": 0.002355,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          400,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "tabs",
       "storyId": "components-tabs--default",
-      "threshold": 0.13
+      "threshold": 0.022549,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Tabs/Tabs.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 88
+        },
+        "finding": "Match full-width root and four labels/panels; first selected."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.012312,
+          "g10": 0.012508,
+          "g90": 0.012072,
+          "g100": 0.012549
+        },
+        "maximum": 0.012549,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          88
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "accordion",
       "storyId": "components-accordion--default",
-      "threshold": 0.09
+      "threshold": 0.024947,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Accordion/Accordion.stories.tsx",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 165
+        },
+        "finding": "Match full-width collapsed four-row story."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.011722,
+          "g10": 0.014757,
+          "g90": 0.014947,
+          "g100": 0.013403
+        },
+        "maximum": 0.014947,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          160
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "tree-view",
       "storyId": "components-treeview--default",
-      "threshold": 0.14
+      "threshold": 0.011947,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/TreeView/Treeview.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 602
+        },
+        "finding": "Restore the visible 12px/16px Tree View label and 26px header band, complete hierarchy, five expanded branches and disabled Models."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001837,
+          "g10": 0.001947,
+          "g90": 0.001704,
+          "g100": 0.001929
+        },
+        "maximum": 0.001947,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          320,
+          602
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "multiselect",
       "storyId": "components-multiselect--default",
-      "threshold": 0.11
+      "threshold": 0.011337,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/MultiSelect/MultiSelect.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 85.9844
+        },
+        "finding": "Correct 300px width and empty initial selection."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001316,
+          "g10": 0.001332,
+          "g90": 0.001318,
+          "g100": 0.001337
+        },
+        "maximum": 0.001337,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          300,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "data-table",
       "storyId": "components-datatable-basic--default",
-      "threshold": 0.1
+      "threshold": 0.028422,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/DataTable/stories/DataTable-basic.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 384.5
+        },
+        "finding": "Correct five columns, seven rows and complete cell data."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.016796,
+          "g10": 0.018422,
+          "g90": 0.016258,
+          "g100": 0.017085
+        },
+        "maximum": 0.018422,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          391
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "notification",
       "storyId": "components-notifications-inline--default",
-      "threshold": 0.44
+      "threshold": 0.014402,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Notification/stories/InlineNotification.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "finding": "Match 736px error bar and exact subtitle; dismiss control present."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.004402,
+          "g10": 0.004402,
+          "g90": 0.002938,
+          "g100": 0.002938
+        },
+        "maximum": 0.004402,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          736,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "search",
       "storyId": "components-search--default",
-      "threshold": 0.1
+      "threshold": 0.010414,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Search/Search.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 40
+        },
+        "finding": "Correct 800px width and Placeholder text."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.000395,
+          "g10": 0.000414,
+          "g90": 0.000253,
+          "g100": 0.000274
+        },
+        "maximum": 0.000414,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          800,
+          40
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "number-input",
       "storyId": "components-numberinput--default",
-      "threshold": 0.09
+      "threshold": 0.011407,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/NumberInput/NumberInput.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 83.9844
+        },
+        "finding": "Use full root width, value50 and exact helper punctuation."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001231,
+          "g10": 0.001154,
+          "g90": 0.00135,
+          "g100": 0.001407
+        },
+        "maximum": 0.001407,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "select",
       "storyId": "components-select--default",
-      "threshold": 0.1
+      "threshold": 0.012212,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Select/Select.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 83.9844
+        },
+        "finding": "Correct Deployment region placeholder, five options and helper."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001597,
+          "g10": 0.00151,
+          "g90": 0.002212,
+          "g100": 0.002116
+        },
+        "maximum": 0.002212,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          400,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "combo-box",
       "storyId": "components-combobox--default",
-      "threshold": 0.12
+      "threshold": 0.011176,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/ComboBox/ComboBox.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 85.9844
+        },
+        "finding": "Correct 300px Label/helper/Filter... empty combobox."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.000967,
+          "g10": 0.00098,
+          "g90": 0.001163,
+          "g100": 0.001176
+        },
+        "maximum": 0.001176,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          300,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "date-picker",
       "storyId": "components-datepicker--default",
-      "threshold": 0.12
+      "threshold": 0.011238,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/DatePicker/DatePicker.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 64
+        },
+        "finding": "Correct 288px calendar input; closed, empty state."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001053,
+          "g10": 0.001052,
+          "g90": 0.001126,
+          "g100": 0.001238
+        },
+        "maximum": 0.001238,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          288,
+          64
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "radio-button",
       "storyId": "components-radiobutton--default",
-      "threshold": 0.18
+      "threshold": 0.025437,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/RadioButton/RadioButton.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 66.9844
+        },
+        "finding": "Correct horizontal group, second selection, legend and helper."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.014097,
+          "g10": 0.013396,
+          "g90": 0.014407,
+          "g100": 0.015437
+        },
+        "maximum": 0.015437,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          468.95591,
+          62
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "slider",
       "storyId": "components-slider--default",
-      "threshold": 0.1
+      "threshold": 0.012957,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Slider/Slider.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 64
+        },
+        "finding": "Default component, label, state and dimensions match the pinned story; preserve original root framing."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.002957,
+          "g10": 0.002923,
+          "g90": 0.002473,
+          "g100": 0.002627
+        },
+        "maximum": 0.002957,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          400,
+          64
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "modal",
       "storyId": "components-modal--default",
-      "threshold": 0.44
+      "threshold": 0.160002,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Modal/Modal.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "finding": "Replace Dialog with complete open large Modal, form and footer. Preserve original launcher-root crop and additionally emit full scene for anatomy review.",
+        "limitation": "The existing reference crops only the launcher-sized 48px root across the open modal. Its body/footer need structural assertions and full-scene review. Existing max-height/layout differences remain visible."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.137496,
+          "g10": 0.150002,
+          "g90": 0.054249,
+          "g100": 0.044577
+        },
+        "maximum": 0.150002,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. The existing reference crops only the launcher-sized 48px root across the open modal. Its body/footer need structural assertions and full-scene review. Existing max-height/layout differences remain visible.",
+      "structural": {
+        "size": [
+          768,
+          648
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "tooltip",
       "storyId": "components-tooltip--default",
-      "threshold": 0.24
+      "threshold": 0.01,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Tooltip/Tooltip.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 0,
+          "y": 219,
+          "width": 1280,
+          "height": 282
+        },
+        "finding": "Replace underlined URL term with closed Options tooltip and 16px vertical-overflow icon, centered in the 1280x282 decorator.",
+        "limitation": "A closed 16px icon is extremely diluted by the large decorator and can fall between grid samples; anatomy/dimension/colour guards are essential."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0,
+          "g10": 0,
+          "g90": 0,
+          "g100": 0
+        },
+        "maximum": 0,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. A closed 16px icon is extremely diluted by the large decorator and can fall between grid samples; anatomy/dimension/colour guards are essential.",
+      "structural": {
+        "size": [
+          16,
+          16
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "progress-bar",
       "storyId": "components-progressbar--default",
-      "threshold": 0.22
+      "threshold": 0.01202,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/ProgressBar/ProgressBar.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 57.9844
+        },
+        "finding": "Correct Uploading files label, 75% and helper, full root width."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001667,
+          "g10": 0.001572,
+          "g90": 0.001854,
+          "g100": 0.00202
+        },
+        "maximum": 0.00202,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          58
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "progress-indicator",
       "storyId": "components-progressindicator--default",
-      "threshold": 0.1
+      "threshold": 0.054817,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/ProgressIndicator/ProgressIndicator.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 28.2969
+        },
+        "finding": "Five fixed 128px steps with 16px glyphs and 88px ellipsized labels beside them; complete/current leading lines, optional/invalid labels and default states retained.",
+        "limitation": "Horizontal supporting labels remain inside their step and use ellipsis with full accessible hints. Intrinsic Flutter height includes supporting text; Carbon positions that text outside its 28.3px list box. The 24x24 luminance metric is a drift budget, not pixel parity."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "417b591c13ecf60401fec6cbc1285cb1b6bb7c19",
+        "themes": {
+          "white": 0.044817,
+          "g10": 0.042943,
+          "g90": 0.040791,
+          "g100": 0.043335
+        },
+        "maximum": 0.044817,
+        "margin": 0.01
+      },
+      "rationale": "Four-theme Linux measurements at the corrected 128px step/88px label geometry plus 0.01 for rasterization and grid-edge rounding. The maximum is 0.044817, higher than the previous layout because Flutter reserves the supporting-text band while Carbon positions it outside its list box. This is a reviewed coarse drift budget, not pixel parity; geometry, names, state and activation are asserted separately.",
+      "structural": {
+        "size": [
+          640,
+          44
+        ],
+        "sizeTolerance": 0.5,
+        "rationale": "Five fixed 128px horizontal steps. Supporting labels grow the intrinsic band to 44.3px; the 0.5px allowance covers fractional line-height rounding. Label and glyph geometry is separately asserted."
+      }
     },
     {
       "component": "breadcrumb",
       "storyId": "components-breadcrumb--default",
-      "threshold": 0.16
+      "threshold": 0.016453,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Breadcrumb/Breadcrumb.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 18
+        },
+        "finding": "Restore fourth linked breadcrumb."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.005629,
+          "g10": 0.005275,
+          "g90": 0.005757,
+          "g100": 0.006453
+        },
+        "maximum": 0.006453,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          430.925922,
+          18
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "pagination",
       "storyId": "components-pagination--default",
-      "threshold": 0.12
+      "threshold": 0.044477,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Pagination/Pagination.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 56
+        },
+        "finding": "Correct 800px max width, 16px top margin, page sizes10..50, page1/103items."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.025784,
+          "g10": 0.025666,
+          "g90": 0.034477,
+          "g100": 0.031173
+        },
+        "maximum": 0.034477,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          800,
+          64
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "code-snippet",
       "storyId": "components-codesnippet--singleline",
-      "threshold": 0.13
+      "threshold": 0.027161,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/CodeSnippet/CodeSnippet.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 40
+        },
+        "finding": "Correct complete single-line command and 768px framed control."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.014555,
+          "g10": 0.015272,
+          "g90": 0.015577,
+          "g100": 0.017161
+        },
+        "maximum": 0.017161,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          768,
+          40
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "content-switcher",
       "storyId": "components-contentswitcher--default",
-      "threshold": 0.13
+      "threshold": 0.029092,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/ContentSwitcher/ContentSwitcher.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 40
+        },
+        "finding": "Match full-width three text segments, first selected. Audit exposed intrinsic-only segment sizing; bounded text controls now divide width equally, while icon-only/unbounded controls retain intrinsic sizing."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.019092,
+          "g10": 0.018414,
+          "g90": 0.017714,
+          "g100": 0.018823
+        },
+        "maximum": 0.019092,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          40
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "structured-list",
       "storyId": "components-structuredlist--default",
-      "threshold": 0.11
+      "threshold": 0.045166,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/StructuredList/StructuredList.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 164.9688
+        },
+        "finding": "Correct Service/Status/Description headings and complete two-row copy."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.031942,
+          "g10": 0.032499,
+          "g90": 0.035166,
+          "g100": 0.034963
+        },
+        "maximum": 0.035166,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          132
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "tile",
       "storyId": "components-tile--default",
-      "threshold": 0.08
+      "threshold": 0.010402,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Tile/Tile.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 86
+        },
+        "finding": "Restore second-line Link in full-width default Tile."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.00036,
+          "g10": 0.000381,
+          "g90": 0.000359,
+          "g100": 0.000402
+        },
+        "maximum": 0.000402,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          1196,
+          88
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "loading",
       "storyId": "components-loading--default",
-      "threshold": 0.21
+      "threshold": 0.016067,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Loading/Loading.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 88
+        },
+        "finding": "Match inline 88px active spinner, no overlay; animation remains phase-sensitive.",
+        "limitation": "Capture timing determines essential spinner rotation; compare with a documented animation margin."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.006067,
+          "g10": 0.005656,
+          "g90": 0.00345,
+          "g100": 0.004345
+        },
+        "maximum": 0.006067,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Capture timing determines essential spinner rotation; compare with a documented animation margin.",
+      "structural": {
+        "size": [
+          88,
+          88
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "inline-loading",
       "storyId": "components-inlineloading--default",
-      "threshold": 0.14
+      "threshold": 0.011603,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/InlineLoading/InlineLoading.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 32
+        },
+        "finding": "Correct Loading text and active32px state.",
+        "limitation": "Capture timing determines essential spinner rotation; compare with a documented animation margin."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.001603,
+          "g10": 0.001547,
+          "g90": 0.001423,
+          "g100": 0.001466
+        },
+        "maximum": 0.001603,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Capture timing determines essential spinner rotation; compare with a documented animation margin.",
+      "structural": {
+        "size": [
+          74.273991,
+          32
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "overflow-menu",
       "storyId": "components-overflowmenu--default",
-      "threshold": 0.07
+      "threshold": 0.01,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/OverflowMenu/OverflowMenu.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 40
+        },
+        "finding": "Match the closed 40px default trigger and 16px vertical-overflow glyph; menu rows remain hidden.",
+        "limitation": "Closed 16px glyph can fall between grid samples; verify trigger anatomy/dimensions/colour separately."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0,
+          "g10": 0,
+          "g90": 0,
+          "g100": 0
+        },
+        "maximum": 0,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Closed 16px glyph can fall between grid samples; verify trigger anatomy/dimensions/colour separately.",
+      "structural": {
+        "size": [
+          40,
+          40
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     },
     {
       "component": "link",
       "storyId": "components-link--default",
-      "threshold": 0.18
+      "threshold": 0.010291,
+      "fixture": {
+        "carbonTag": "v11.118.0",
+        "source": "documentation/carbon/packages/react/src/components/Link/Link.stories.js",
+        "auditDate": "2026-10-08",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 18
+        },
+        "finding": "Default component, label, state and dimensions match the pinned story; preserve original root framing."
+      },
+      "baseline": {
+        "algorithm": "mean-absolute-24x24-luminance",
+        "platform": "Linux",
+        "flutter": "3.47.6",
+        "carbonReact": "1.118.0",
+        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "themes": {
+          "white": 0.000291,
+          "g10": 0.000273,
+          "g90": 0.000214,
+          "g100": 0.000242
+        },
+        "maximum": 0.000291,
+        "margin": 0.01
+      },
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "structural": {
+        "size": [
+          26.484009,
+          18
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     }
   ],
   "results": [
@@ -837,16 +2163,11 @@
       "ok": true
     }
   ],
-  "preservedAnimationReferences": [
-    "inline-loading",
-    "loading"
-  ],
-  "preservedAnimationReferenceReason": "Default story anatomy and token values are unchanged; keep the established loading animation phases rather than introducing timing-only changes.",
   "captures": [
     {
-      "capturedAt": "2026-10-07T16:36:53.448Z",
-      "carbonReactVersion": "1.118.0",
-      "versionBasis": "Historical capture recorded npm latest; the deployed bundle was not independently version-checked.",
+      "capturedAt": "2026-12-30T01:47:38.471Z",
+      "carbonReactVersion": "1.123.0",
+      "versionBasis": "Version observed in deployed Carbon Welcome story",
       "components": [
         "button",
         "tag",
@@ -877,28 +2198,17 @@
         "content-switcher",
         "structured-list",
         "tile",
+        "loading",
+        "inline-loading",
         "overflow-menu",
         "link"
-      ]
-    },
-    {
-      "capturedAt": "2026-10-02T12:53:36.975Z",
-      "carbonReactVersion": "1.117.0",
-      "versionBasis": "Version and capture date retained from manifest at Carbide commit 73dfce0; images are byte-identical to that commit.",
-      "components": [
-        "inline-loading",
-        "loading"
       ]
     }
   ],
   "referenceReview": {
-    "carbonCommit": "44f90d8d6b24889af06cee1422ceb37f58e40bed",
-    "carbonReactVersion": "1.118.0",
-    "reviewedAt": "2026-10-08",
-    "retention": {
-      "inline-loading": "Component and SCSS unchanged; story changes only import/use ButtonSet in UxExample, outside the Default capture.",
-      "loading": "Component and Default story unchanged (withOverlay:false); added SCSS only resets focus outlines within loading-overlay. Animation phase is retained."
-    }
+    "carbonCommit": "472442bb88ab79334bf413b51665615cb06d44bd",
+    "carbonReactVersion": "1.123.0",
+    "reviewedAt": "2026-12-30T01:47:38.471Z"
   },
   "imageSha256": {
     "button/white.png": "3a7d0323e71db7f1b1482051a85bc7215c78b3c10fb52e45dc3fe9e1d218edcd",
@@ -961,10 +2271,10 @@
     "select/g10.png": "dc6aec864239fad0d922ece4a99fccc8b8d4c9643d6cfe85e81cec1cffcb4624",
     "select/g90.png": "ade06d34522779dd0cceca4398e30d92035faf1e0c4c866f23a5068422cc5d55",
     "select/g100.png": "e1e59e02a97f3e8798ba29098aafa0a4cd82a1d38c333b0519835b2ae9d85c65",
-    "combo-box/white.png": "89ec3e851385afab114a91f38eea5b940824f295c141fc7762c137160db309dc",
-    "combo-box/g10.png": "9ae76cd9bd0de85582864e27679e11446ca5a0fbb79b27f59812799040275363",
-    "combo-box/g90.png": "e953cdc697ed6807c3b40cacbd66471b053eaa1a1a99a9a3fb19022f1970ff1e",
-    "combo-box/g100.png": "59a5b742073b1727237f5f619819ee0eda58daf38c6df218905fb68e46367b64",
+    "combo-box/white.png": "3e79be20d8f81d9d13b52b4f3d5284005c0300ea785bfcf79b269f562eefa58a",
+    "combo-box/g10.png": "8041bb3e853762a0a8a36cd25c5eddae9e3924d12b075a5a76446c09226ae346",
+    "combo-box/g90.png": "f27c93496039ec64e00348082b3d2831c66b3caa678081ac88fc81293c23d9c5",
+    "combo-box/g100.png": "ffec64a915f80a362dfb26fd69874b8c8990bc385f08d595de25e8fcdbf675e1",
     "date-picker/white.png": "c2df59e9e08bd9f18e6a892c81cf8dc1c3fe08736572a0b5318e4b35218d6aaf",
     "date-picker/g10.png": "c35490bee50627623a22b837094329465b631f2df682bf24c218d884197f6ca9",
     "date-picker/g90.png": "f45a4937c49f587dd30dab198bb2979c6017b6dcfc67d4b323f11f21706a2458",
@@ -1017,14 +2327,14 @@
     "tile/g10.png": "c8d2c4ba3a638fd1539e58e8dcd96bf3ba1164905fb15e1c0396d8ff99fe7cfd",
     "tile/g90.png": "cc3e24450f43bdd3090a2142e9cf12c496af9f18c2aa70796cd1548bacde635d",
     "tile/g100.png": "359bbc5bd8cc650571966822d5f5e3ffa0543e4c8ea50573c42e31c8babe37a9",
-    "loading/white.png": "b288f430c7e514430071f147f8413a01052a18f6cc2fa00d275776153c615934",
-    "loading/g10.png": "8e31c8cfdaa15d2d91b9d39f9af44600c3931dfb28514b579d791d8d8f66b835",
-    "loading/g90.png": "05aafd045c5fb438c822278179c2459474a69d0bfae62c5ea2aba18c921cd352",
-    "loading/g100.png": "3d65549576011bdae922e79d5b609fde2acfa8ceda9bd3c661504126ef3518ee",
-    "inline-loading/white.png": "7dd52f9ad45c39d21efa78e831210a02ce25c32f15a42c0feb4243170ce3ee91",
-    "inline-loading/g10.png": "5611e0f8fb928701f7c3bab7a239b3db30f2f9a07c8d6bf100ae0f9fbdc6b29a",
-    "inline-loading/g90.png": "91f163b5c41e4a898d4a151b17886d7eca2a20c6b10f6f2de7356d504cd539d5",
-    "inline-loading/g100.png": "da6b19bd9e926d0c325736936349d60505aebbbb83c5f7d957ce730e8a28dad5",
+    "loading/white.png": "d43fd26b6947bb70671a83925297ce4d7b32a5151441bccd8c40f370b10a2f5e",
+    "loading/g10.png": "ab2c3c28e4683020c97c5757af49ac67ae817a6ea034aeaf940f601547b32296",
+    "loading/g90.png": "6a741d7c7496e8490b11b4b960e0293cec5bad0acf6c6e46aba4d06b7eaf437a",
+    "loading/g100.png": "f72673679c23e20406f2a23b9f92771bd3ec5f33d9f8ea746fac3f4be3e6b218",
+    "inline-loading/white.png": "0668bb33bc06123676c0d391c086c456a3ea82280e881513c451901c85bd3299",
+    "inline-loading/g10.png": "d90b7ef71562e88a36b96a04cea2d9c1e416cfcf882235c3d242522386784b37",
+    "inline-loading/g90.png": "1378385d0a5fc68fd0678668c0a5aaae390ca2cf2ea1dda2fc2164ffef23288c",
+    "inline-loading/g100.png": "89bd4531fec92f604bc3efe936fc04bd92245ea457c661744c85102aac942402",
     "overflow-menu/white.png": "2b7bc1e7812dba1433f1a203317f10aae65799cd3ee3955480ea5a6d61646787",
     "overflow-menu/g10.png": "81878e57230ce79759639ed78323277f3240d7c75b17298b3f4f46ca26bfc88d",
     "overflow-menu/g90.png": "00b63a9e26e75a17a383abab552bca2cfbd1cfa707f2330ab9f2322b0e1dbc93",

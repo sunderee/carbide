@@ -17,8 +17,8 @@ import '../spike/support.dart';
 import 'all_icons.dart';
 
 void main() {
-  test('the full Carbon registry is generated (2,775 icons)', () {
-    expect(allCarbonIcons, hasLength(2775));
+  test('the full Carbon registry is generated (2,788 icons)', () {
+    expect(allCarbonIcons, hasLength(2788));
   });
 
   test('asset counts match the source tree', () {
@@ -30,12 +30,12 @@ void main() {
         bySize[artwork.size] = (bySize[artwork.size] ?? 0) + 1;
       }
     }
-    expect(assets, 2869);
+    expect(assets, 2882);
     expect(bySize[null], 18, reason: 'bespoke glyph assets');
     expect(bySize[16], 68);
     expect(bySize[20], 9);
     expect(bySize[24], 8);
-    expect(bySize[32], 2766);
+    expect(bySize[32], 2779);
   });
 
   test('icon names are unique and artwork is ordered', () {
@@ -122,5 +122,45 @@ void main() {
     expect(CarbonIcons.add.artwork.map((CarbonIconArtwork a) => a.size), <int?>[
       32,
     ]);
+  });
+
+  // Carbon PR 23645 (fe911c701) renamed both icons without a deprecation
+  // period. The old names stay as deprecated aliases of the replacements.
+  group('renamed Quantum Safe icons', () {
+    final Map<String, (CarbonIconData, CarbonIconData)> renames =
+        <String, (CarbonIconData, CarbonIconData)>{
+          'ibm-quantum--safe-cryptography-manager': (
+            CarbonIcons.ibmQuantumSafeAdvisor,
+            CarbonIcons.ibmQuantumSafeCryptographyManager,
+          ),
+          'ibm-quantum--safe-proxy': (
+            CarbonIcons.ibmQuantumSafeRemediator,
+            CarbonIcons.ibmQuantumSafeProxy,
+          ),
+        };
+
+    test('each deprecated alias is identical to its replacement', () {
+      for (final MapEntry(key: String name, value: (alias, replacement))
+          in renames.entries) {
+        expect(identical(alias, replacement), isTrue, reason: name);
+        expect(replacement.name, name);
+      }
+    });
+
+    test('allCarbonIcons lists each replacement once and no old name', () {
+      final Iterable<String> names = allCarbonIcons.map(
+        (CarbonIconData icon) => icon.name,
+      );
+      expect(names, isNot(contains('ibm-quantum--safe-advisor')));
+      expect(names, isNot(contains('ibm-quantum--safe-remediator')));
+      for (final (_, CarbonIconData replacement) in renames.values) {
+        expect(
+          allCarbonIcons.where(
+            (CarbonIconData icon) => identical(icon, replacement),
+          ),
+          hasLength(1),
+        );
+      }
+    });
   });
 }

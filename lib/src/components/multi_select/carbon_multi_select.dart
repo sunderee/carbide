@@ -11,6 +11,10 @@
 // field shows a selection-count badge, and the menu rows are checkboxes
 // (reusing the M5 Checkbox). FilterableMultiSelect adds the ComboBox-style
 // filter input. The open/roving orchestration mirrors Dropdown; Space toggles.
+//
+// Automatic placement when `menuSide` is null, for both variants, is
+// upstream's `enable-v12-autoalign` flagged behavior, adopted for consistency
+// with the other pickers (ADR 0002).
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

@@ -1063,9 +1063,9 @@ void main() {
     );
     expect(CarbonThemeData.gray90.statusRed, CarbonColors.red50);
     expect(CarbonThemeData.gray90.statusOrange, CarbonColors.orange40);
-    expect(CarbonThemeData.gray90.statusOrangeOutline, null);
+    expect(CarbonThemeData.gray90.statusOrangeOutline, CarbonColors.orange40);
     expect(CarbonThemeData.gray90.statusYellow, CarbonColors.yellow30);
-    expect(CarbonThemeData.gray90.statusYellowOutline, null);
+    expect(CarbonThemeData.gray90.statusYellowOutline, CarbonColors.yellow30);
     expect(CarbonThemeData.gray90.statusPurple, CarbonColors.purple50);
     expect(CarbonThemeData.gray90.statusGreen, CarbonColors.green40);
     expect(CarbonThemeData.gray90.statusBlue, CarbonColors.blue50);
@@ -1461,9 +1461,9 @@ void main() {
     );
     expect(CarbonThemeData.gray100.statusRed, CarbonColors.red50);
     expect(CarbonThemeData.gray100.statusOrange, CarbonColors.orange40);
-    expect(CarbonThemeData.gray100.statusOrangeOutline, null);
+    expect(CarbonThemeData.gray100.statusOrangeOutline, CarbonColors.orange40);
     expect(CarbonThemeData.gray100.statusYellow, CarbonColors.yellow30);
-    expect(CarbonThemeData.gray100.statusYellowOutline, null);
+    expect(CarbonThemeData.gray100.statusYellowOutline, CarbonColors.yellow30);
     expect(CarbonThemeData.gray100.statusPurple, CarbonColors.purple50);
     expect(CarbonThemeData.gray100.statusGreen, CarbonColors.green40);
     expect(CarbonThemeData.gray100.statusBlue, CarbonColors.blue50);
@@ -1929,7 +1929,7 @@ void main() {
     }
   });
 
-  test('new component tokens interpolate including absent outlines', () {
+  test('new component tokens interpolate including nullable outlines', () {
     final themes = <CarbonThemeData>[
       CarbonThemeData.white,
       CarbonThemeData.gray10,

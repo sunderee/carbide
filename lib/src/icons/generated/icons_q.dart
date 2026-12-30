@@ -599,6 +599,40 @@ const CarbonIconData quadrantPlot = CarbonIconData(
   ],
 );
 
+/// The Carbon `quantum--computer` icon data.
+const CarbonIconData quantumComputer = CarbonIconData(
+  name: 'quantum--computer',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M27,4v2h-2v7h-2v8h-2v9h-2v-3h-2v3h-2v-3h-2v3h-2v-9h-2v-8h-2v-7h-2v-2h7v-2h2v2h4v-2h2v2h7ZM16,25h3v-4h-6v4h3ZM21,19v-6h-10v6h10ZM23,11v-5h-14v5h14Z',
+        ),
+      ],
+    ),
+  ],
+);
+
+/// The Carbon `quantum--QPU` icon data.
+const CarbonIconData quantumQPU = CarbonIconData(
+  name: 'quantum--QPU',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M16,21c-2.7568,0-5-2.2432-5-5s2.2432-5,5-5,5,2.2432,5,5-2.2432,5-5,5ZM16,13c-1.6543,0-3,1.3457-3,3s1.3457,3,3,3,3-1.3457,3-3-1.3457-3-3-3ZM25,30H7c-.2651,0-.5195-.1055-.707-.293l-4-4c-.1875-.1875-.293-.4414-.293-.707V7c0-.2651.1055-.5195.293-.707L6.293,2.293c.1875-.1875.4419-.293.707-.293h18c.2656,0,.5195.1055.707.293l4,4c.1875.1875.293.4419.293.707v18c0,.2656-.1055.5195-.293.707l-4,4c-.1875.1875-.4414.293-.707.293ZM7.4141,28h17.1719l3.4141-3.4141V7.4141l-3.4141-3.4141H7.4141l-3.4141,3.4141v17.1719l3.4141,3.4141ZM16,24c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM11,24c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM21,24c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM7,15c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM7,20c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM7,10c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM25,15c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM25,20c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM25,10c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM16,6c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM21,6c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1ZM11,6c.5523,0,1,.4477,1,1s-.4477,1-1,1-1-.4477-1-1,.4477-1,1-1Z',
+        ),
+      ],
+    ),
+  ],
+);
+
 /// The Carbon `query` icon data.
 const CarbonIconData query = CarbonIconData(
   name: 'query',
