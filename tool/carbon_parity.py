@@ -106,11 +106,25 @@ def render(data):
         '[ADR 0002](adr/0002-carbon-v12-feature-flag-posture.md). Current v11 controls remain implemented.',
         '- Carbon Charts is a separate package/scope decision tracked in [M19 / #357](https://github.com/sunderee/carbide/issues/357). '
         'The 0.5.0 pass makes no Charts implementation or fidelity claim.', '',
-        'On a Carbon bump, re-review every changed component module, update the policy snapshot and equivalents, '
-        'and run `python3 tool/carbon_parity.py --check-upstream` with the reference checked out; it also requires an '
-        '[ADR 0002](adr/0002-carbon-v12-feature-flag-posture.md) row for every Carbon feature flag. '
-        'The Carbon reference workflow verifies the snapshot; normal CI checks the pinned review and rendered matrix offline.', '']
+        *REVIEW_CHECKLIST]
     return '\n'.join(lines)
+
+
+# The module snapshot hashes only each barrel `index.{ts,tsx,js}`, so a style or
+# behavior change that leaves the barrel untouched passes --check-upstream.
+REVIEW_CHECKLIST = [
+    '## Bump review checklist', '',
+    'On a Carbon bump:', '',
+    '1. Re-review every component module whose snapshot hash changed, then update the policy snapshot and equivalents.',
+    '2. Diff the component SCSS and implementation files between the old and new tags, not just the barrel hashes: '
+    '`git -C documentation/carbon diff <old-tag> <new-tag> -- packages/styles/scss/components packages/react/src/components` '
+    '(fetch both tags first). Review every change to a family Carbide implements; a style or behavior change that leaves '
+    '`index.{ts,tsx,js}` untouched does not change the snapshot.',
+    '3. Run `python3 tool/carbon_parity.py --check-upstream` with the reference checked out; it also requires an '
+    '[ADR 0002](adr/0002-carbon-v12-feature-flag-posture.md) row for every Carbon feature flag.',
+    '4. Re-point every `a11y-exception:` citation to the new `carbonCommit` and run '
+    '`python3 tool/check_accessibility_inventory.py`.', '',
+    'The Carbon reference workflow verifies the snapshot; normal CI checks the pinned review and rendered matrix offline.', '']
 
 
 def main():

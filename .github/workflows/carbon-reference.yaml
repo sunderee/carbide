@@ -9,7 +9,8 @@ on:
       - 'tool/generate_carbon_*.py'
       - 'tool/test_carbon_generation.py'
       - 'tool/generation_check.py'
-      - 'tool/check_upstream_colors.py'
+      - 'tool/check_upstream_*.py'
+      - 'tool/independent_readers.py'
       - 'tool/test_generation_check.py'
       - 'tool/test_upstream_tokens.py'
       - 'tool/carbon_reference.lock.json'
@@ -34,7 +35,7 @@ concurrency:
 
 jobs:
   generated-tokens:
-    name: Pinned tokens and independent colors
+    name: Pinned tokens and independent readers
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -44,7 +45,7 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Verify generators and independent reader
+      - name: Verify generators and independent readers
         run: |
           python3 tool/test_generation_check.py
           python3 tool/test_upstream_tokens.py
@@ -53,7 +54,9 @@ jobs:
           for family in colors themes type fluid_type layout motion icons pictograms; do
             python3 "tool/generate_carbon_${family}.py" --check
           done
-          python3 tool/check_upstream_colors.py
+          for family in colors themes type layout motion; do
+            python3 "tool/check_upstream_${family}.py"
+          done
           python3 tool/check_icons_lock.py
           python3 tool/carbon_parity.py --check-upstream
       - name: Prove checks left the repository unchanged

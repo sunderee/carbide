@@ -158,12 +158,18 @@ Two machine-checked gates back the DoD's accessibility bullet (#226):
 - **Token-pair contrast** (`test/theme/contrast_test.dart`): every
   (foreground, background) token pairing components render is swept per
   theme against WCAG 2.1 — ≥4.5:1 for text, ≥3:1 for meaningful non-text.
-  Upstream-inherited exceptions (placeholder text is 40%-alpha by
-  definition; the dark themes' `layer03` pairings) live in an allowlist
-  that cites Carbon's theme sources
-  (`documentation/carbon/packages/themes/tokens`, or `themes/src` before
-  v11.119); an entry whose pair starts passing again fails the sweep until
-  removed. New tokens or new pairings belong in the sweep, not around it.
+  That includes the component pairs Carbon's SCSS draws for tags,
+  notifications, the content switcher, support status icons, AI surfaces
+  and the danger and ghost buttons, with translucent fills composited over
+  their surface, on all four themes and their high-contrast adaptations.
+  Exceptions are allowed only where Carbon itself is below AA (placeholder
+  text is 40%-alpha by definition; the dark themes' `layer03` pairings;
+  warning yellow, whose glyph carries a black inner path). They live in an
+  allowlist that cites Carbon's DTCG theme tokens
+  (`documentation/carbon/packages/themes/tokens`); a high-contrast theme
+  inherits an entry only while its colors for that pair are unchanged. An
+  entry whose pair starts passing again fails the sweep until removed. New
+  tokens or new pairings belong in the sweep, not around it.
 - **Guideline matchers**: each interactive component's test file calls
   `expectA11y(tester)` from `test/support/a11y.dart`, running Flutter's
   `androidTapTargetGuideline` (48×48dp) and `labeledTapTargetGuideline`.
@@ -180,6 +186,9 @@ interactive families from presentation-only primitives and split suites.
 Run `python3 tool/check_accessibility_inventory.py` after changing tests.
 Every guideline-axis override must have an adjacent reason and a pinned
 `// a11y-exception: https://github.com/...` source citation (or a tracked issue).
+A Carbon citation must name the `carbonCommit` in
+`tool/carbon_reference.lock.json`; the check rejects any other SHA, so a
+reference bump must re-point every waiver it keeps.
 Larger densities must keep the full target check when they can satisfy it.
 
 The labeled-target guideline inspects nodes that already have a tap action;
@@ -384,7 +393,7 @@ dart pub publish        # authenticates via your pub.dev account in a browser
 ### Carbon reference generation
 
 For Carbon reference bumps, run the nonmutating generator checks and independent
-color reader described in [token verification](docs/testing/token-verification.md).
+token readers described in [token verification](docs/testing/token-verification.md).
 The Carbon reference generation workflow checks token output before a bump can
 merge; update generated files and artwork locks explicitly and review the diff.
 

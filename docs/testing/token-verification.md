@@ -33,7 +33,9 @@ git submodule update --init documentation/carbon
 for family in colors themes type fluid_type layout motion icons pictograms; do
   python3 "tool/generate_carbon_${family}.py" --check
 done
-python3 tool/check_upstream_colors.py
+for family in colors themes type layout motion; do
+  python3 "tool/check_upstream_${family}.py"
+done
 ```
 
 The Carbon reference generation workflow fetches only the Carbon submodule and
@@ -44,12 +46,38 @@ when the artwork itself did not change. Reference-image freshness is checked
 separately from token generation.
 
 Regeneration consistency cannot establish that a parser is correct: the same
-parser can generate matching wrong implementation and test values. The color
-check independently reads Carbon's committed JavaScript public-API snapshot,
-using no generator, DTCG parser or generated Dart test. It compares all flat color
-exports with Dart constants, including aliases and hover colors. Carbon produces
-that snapshot through its own build/test pipeline; this comparison catches our
-parser mistakes but cannot prove the upstream snapshot itself is current.
+parser can generate matching wrong implementation and test values. Each token
+family therefore has an independent reader that compares the generated Dart
+constants with upstream through code of its own. The readers share only
+`tool/independent_readers.py`; none imports a generator, `generation_check` or
+a generated Dart test, and `tool/test_upstream_tokens.py` enforces that. They
+evaluate the Dart source numerically (palette references, `_alpha`, aliases,
+`TextStyle` arguments) rather than comparing generator output strings, and
+they fail closed on any unknown source shape.
+
+| Reader | Upstream source | Dart checked |
+| --- | --- | --- |
+| `check_upstream_colors.py` | `@carbon/colors` JS public-API snapshot | `CarbonColors` |
+| `check_upstream_themes.py` | `themes/tokens/` DTCG 2025.10 files listed by `themes.resolver.json`, plus `colors/tokens/colors.tokens.json` | the four `CarbonThemeData` themes, their brightness and the constructor's light/dark component defaults |
+| `check_upstream_type.py` | `@carbon/type` Jest snapshots (scale, weights, printed styles), the type styles and `breakpoints` re-exported in the `@carbon/themes` JS snapshot, and the `@carbon/type` SCSS alias declarations | `CarbonTypeScale`, `CarbonFontWeight`, `CarbonTypeStyles`, `CarbonFluidTypeStyles` |
+| `check_upstream_layout.py` | `layout/tokens/layout.tokens.json`, plus breakpoints from the `@carbon/layout` JS snapshot | spacing, container, size and icon-size constants, `CarbonSpacing.steps`, `CarbonFluidSpacing`, `CarbonBreakpoint` |
+| `check_upstream_motion.py` | `motion/tokens/motion.tokens.json` | `CarbonDuration`, `CarbonEasing` |
+
+The theme reader resolves colors from their sRGB `components`, while the
+generator reads `hex`; a token whose two forms disagree fails. Following DTCG
+2025.10, a color built from `$ref` pointers is opaque unless it names its own
+`alpha`. `@carbon/type` publishes no DTCG tokens, so its reader uses Carbon's
+JavaScript exports instead of the `styles.ts` source the generators parse. A
+style without `font-family` or `font-weight` inherits Carbon's body reset
+(IBM Plex Sans, regular). The layout reader takes breakpoints from the
+`@carbon/layout` JavaScript exports, while the generator reads `@carbon/grid`
+SCSS, so the two upstream packages must agree. A new upstream layout group
+fails until it is ported or listed as out of scope; a new type style export
+fails until it is ported.
+
+No reader reads the legacy `src/dtcg` files. The Jest snapshots come from
+Carbon's own build and test pipeline. These comparisons catch our parser
+mistakes but cannot prove that an upstream snapshot is current.
 
 Binary golden/reference capture and locale-font fixture tools have separate
 reviewed generation workflows. They do not generate the Carbon token families

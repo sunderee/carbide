@@ -3,7 +3,7 @@ import copy
 from pathlib import Path
 import tempfile
 import unittest
-from carbon_parity import unrecorded_flags, upstream_snapshot, validate
+from carbon_parity import render, unrecorded_flags, upstream_snapshot, validate
 
 class ParityTests(unittest.TestCase):
     def setUp(self):
@@ -12,6 +12,12 @@ class ParityTests(unittest.TestCase):
         self.reference = {'carbonCommit':'abc','carbonTag':'v11'}
     def check(self): validate(self.data, {'CarbonButton': {}}, {'button'}, self.reference)
     def test_valid_review_passes(self): self.check()
+    def test_bump_checklist_names_the_scss_and_implementation_diff(self):
+        self.data['modules']['Button'] = {'source': 'packages/react/src/components/Button/index.ts'}
+        checklist = render(self.data).split('## Bump review checklist', 1)[1]
+        self.assertIn('Diff the component SCSS and implementation files between the old and new tags', checklist)
+        self.assertIn('packages/styles/scss/components packages/react/src/components', checklist)
+        self.assertIn('a11y-exception:', checklist)
     def test_missing_module_decision_fails(self):
         self.data['modules']['New'] = {}
         with self.assertRaisesRegex(ValueError, 'decision'): self.check()
