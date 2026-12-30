@@ -95,6 +95,16 @@
   focus where it lands. A custom `triggerBuilder` should attach the menu's
   `focusNode`; without one, the menu returns focus to the node that was
   focused when it opened.
+- `CarbonProgressBar` exposes its status to assistive technology, as Carbon
+  v11.123.0 does (#455). An error bar reports 0% plus
+  `SemanticsValidationResult.invalid` (`aria-invalid` on the web) instead of
+  the 100% its full bar implied. The helper text becomes the bar's semantic
+  hint (`aria-description` on the web) rather than a separate node. With
+  helper text set, a status change is announced politely, once: Done, Error
+  or Loading. The first build stays silent. The new `activeStatusLabel`,
+  `finishedStatusLabel` and `errorStatusLabel` parameters localize the words.
+  As of Flutter 3.50.4, Android and iOS ignore the validation result, so
+  there the error comes through as the 0% value and the announcement.
 
 ## 0.5.0
 

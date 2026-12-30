@@ -244,6 +244,7 @@ jobs:
             preferences)
               drive_native --release --target=integration_test/page_header_heading_test.dart
               drive_native --release --target=integration_test/notification_policy_test.dart
+              drive_native --release --target=integration_test/progress_bar_status_test.dart
               ;;
             *)
               echo "Unknown native test group: $NATIVE_TEST_GROUP" >&2

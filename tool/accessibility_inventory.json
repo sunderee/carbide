@@ -239,7 +239,10 @@
     "exemption": "Portal/surface primitive; caller owns its trigger action, tested by tooltip/toggletip/date-picker."
   },
   "progress_bar": {
-    "exemption": "Progress semantics; no owned activation."
+    "suites": [
+      "test/components/progress_bar/carbon_progress_bar_test.dart"
+    ],
+    "states": "Status semantics, announcements and guidelines cover every status in both directions and high contrast."
   },
   "progress_indicator": {
     "suites": [

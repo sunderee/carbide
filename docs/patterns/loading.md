@@ -79,13 +79,15 @@ table refreshes after filter changes.
 ## Accessibility
 
 Announce busy states to assistive technology. `CarbonLoading` and
-`CarbonInlineLoading` carry semantics already; when you build custom
-composites, wrap the region in `Semantics(liveRegion: true)` and update its
-label when loading starts, finishes, or fails. Skeleton shimmer becomes a static
-fill under `MediaQuery.disableAnimations`; determinate progress changes apply
-instantly. The `CarbonLoading` spinner, including its use in inline loading, and
-the indeterminate progress-bar sweep keep moving: they signal an ongoing
-operation when its progress cannot be measured. These essential-motion
+`CarbonInlineLoading` carry semantics already; when you build custom composites,
+wrap the region in `Semantics(liveRegion: true)` and update its label when
+loading starts, finishes, or fails. `CarbonProgressBar` with `helperText`
+announces Done, Error or Loading when its status changes; an error bar reports
+0% and an invalid state rather than a full bar. Skeleton shimmer becomes a
+static fill under `MediaQuery.disableAnimations`; determinate progress changes
+apply instantly. The `CarbonLoading` spinner, including its use in inline
+loading, and the indeterminate progress-bar sweep keep moving: they signal an
+ongoing operation when its progress cannot be measured. These essential-motion
 exceptions are recorded in `tool/check_motion_policy.py`.
 
 ## Related
