@@ -48,7 +48,7 @@ class _Family {
   final bool helps;
 
   /// Whether the editable family draws a status glyph. The text area gains
-  /// one in #451; the fluid select and fluid time picker draw none.
+  /// one in #451; the fluid time picker draws none.
   final bool glyphs;
 
   /// Whether a read-only or disabled change replaces the native editor on
@@ -268,7 +268,7 @@ final Map<String, _Family> _families = <String, _Family>{
     glyphs: false,
   ),
   'select': const _Family(_select),
-  'fluid select': _Family((_Flags f) => _select(f, fluid: true), glyphs: false),
+  'fluid select': _Family((_Flags f) => _select(f, fluid: true)),
   'dropdown': const _Family(_dropdown),
   'fluid dropdown': _Family((_Flags f) => _dropdown(f, fluid: true)),
   'combo box': const _Family(_comboBox, replacesWebEditor: true),

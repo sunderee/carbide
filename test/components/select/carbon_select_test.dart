@@ -295,6 +295,155 @@ void main() {
       expect(find.text('Apple'), findsOneWidget);
     });
 
+    group('fluid status icon (#488)', () {
+      Finder glyph(CarbonIconData icon) => find.byWidgetPredicate(
+        (Widget widget) => widget is CarbonIcon && widget.icon == icon,
+      );
+      Finder chevron() => glyph(CarbonIcons.chevronDown);
+
+      testWidgets('invalid draws WarningFilled in support-error', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          select(value: 'a', fluid: true, invalid: true, invalidText: 'Bad'),
+        );
+        final Finder icon = glyph(CarbonIcons.warningFilled);
+        expect(icon, findsOneWidget);
+        expect(glyph(CarbonIcons.warningAltFilled), findsNothing);
+        expect(
+          tester.widget<CarbonIcon>(icon).color,
+          CarbonThemeData.white.supportError,
+        );
+        // The glyph sits before the chevron with an 8px gap.
+        expect(
+          tester.getTopLeft(chevron()).dx - tester.getTopRight(icon).dx,
+          CarbonSpacing.spacing03,
+        );
+        expect(
+          tester.getCenter(icon).dy,
+          moreOrLessEquals(tester.getCenter(chevron()).dy),
+        );
+      });
+
+      testWidgets('warn draws WarningAltFilled in support-warning', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          select(value: 'a', fluid: true, warn: true, warnText: 'Careful'),
+        );
+        final Finder icon = glyph(CarbonIcons.warningAltFilled);
+        expect(icon, findsOneWidget);
+        expect(glyph(CarbonIcons.warningFilled), findsNothing);
+        expect(
+          tester.widget<CarbonIcon>(icon).color,
+          CarbonThemeData.white.supportWarning,
+        );
+      });
+
+      testWidgets('invalid wins over warn', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          select(value: 'a', fluid: true, invalid: true, warn: true),
+        );
+        expect(glyph(CarbonIcons.warningFilled), findsOneWidget);
+        expect(glyph(CarbonIcons.warningAltFilled), findsNothing);
+      });
+
+      testWidgets('no status draws only the chevron', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(select(value: 'a', fluid: true));
+        expect(find.byType(CarbonIcon), findsOneWidget);
+        expect(chevron(), findsOneWidget);
+      });
+
+      testWidgets('toggling validation keeps the field mounted', (
+        WidgetTester tester,
+      ) async {
+        final FocusNode node = FocusNode();
+        addTearDown(node.dispose);
+        await tester.pumpWidget(
+          select(value: 'a', fluid: true, focusNode: node),
+        );
+        node.requestFocus();
+        await tester.pump();
+        final Element value = tester.element(find.text('Apple'));
+        final Element arrow = tester.element(chevron());
+        final double valueWidth = tester.getSize(find.text('Apple')).width;
+
+        for (final (bool invalid, bool warn) in <(bool, bool)>[
+          (true, false),
+          (false, true),
+          (false, false),
+        ]) {
+          await tester.pumpWidget(
+            select(
+              value: 'a',
+              fluid: true,
+              focusNode: node,
+              invalid: invalid,
+              warn: warn,
+            ),
+          );
+          expect(tester.element(find.text('Apple')), same(value));
+          expect(tester.element(chevron()), same(arrow));
+          expect(node.hasFocus, isTrue);
+        }
+        node.unfocus();
+        await tester.pump();
+        expect(tester.element(find.text('Apple')), same(value));
+        expect(tester.getSize(find.text('Apple')).width, valueWidth);
+      });
+
+      testWidgets('mirrors to the start of the chevron in RTL', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            const Directionality(
+              textDirection: TextDirection.rtl,
+              child: CarbonSelect<String>(
+                labelText: 'Fruit',
+                items: _items,
+                value: 'a',
+                fluid: true,
+                invalid: true,
+                onChanged: _noop,
+              ),
+            ),
+          ),
+        );
+        final Finder icon = glyph(CarbonIcons.warningFilled);
+        expect(
+          tester.getTopLeft(icon).dx - tester.getTopRight(chevron()).dx,
+          CarbonSpacing.spacing03,
+        );
+      });
+
+      testWidgets('an invalid fluid select meets the guidelines', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            select(
+              value: 'a',
+              fluid: true,
+              invalid: true,
+              invalidText: 'Pick one',
+            ),
+          );
+          // The fluid trigger is 64px tall, so the full 48dp target applies.
+          await expectA11y(tester);
+          expect(
+            tester.getSemantics(find.bySemanticsLabel('Fruit')),
+            isSemantics(label: 'Fruit', value: 'Apple', isButton: true),
+          );
+        } finally {
+          handle.dispose();
+        }
+      });
+    });
+
     testWidgets('exposes a button with the selected value', (
       WidgetTester tester,
     ) async {
@@ -367,6 +516,52 @@ void main() {
                         value: 'a',
                         invalid: true,
                         invalidText: 'Error message',
+                        onChanged: _noop,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+
+    testWidgets('fluid status icons across themes', (
+      WidgetTester tester,
+    ) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'select_fluid_status',
+        containsText: true,
+        size: const Size(340, 240),
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => const Center(
+                child: SizedBox(
+                  width: 300,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      CarbonSelect<String>(
+                        labelText: 'Invalid',
+                        items: _items,
+                        value: 'a',
+                        fluid: true,
+                        invalid: true,
+                        invalidText: 'Error message',
+                        onChanged: _noop,
+                      ),
+                      SizedBox(height: 12),
+                      CarbonSelect<String>(
+                        labelText: 'Warning',
+                        items: _items,
+                        value: 'b',
+                        fluid: true,
+                        warn: true,
+                        warnText: 'Warning message',
                         onChanged: _noop,
                       ),
                     ],

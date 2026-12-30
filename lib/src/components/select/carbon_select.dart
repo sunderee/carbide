@@ -31,6 +31,7 @@ import '../../utils/interaction.dart';
 import '../../utils/owned_listenable.dart';
 import '../../utils/scroll_into_view.dart';
 import '../form/carbon_form.dart';
+import '../form/field_status_icon.dart';
 import '../form/field_validation.dart';
 import '../list_box/list_box_semantics.dart';
 import '../list_box/lazy_option_menu.dart';
@@ -722,6 +723,13 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
 
 /// The fluid select trigger: a 64px box with the label inside, the value
 /// below, and the chevron on the end (`fluid-select/_fluid-select.scss`).
+///
+/// The resolved [status] draws the shared status glyph before the chevron,
+/// like default Select (`Select.tsx` renders it in both treatments).
+/// Upstream's fluid rule moves it to the requirement row
+/// (`inset-block-start: 73px`); this field keeps it inside the box, the house
+/// fluid placement shared with Text Input and Dropdown. [status] is already
+/// none when disabled or read-only (#450).
 class _FluidSelectField extends StatelessWidget {
   const _FluidSelectField({
     required this.label,
@@ -752,7 +760,7 @@ class _FluidSelectField extends StatelessWidget {
         ? layer.borderSubtle
         : theme.borderStrong01;
 
-    Widget box = DecoratedBox(
+    final Widget box = DecoratedBox(
       decoration: BoxDecoration(
         color: readOnly ? const Color(0x00000000) : layer.field,
         border: Border(bottom: BorderSide(color: border)),
@@ -785,22 +793,34 @@ class _FluidSelectField extends StatelessWidget {
                 ),
               ),
             ),
+            // The slot is always present, so toggling validation never
+            // reshuffles the row; the glyph is empty for none.
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: status == CarbonFieldStatus.none
+                    ? 0
+                    : CarbonSpacing.spacing03,
+              ),
+              child: CarbonFieldStatusIcon(status),
+            ),
             chevron,
           ],
         ),
       ),
     );
-    if (focused) {
-      box = CarbonFocusRing(visible: true, child: box);
-    } else if (invalid) {
-      box = DecoratedBox(
+    // Focus wins over the error ring. Both wrappers stay mounted so focus
+    // and validation changes repaint instead of rebuilding the box.
+    return CarbonFocusRing(
+      visible: focused,
+      child: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
-          border: Border.all(color: theme.supportError, width: 2),
+          border: invalid && !focused
+              ? Border.all(color: theme.supportError, width: 2)
+              : null,
         ),
         child: box,
-      );
-    }
-    return box;
+      ),
+    );
   }
 }
