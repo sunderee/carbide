@@ -998,7 +998,7 @@ class _ProgressIndicatorPageState extends State<_ProgressIndicatorPage> {
   Widget build(BuildContext context) {
     return DemoScaffold(
       title: 'Progress indicator',
-      description: 'Fixed Carbon step spacing; narrow horizontal flows scroll. Select an enabled step with pointer, Enter or Space.',
+      description: 'Fixed Carbon step spacing; narrow horizontal flows scroll. Select an enabled step other than the current one with pointer, Enter or Space.',
       previewAlignment: Alignment.topLeft,
       preview: MediaQuery(
         data: MediaQuery.of(context)

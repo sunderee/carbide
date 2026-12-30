@@ -6,7 +6,8 @@
 import 'package:carbide/carbide.dart';
 import 'package:carbide_gallery/src/catalog.dart';
 import 'package:carbide_gallery/src/registry.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,6 +81,39 @@ void main() {
       await tester.tap(find.text('Account'));
       await tester.pumpAndSettle();
       expect(_progress(tester).currentIndex, 0);
+      // #457: the current step stays focusable and selected, but it has no
+      // tap action and keeps the basic cursor, so the tap below cannot
+      // reach `onStepSelected`.
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Account')),
+        isSemantics(
+          value: 'Current',
+          isSelected: true,
+          isFocusable: true,
+          hasTapAction: false,
+        ),
+      );
+      _expectTappable(tester, find.text('Account'));
+      expect(
+        await _cursorAt(tester, find.text('Account')),
+        SystemMouseCursors.basic,
+      );
+      await tester.tap(find.text('Account'));
+      await tester.pumpAndSettle();
+      expect(_progress(tester).currentIndex, 0);
+      // Positive control: a neighbouring on-screen step is still clickable.
+      _expectTappable(tester, find.text('Profile'));
+      expect(
+        await _cursorAt(tester, find.text('Profile')),
+        SystemMouseCursors.click,
+      );
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(_progress(tester).currentIndex, 1);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Account')),
+        isSemantics(value: 'Complete', hasTapAction: true),
+      );
     } finally {
       handle.dispose();
     }
@@ -164,6 +198,21 @@ Finder _toggle(String label) => find.byWidgetPredicate(
 
 CarbonProgressIndicator _progress(WidgetTester tester) => tester
     .widget<CarbonProgressIndicator>(find.byType(CarbonProgressIndicator));
+
+/// The cursor a mouse shows when it hovers [finder]'s center.
+Future<MouseCursor?> _cursorAt(WidgetTester tester, Finder finder) async {
+  final TestGesture mouse = await tester.createGesture(
+    kind: PointerDeviceKind.mouse,
+  );
+  await mouse.addPointer(location: tester.getCenter(finder));
+  await tester.pump();
+  // A test mouse reports device 1.
+  final MouseCursor? cursor = RendererBinding.instance.mouseTracker
+      .debugDeviceActiveCursor(1);
+  await mouse.removePointer();
+  await tester.pump();
+  return cursor;
+}
 
 /// Fails unless [finder]'s center is inside the test view and a pointer
 /// there hits [finder]'s render object.
