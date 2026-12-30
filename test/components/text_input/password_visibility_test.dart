@@ -6,6 +6,7 @@
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -438,6 +439,47 @@ void _visibilityContract(_Treatment treatment) {
       semantics.dispose();
     }
   });
+
+  testWidgets(
+    'a mouse toggle keeps the editor focused${treatment.suffix} (#453)',
+    (WidgetTester tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      final FocusNode input = FocusNode();
+      try {
+        await tester.pumpWidget(
+          _host(
+            treatment.wrap(
+              (bool fluid) => CarbonPasswordInput(
+                labelText: 'Password',
+                focusNode: input,
+                fluid: fluid,
+              ),
+            ),
+          ),
+        );
+        _focusInput(tester, input);
+        await tester.pumpAndSettle();
+        // Desktop and web blur an editor on a press outside its tap region;
+        // the toggle is inside it.
+        await tester.tap(
+          find.bySemanticsLabel('Show password'),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        expect(_editor(tester).obscureText, isFalse);
+        expect(input.hasPrimaryFocus, isTrue);
+        await tester.tap(find.text('After'), kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+        expect(input.hasFocus, isFalse);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        input.dispose();
+        semantics.dispose();
+      }
+    },
+    variant: TargetPlatformVariant.desktop(),
+  );
 
   testWidgets('visibility ring follows keyboard highlight, not pointer focus'
       '${treatment.suffix} (#308)', (WidgetTester tester) async {

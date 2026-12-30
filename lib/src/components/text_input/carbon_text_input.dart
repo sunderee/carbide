@@ -425,9 +425,26 @@ class _FluidMetrics {
   factory _FluidMetrics.of(BuildContext context) {
     final TextScaler scaler =
         MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
-    // Growth is measured against the unscaled line so 1.0x stays exact.
+    if (scaler == TextScaler.noScaling) {
+      return const _FluidMetrics._(labelGrowth: 0, valueGrowth: 0);
+    }
+    // Measure the laid-out line boxes: the paragraph rounds scaled lines
+    // (a 20.8px label line lays out at 21px), so `fontSize * height` would
+    // drift. Both styles set `height`, so the line box doesn't depend on
+    // which font has loaded.
+    double line(TextStyle style, TextScaler scaler) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      );
+      final double height = painter.preferredLineHeight;
+      painter.dispose();
+      return height;
+    }
+
     double growth(TextStyle style) =>
-        (scaler.scale(style.fontSize!) - style.fontSize!) * style.height!;
+        line(style, scaler) - line(style, TextScaler.noScaling);
     return _FluidMetrics._(
       labelGrowth: growth(CarbonTypeStyles.label01),
       valueGrowth: growth(CarbonTypeStyles.bodyCompact01),
@@ -775,33 +792,40 @@ class _VisibilityToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    return Semantics(
-      button: true,
-      enabled: !disabled,
-      label: label,
-      child: CarbonInteraction(
+    // A press on the button counts as inside the editor's tap region, so web
+    // and desktop don't blur the editor, and commit its composition, when
+    // the value is revealed.
+    return TextFieldTapRegion(
+      child: Semantics(
+        button: true,
         enabled: !disabled,
-        onPressed: onPressed,
-        builder: (BuildContext context, Set<WidgetState> states) {
-          final Widget button = CarbonFocusRing(
-            visible: states.contains(WidgetState.focused),
-            child: SizedBox.square(
-              dimension: fluid ? _FluidMetrics.toggleSize : size.height,
-              child: Center(
-                child: CarbonIcon(
-                  obscured ? CarbonIcons.view : CarbonIcons.viewOff,
-                  size: 16,
-                  color: disabled ? theme.iconDisabled : theme.iconPrimary,
+        label: label,
+        child: CarbonInteraction(
+          enabled: !disabled,
+          onPressed: onPressed,
+          builder: (BuildContext context, Set<WidgetState> states) {
+            final Widget button = CarbonFocusRing(
+              visible: states.contains(WidgetState.focused),
+              child: SizedBox.square(
+                dimension: fluid ? _FluidMetrics.toggleSize : size.height,
+                child: Center(
+                  child: CarbonIcon(
+                    obscured ? CarbonIcons.view : CarbonIcons.viewOff,
+                    size: 16,
+                    color: disabled ? theme.iconDisabled : theme.iconPrimary,
+                  ),
                 ),
               ),
-            ),
-          );
-          if (!fluid) return button;
-          return Padding(
-            padding: EdgeInsets.only(top: _FluidMetrics.of(context).toggleTop),
-            child: Align(alignment: Alignment.topCenter, child: button),
-          );
-        },
+            );
+            if (!fluid) return button;
+            return Padding(
+              padding: EdgeInsets.only(
+                top: _FluidMetrics.of(context).toggleTop,
+              ),
+              child: Align(alignment: Alignment.topCenter, child: button),
+            );
+          },
+        ),
       ),
     );
   }
