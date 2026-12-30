@@ -85,6 +85,16 @@
   applies to the default and fluid treatments.
 - The fluid text input and password input still don't render `aiLabel`;
   #494 tracks it.
+- Closing a menu opened with a mouse or touch tap returns focus to its trigger,
+  as Carbon v11.123.0 does (#454). Before, Escape or an item tap sent focus
+  back to whatever was focused before the tap, or to nothing. This covers
+  `CarbonOverflowMenu`, `CarbonMenuButton`, the `CarbonComboButton` chevron and
+  the overflow triggers in `CarbonBreadcrumb`, `CarbonPaginationNav` and
+  `CarbonTableToolbar`; `CarbonPageHeader` already did this. Focus that an
+  item's `onPressed` requests still wins, and an outside tap still leaves
+  focus where it lands. A custom `triggerBuilder` should attach the menu's
+  `focusNode`; without one, the menu returns focus to the node that was
+  focused when it opened.
 
 ## 0.5.0
 
