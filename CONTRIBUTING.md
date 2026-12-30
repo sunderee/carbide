@@ -387,7 +387,7 @@ dart pub publish        # authenticates via your pub.dev account in a browser
 ### Carbon reference generation
 
 For Carbon reference bumps, run the nonmutating generator checks and independent
-color reader described in [token verification](docs/testing/token-verification.md).
+token readers described in [token verification](docs/testing/token-verification.md).
 The Carbon reference generation workflow checks token output before a bump can
 merge; update generated files and artwork locks explicitly and review the diff.
 
