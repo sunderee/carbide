@@ -12,6 +12,11 @@ import re
 from public_surface import ROOT
 
 LOCK = ROOT / 'tool/carbon_reference.lock.json'
+MARKER = 'a11y-exception:'
+UPSTREAM = re.compile(
+    r'https://github\.com/carbon-design-system/carbon/blob/([0-9a-f]{40})'
+    r'/packages/styles/scss/[^ ]+\.scss')
+ISSUE = re.compile(r'https://github\.com/sunderee/carbide/issues/\d+')
 
 
 def pinned_commit(lock=LOCK):
@@ -22,27 +27,42 @@ def pinned_commit(lock=LOCK):
     return commit
 
 
-def check_exceptions(source, name, commit):
-    for match in re.finditer(r'\bexpectA11y\s*\([^;]*?\);', source, re.S):
-        call = match.group()
-        if not re.search(r'\b(?:tapTargets|labeled)\s*:\s*(?!true\b)', call):
+def check_citations(source, name, commit):
+    """Rejects every malformed or stale `a11y-exception:` line in [source].
+
+    Each line is checked on its own, so a block of several citations above
+    one override, or a citation away from any override, cannot keep an old
+    Carbon commit.
+    """
+    for number, text in enumerate(source.splitlines(), 1):
+        if MARKER not in text:
             continue
-        comments = source[:match.start()].splitlines()[-10:]
-        citation = next((line.split('a11y-exception:', 1)[1].strip()
-                         for line in comments if 'a11y-exception:' in line), '')
-        upstream = re.fullmatch(r'https://github.com/carbon-design-system/carbon/blob/([0-9a-f]{40})/packages/styles/scss/[^ ]+\.scss', citation)
-        issue = re.fullmatch(r'https://github.com/sunderee/carbide/issues/\d+', citation)
-        line = source[:match.start()].count('\n') + 1
-        if not (upstream or issue):
-            raise ValueError(f'{name}:{line}: axis override needs a pinned a11y-exception citation')
+        citation = text.split(MARKER, 1)[1].strip()
+        upstream = UPSTREAM.fullmatch(citation)
+        if not (upstream or ISSUE.fullmatch(citation)):
+            raise ValueError(
+                f'{name}:{number}: a11y-exception must cite a Carbon SCSS file '
+                'or a Carbide issue')
         if upstream and upstream[1] != commit:
             raise ValueError(
-                f'{name}:{line}: a11y-exception cites Carbon {upstream[1][:12]}, '
+                f'{name}:{number}: a11y-exception cites Carbon {upstream[1][:12]}, '
                 f'not the pinned carbonCommit {commit[:12]}; re-point the citation')
-        reasons = [line for line in comments if line.lstrip().startswith('//')
-                   and 'a11y-exception:' not in line]
+
+
+def check_exceptions(source, name, commit):
+    """Requires a valid citation and a reason above every axis override."""
+    check_citations(source, name, commit)
+    for match in re.finditer(r'\bexpectA11y\s*\([^;]*?\);', source, re.S):
+        if not re.search(r'\b(?:tapTargets|labeled)\s*:\s*(?!true\b)', match.group()):
+            continue
+        comments = source[:match.start()].splitlines()[-10:]
+        line = source[:match.start()].count('\n') + 1
+        if not any(MARKER in comment for comment in comments):
+            raise ValueError(f'{name}:{line}: axis override needs a pinned a11y-exception citation')
+        reasons = [comment for comment in comments if comment.lstrip().startswith('//')
+                   and MARKER not in comment]
         if not reasons:
-            raise ValueError(f'{name}: exception needs an adjacent reason')
+            raise ValueError(f'{name}:{line}: exception needs an adjacent reason')
 
 
 def check_inventory(families, policies, commit, root=ROOT):

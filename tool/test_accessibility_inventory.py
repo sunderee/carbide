@@ -11,8 +11,9 @@ PINNED = 'a' * 40
 CARBON = 'https://github.com/carbon-design-system/carbon/blob/{}/packages/styles/scss/components/menu/_menu.scss'
 
 
-def waiver(url):
-    return '// Upstream menu rows are 32px.\n// a11y-exception: ' + url + '\nawait expectA11y(tester, tapTargets: false);'
+def waiver(*urls):
+    citations = ''.join(f'// a11y-exception: {url}\n' for url in urls)
+    return f'// Upstream menu rows are 32px.\n{citations}await expectA11y(tester, tapTargets: false);'
 
 
 class AccessibilityInventoryTest(unittest.TestCase):
@@ -28,15 +29,30 @@ class AccessibilityInventoryTest(unittest.TestCase):
 
     def test_citation_of_another_carbon_commit_fails(self):
         stale = 'b' * 40
-        with self.assertRaisesRegex(ValueError, r'fixture\.dart:3: .*cites Carbon bbbbbbbbbbbb, not the pinned carbonCommit aaaaaaaaaaaa'):
+        with self.assertRaisesRegex(ValueError, r'fixture\.dart:2: .*cites Carbon bbbbbbbbbbbb, not the pinned carbonCommit aaaaaaaaaaaa'):
             check_exceptions(waiver(CARBON.format(stale)), 'fixture.dart', PINNED)
+
+    def test_every_citation_in_a_block_must_be_pinned(self):
+        check_exceptions(waiver(CARBON.format(PINNED), CARBON.format(PINNED)), 'fixture.dart', PINNED)
+        source = waiver(CARBON.format(PINNED), CARBON.format('b' * 40))
+        with self.assertRaisesRegex(ValueError, r'fixture\.dart:3: .*cites Carbon bbbbbbbbbbbb, not the pinned'):
+            check_exceptions(source, 'fixture.dart', PINNED)
+
+    def test_citations_away_from_an_override_are_checked(self):
+        cases = {
+            r'fixture\.dart:2: .*cites Carbon bbbbbbbbbbbb': CARBON.format('b' * 40),
+            r'fixture\.dart:2: .*must cite a Carbon SCSS file': 'https://example.com/menu.scss',
+        }
+        for message, url in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                check_exceptions(f'void main() {{\n  // a11y-exception: {url}\n}}', 'fixture.dart', PINNED)
 
     def test_stale_citation_fails_the_repository_sweep(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / 'test').mkdir()
             (root / 'test/menu_test.dart').write_text(waiver(CARBON.format('b' * 40)))
-            with self.assertRaisesRegex(ValueError, r'test/menu_test\.dart:3: .*not the pinned'):
+            with self.assertRaisesRegex(ValueError, r'test/menu_test\.dart:2: .*not the pinned'):
                 check_inventory({}, {}, PINNED, root)
             check_inventory({}, {}, 'b' * 40, root)
 
