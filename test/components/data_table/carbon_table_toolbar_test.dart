@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +62,45 @@ void main() {
       await tester.enterText(find.byType(EditableText), 'load');
       await tester.pump();
       expect(query, 'load');
+    });
+
+    // Upstream `TableToolbarSearch.tsx` renders `Search` without `onExpand`,
+    // so the expandable magnifier states and tooltip (#458) do not apply. The
+    // collapsed container keeps `$field-hover` and the default
+    // `$icon-secondary` (`_data-table-action.scss`, `_search.scss`).
+    testWidgets('the collapsed search keeps the toolbar treatment', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(CarbonTableToolbar(onSearchChanged: (_) {})),
+      );
+      final CarbonThemeData theme = CarbonThemeData.white;
+      final Finder icon = find.descendant(
+        of: find.byType(CarbonExpandableSearch),
+        matching: find.byType(CarbonIcon),
+      );
+      final Finder fill = find
+          .ancestor(of: icon, matching: find.byType(ColoredBox))
+          .first;
+      expect(find.byType(CarbonTooltip), findsNothing);
+      expect(tester.widget<CarbonIcon>(icon).color, theme.iconSecondary);
+
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(tester.getCenter(icon));
+      await tester.pump(const Duration(milliseconds: 400));
+      final Color fieldHover = CarbonLayer.of(tester.element(icon)).fieldHover;
+      expect(tester.widget<ColoredBox>(fill).color, fieldHover);
+      expect(find.text('Search'), findsNothing);
+
+      await mouse.down(tester.getCenter(icon));
+      await tester.pump();
+      expect(tester.widget<ColoredBox>(fill).color, fieldHover);
+      await mouse.up();
+      await tester.pumpAndSettle();
     });
   });
 
