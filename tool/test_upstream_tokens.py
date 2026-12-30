@@ -104,6 +104,12 @@ COLORS_DART = """abstract final class CarbonColors {
   static const Color gray100 = Color(0xFF161616);
 }"""
 THEME_DART = """class CarbonThemeData {
+  final Brightness brightness;
+  final Color background;
+  final Color backgroundActive;
+  final Color focus;
+  final Color? statusRed;
+
   const CarbonThemeData({
     required this.brightness,
     Color? statusRed,
@@ -158,6 +164,7 @@ class IndependentThemesTest(unittest.TestCase):
             'gray90.brightness': THEME_DART.replace('brightness: Brightness.dark', 'brightness: Brightness.light', 1),
             'default statusRed for g90': THEME_DART.replace('red: 22 / 255', 'red: 23 / 255'),
             'shadow: no upstream white token': THEME_DART.replace('    focus:', '    shadow: CarbonColors.white,\n    focus:', 1),
+            r"white: no value or default for \['focus'\]": THEME_DART.replace('    focus: const Color(0xFF8D8D8D),\n', '', 1),
         }
         for message, source in corruptions.items():
             with self.subTest(message), self.assertRaisesRegex(ValueError, message):
@@ -401,6 +408,18 @@ class IndependentTypeTest(unittest.TestCase):
         sources = {**TYPE_SOURCES, 'scss': ''}
         with self.assertRaisesRegex(ValueError, 'fluidDisplay01: no upstream breakpoint source'):
             self.compare(sources)
+
+    def test_unknown_scale_weight_and_step_entries_fail_closed(self):
+        cases = {
+            'Unsupported Jest entry in scale': ({**TYPE_SOURCES, 'scale': TYPE_SOURCES['scale'].replace('  14,', '  "14px",')}, TYPOGRAPHY_DART),
+            'Unsupported Jest entry in fontWeight': ({**TYPE_SOURCES, 'weights': TYPE_SOURCES['weights'].replace('300,', '"300",')}, TYPOGRAPHY_DART),
+            'Jest snapshot reformatted: scale': ({**TYPE_SOURCES, 'scale': TYPE_SOURCES['scale'].replace('[\n', '[ \n')}, TYPOGRAPHY_DART),
+            r'Unsupported Dart number: 14\.sp': (TYPE_SOURCES, TYPOGRAPHY_DART.replace('<double>[12, 14]', '<double>[12, 14.sp]')),
+            'CarbonTypeScale.steps missing': (TYPE_SOURCES, TYPOGRAPHY_DART.replace('List<double> steps', 'List<num> steps')),
+        }
+        for message, (sources, typography) in cases.items():
+            with self.subTest(message), self.assertRaisesRegex(ValueError, message):
+                self.compare(sources, typography)
 
     def test_unknown_printed_properties_fail_closed(self):
         sources = {**TYPE_SOURCES, 'styles': TYPE_SOURCES['styles'].replace('line-height: 1.19;', 'font-style: italic;', 1)}

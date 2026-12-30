@@ -51,16 +51,45 @@ def css_value(field, value):
     return float(value)
 
 
+def snapshot_entries(body, title, brackets, pattern):
+    """Returns the groups of every entry in a Jest array or object snapshot.
+
+    Each line between the brackets must match [pattern], so an unknown entry
+    fails instead of being skipped.
+    """
+    lines = body.splitlines()
+    if len(lines) < 3 or (lines[0], lines[-1]) != brackets:
+        raise ValueError(f'Jest snapshot reformatted: {title}')
+    entries = []
+    for line in lines[1:-1]:
+        match = re.fullmatch(pattern, line)
+        if match is None:
+            raise ValueError(f'Unsupported Jest entry in {title}: {line}')
+        entries.append(match.groups())
+    return entries
+
+
 def scale(source):
     """Returns the type scale from `scale-test.js.snap`."""
-    body = jest_snapshot(source, 'scale should export the type scale 1')
-    return [float(step) for step in re.findall(r'^  (\d+),$', body, re.M)]
+    title = 'scale should export the type scale 1'
+    entries = snapshot_entries(jest_snapshot(source, title), title, ('[', ']'), r'  (\d+),')
+    return [float(step) for step, in entries]
 
 
 def weights(source):
     """Returns `{name: weight}` from `fontWeight-test.js.snap`."""
-    body = jest_snapshot(source, 'fontWeight should export the supported font weights 1')
-    return {name: int(value) for name, value in re.findall(r'^  "(\w+)": (\d+),$', body, re.M)}
+    title = 'fontWeight should export the supported font weights 1'
+    entries = snapshot_entries(jest_snapshot(source, title), title, ('{', '}'), r'  "(\w+)": (\d+),')
+    return {name: int(value) for name, value in entries}
+
+
+def dart_scale(source):
+    """Returns `CarbonTypeScale.steps` from the Dart typography source."""
+    match = re.search(r'static const List<double> steps = <double>\[(.*?)\];',
+                      class_body(source, 'CarbonTypeScale'), re.S)
+    if match is None:
+        raise ValueError('CarbonTypeScale.steps missing or reformatted')
+    return [dart_number(step.strip()) for step in match[1].split(',') if step.strip()]
 
 
 def printed_styles(source):
@@ -206,15 +235,14 @@ def compare(sources, typography_dart, fluid_dart, fonts_dart):
     aliases = scss_aliases(sources['scss'])
     differences, count = [], 0
 
-    dart_scale = [dart_number(step) for step in re.findall(r'[\d.]+', re.search(
-        r'static const List<double> steps = <double>\[(.*?)\];', class_body(typography_dart, 'CarbonTypeScale'), re.S)[1])]
-    if dart_scale != scale(sources['scale']):
-        differences.append(f'CarbonTypeScale.steps: {dart_scale}, upstream {scale(sources["scale"])}')
+    dart_steps, upstream_steps = dart_scale(typography_dart), scale(sources['scale'])
+    if dart_steps != upstream_steps:
+        differences.append(f'CarbonTypeScale.steps: {dart_steps}, upstream {upstream_steps}')
     dart_weights = {name: int(weight) for name, weight in re.findall(
         r'static const FontWeight (\w+) = FontWeight\.w(\d+);', class_body(typography_dart, 'CarbonFontWeight'))}
     if dart_weights != weights(sources['weights']):
         differences.append(f'CarbonFontWeight: {dart_weights}, upstream {weights(sources["weights"])}')
-    count += len(dart_scale) + len(dart_weights)
+    count += len(dart_steps) + len(dart_weights)
 
     fixed, fluid = dart_fixed(typography_dart, fonts), dart_fluid(fluid_dart, fonts)
     missing = set(printed) - set(fixed) - set(fluid)

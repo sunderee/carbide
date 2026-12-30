@@ -201,6 +201,14 @@ def dart_themes(source, palette):
     return themes
 
 
+def declared_colors(source):
+    """Returns the color fields `CarbonThemeData` declares."""
+    fields = set(re.findall(r'^\s*final Color\?? (\w+);', class_body(source, 'CarbonThemeData'), re.M))
+    if not fields:
+        raise ValueError('CarbonThemeData declares no color fields')
+    return fields
+
+
 def dart_defaults(source, palette):
     """Returns `{token: (light rgba, dark rgba)}` from constructor defaults."""
     constructor = re.search(r'const CarbonThemeData\(', source)
@@ -236,19 +244,23 @@ def compare(palette, themes, colors_dart, theme_dart):
     """
     expected = upstream(palette, themes)
     dart_colors = dart_palette(colors_dart)
+    declared = declared_colors(theme_dart)
+    defaults = dart_defaults(theme_dart, dart_colors)
     differences, count = [], 0
     for field, (brightness, tokens) in dart_themes(theme_dart, dart_colors).items():
         slug = THEMES[field]
         scheme, values = expected[slug]
         if brightness != BRIGHTNESS[scheme]:
             differences.append(f'{field}.brightness: {brightness}, upstream {scheme}')
+        if unset := sorted(declared - set(tokens) - set(defaults)):
+            differences.append(f'{field}: no value or default for {unset}')
         for name, color in tokens.items():
             if name not in values:
                 differences.append(f'{field}.{name}: no upstream {slug} token')
             elif not same(color, values[name]):
                 differences.append(f'{field}.{name}: {describe(color)}, upstream {describe(values[name])}')
             count += 1
-    for name, (light, dark) in dart_defaults(theme_dart, dart_colors).items():
+    for name, (light, dark) in defaults.items():
         for color, slugs in ((light, ('white', 'g10')), (dark, ('g90', 'g100'))):
             for slug in slugs:
                 value = expected[slug][1].get(name)
