@@ -4,9 +4,11 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y.dart';
 import '../../support/golden.dart';
 
 Widget _host(Widget child, {double width = 300}) => Directionality(
@@ -23,6 +25,18 @@ Finder _trackBox = find.descendant(
   of: find.byType(CarbonProgressBar),
   matching: find.byType(ColoredBox),
 );
+
+/// The status live regions under the pumped tree.
+SemanticsFinder _liveRegions() => find.semantics.byPredicate(
+  (SemanticsNode node) => node.getSemanticsData().flagsCollection.isLiveRegion,
+);
+
+/// The label of the only status live region, or null when there is none.
+String? _liveLabel() {
+  final List<SemanticsNode> nodes = _liveRegions().evaluate().toList();
+  expect(nodes.length, lessThanOrEqualTo(1));
+  return nodes.isEmpty ? null : nodes.single.label;
+}
 
 void main() {
   final CarbonThemeData theme = CarbonThemeData.white;
@@ -270,26 +284,335 @@ void main() {
     });
   });
 
-  group('semantics', () {
-    testWidgets('exposes label and percentage; indeterminate omits value', (
+  // ProgressBar.tsx @ v11.123.0 caps the reported value at 0 on error and at
+  // max when finished (:93-97), sets aria-invalid on error (:170) and
+  // describes the bar with its helper text (:172).
+  group('semantics (#455)', () {
+    for (final (
+          String name,
+          CarbonProgressBar bar,
+          String value,
+          SemanticsValidationResult validation,
+        )
+        in <(String, CarbonProgressBar, String, SemanticsValidationResult)>[
+          (
+            'active determinate',
+            const CarbonProgressBar(
+              label: 'Upload',
+              value: 42,
+              helperText: '42 of 100 MB',
+            ),
+            '42%',
+            SemanticsValidationResult.none,
+          ),
+          (
+            'indeterminate',
+            const CarbonProgressBar(
+              label: 'Upload',
+              helperText: '42 of 100 MB',
+            ),
+            '',
+            SemanticsValidationResult.none,
+          ),
+          (
+            'finished',
+            const CarbonProgressBar(
+              label: 'Upload',
+              value: 10,
+              status: CarbonProgressBarStatus.finished,
+              helperText: '42 of 100 MB',
+            ),
+            '100%',
+            SemanticsValidationResult.none,
+          ),
+          (
+            'error',
+            const CarbonProgressBar(
+              label: 'Upload',
+              value: 40,
+              status: CarbonProgressBarStatus.error,
+              helperText: '42 of 100 MB',
+            ),
+            '0%',
+            SemanticsValidationResult.invalid,
+          ),
+        ]) {
+      testWidgets('$name: label, value, hint and validation result', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(bar));
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Upload')),
+          isSemantics(
+            label: 'Upload',
+            value: value,
+            hint: '42 of 100 MB',
+            validationResult: validation,
+          ),
+        );
+        // The helper text is the hint, not a second node read after it.
+        expect(find.semantics.byLabel('42 of 100 MB'), findsNothing);
+        expect(_liveRegions(), findsNothing);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('an error never reports the full bar it draws', (
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
-      await tester.pumpWidget(
-        _host(const CarbonProgressBar(label: 'Upload', value: 42)),
-      );
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Upload')),
-        isSemantics(label: 'Upload', value: '42%'),
-      );
-
-      await tester.pumpWidget(_host(const CarbonProgressBar(label: 'Upload')));
-      expect(
-        tester.getSemantics(find.bySemanticsLabel('Upload')),
-        isSemantics(label: 'Upload', value: ''),
-      );
+      for (final double? value in <double?>[null, 0, 40, 100, 150]) {
+        await tester.pumpWidget(
+          _host(
+            CarbonProgressBar(
+              label: 'Upload',
+              value: value,
+              status: CarbonProgressBarStatus.error,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<FractionallySizedBox>(find.byType(FractionallySizedBox))
+              .widthFactor,
+          1,
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Upload')),
+          isSemantics(
+            label: 'Upload',
+            value: '0%',
+            validationResult: SemanticsValidationResult.invalid,
+          ),
+          reason: 'value: $value',
+        );
+      }
       handle.dispose();
     });
+
+    testWidgets('without helper text there is no hint', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      for (final String? helperText in <String?>[null, '']) {
+        await tester.pumpWidget(
+          _host(
+            CarbonProgressBar(
+              label: 'Upload',
+              value: 42,
+              helperText: helperText,
+            ),
+          ),
+        );
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Upload')),
+          isSemantics(label: 'Upload', value: '42%', hint: ''),
+        );
+      }
+      handle.dispose();
+    });
+  });
+
+  // Upstream's polite live region sits inside the helper text and reads
+  // Done, Error or Loading (ProgressBar.tsx:178-189). Flutter announces a
+  // live region whenever its label changes, so the label history below is
+  // exactly what assistive technology hears.
+  group('status announcements (#455)', () {
+    Widget bar(
+      CarbonProgressBarStatus status, {
+      String? helperText = 'Uploading files',
+      double value = 40,
+    }) => _host(
+      CarbonProgressBar(
+        label: 'Upload',
+        value: value,
+        status: status,
+        helperText: helperText,
+      ),
+    );
+
+    for (final (CarbonProgressBarStatus status, String word)
+        in <(CarbonProgressBarStatus, String)>[
+          (CarbonProgressBarStatus.error, 'Error'),
+          (CarbonProgressBarStatus.finished, 'Done'),
+        ]) {
+      testWidgets('active → ${status.name} announces $word once', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        final List<String?> heard = <String?>[];
+        Future<void> pump(Widget widget) async {
+          await tester.pumpWidget(widget);
+          final String? label = _liveLabel();
+          if (heard.isEmpty || heard.last != label) {
+            heard.add(label);
+          }
+        }
+
+        await pump(bar(CarbonProgressBarStatus.active));
+        await pump(bar(status));
+        // Later rebuilds, value and helper changes keep the same label, so
+        // nothing is announced again.
+        await pump(bar(status));
+        await pump(bar(status, value: 80));
+        await pump(bar(status, helperText: 'Upload complete'));
+        await tester.pumpAndSettle();
+
+        expect(heard, <String?>[null, word]);
+        expect(_liveRegions(), findsOneWidget);
+        expect(
+          _liveRegions().evaluate().single,
+          isSemantics(label: word, isLiveRegion: true),
+        );
+        // The live region is the only channel: no imperative announcement
+        // doubles it.
+        expect(tester.takeAnnouncements(), isEmpty);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('returning to active announces Loading', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.error));
+      expect(_liveRegions(), findsNothing);
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.active));
+      expect(_liveLabel(), 'Loading');
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.finished));
+      expect(_liveLabel(), 'Done');
+      handle.dispose();
+    });
+
+    testWidgets('mounting in any status announces nothing', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      for (final CarbonProgressBarStatus status
+          in CarbonProgressBarStatus.values) {
+        await tester.pumpWidget(bar(status));
+        expect(_liveRegions(), findsNothing, reason: status.name);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      handle.dispose();
+    });
+
+    testWidgets('no helper text, no announcement', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      for (final String? helperText in <String?>[null, '']) {
+        await tester.pumpWidget(
+          bar(CarbonProgressBarStatus.active, helperText: helperText),
+        );
+        await tester.pumpWidget(
+          bar(CarbonProgressBarStatus.error, helperText: helperText),
+        );
+        expect(_liveRegions(), findsNothing);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+      handle.dispose();
+    });
+
+    testWidgets('restoring the helper text does not replay the status', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.active));
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.error));
+      expect(_liveLabel(), 'Error');
+      await tester.pumpWidget(
+        bar(CarbonProgressBarStatus.error, helperText: null),
+      );
+      expect(_liveRegions(), findsNothing);
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.error));
+      expect(_liveRegions(), findsNothing);
+      // A status that changes as the helper text appears is not announced
+      // either, as upstream inserts its live region already filled.
+      await tester.pumpWidget(
+        bar(CarbonProgressBarStatus.active, helperText: null),
+      );
+      await tester.pumpWidget(bar(CarbonProgressBarStatus.finished));
+      expect(_liveRegions(), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('status labels are overridable for localization', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      Widget localized(CarbonProgressBarStatus status) => _host(
+        CarbonProgressBar(
+          label: 'Téléversement',
+          value: 40,
+          status: status,
+          helperText: '40 Mo sur 100 Mo',
+          activeStatusLabel: 'Chargement',
+          finishedStatusLabel: 'Terminé',
+          errorStatusLabel: 'Erreur',
+        ),
+      );
+      await tester.pumpWidget(localized(CarbonProgressBarStatus.active));
+      await tester.pumpWidget(localized(CarbonProgressBarStatus.error));
+      expect(_liveLabel(), 'Erreur');
+      await tester.pumpWidget(localized(CarbonProgressBarStatus.finished));
+      expect(_liveLabel(), 'Terminé');
+      await tester.pumpWidget(localized(CarbonProgressBarStatus.active));
+      expect(_liveLabel(), 'Chargement');
+      handle.dispose();
+    });
+  });
+
+  // Progress bars own no tap target, so both guideline axes apply in full.
+  group('guidelines (#226, #455)', () {
+    for (final TextDirection direction in TextDirection.values) {
+      for (final bool highContrast in <bool>[false, true]) {
+        testWidgets('every status, ${direction.name}, '
+            'highContrast: $highContrast', (WidgetTester tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          // Each step changes the status, so the finished and error steps
+          // also carry the live region.
+          for (final (CarbonProgressBarStatus status, double? value)
+              in <(CarbonProgressBarStatus, double?)>[
+                (CarbonProgressBarStatus.active, 42),
+                (CarbonProgressBarStatus.active, null),
+                (CarbonProgressBarStatus.finished, 100),
+                (CarbonProgressBarStatus.error, 40),
+              ]) {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: MediaQueryData(highContrast: highContrast),
+                child: Directionality(
+                  textDirection: direction,
+                  child: CarbonTheme(
+                    data: theme,
+                    child: Center(
+                      child: SizedBox(
+                        width: 300,
+                        child: CarbonProgressBar(
+                          label: 'Upload',
+                          value: value,
+                          status: status,
+                          helperText: 'Uploading files',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            // High contrast inks the track border token.
+            expect(
+              tester.widget<ColoredBox>(_trackBox.first).color,
+              (highContrast ? CarbonThemeData.highContrast(theme) : theme)
+                  .borderSubtle00,
+            );
+            await expectA11y(tester);
+          }
+          handle.dispose();
+        });
+      }
+    }
   });
 
   testWidgets('progress bar states across themes', (WidgetTester tester) async {
