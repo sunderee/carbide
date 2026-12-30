@@ -30,6 +30,12 @@ Corollaries:
   pattern.
 - **Icons and spacing tokens do not scale.** Only type scales; 16px icons
   and `$spacing-*` stay fixed, matching Flutter platform convention.
+- **Component-fixed widths are minimums too.** Where Carbon fixes a width for
+  its own content rather than the host's layout, the width grows with that
+  content. The time picker's field (4.875rem, or 6.175rem while invalid or
+  warned) grows by as much as an `hh:mm` value grows in `code-02`, so the
+  value keeps the room the spec gives it at 1.0×. Its period selector scales
+  its width with the label type.
 
 ## Enforcement
 
