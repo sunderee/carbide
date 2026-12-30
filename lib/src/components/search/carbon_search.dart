@@ -26,6 +26,9 @@ import '../../utils/interaction.dart';
 import '../../utils/owned_listenable.dart';
 import '../../utils/text_control_semantics.dart';
 import '../form/carbon_form.dart';
+import '../popover/carbon_popover.dart' show CarbonPopoverAlignment;
+import '../tooltip/carbon_tooltip.dart';
+import 'table_toolbar_search_scope.dart';
 
 /// A Carbon search field.
 ///
@@ -440,8 +443,17 @@ class _CarbonSearchField extends StatelessWidget {
 /// A search that collapses to a single magnifier button and expands to the
 /// full field on tap/focus, collapsing again on blur when empty.
 ///
+/// The collapsed magnifier fills with `background-hover` on hover and
+/// `background-selected` while pressed, and draws its icon in `icon-primary`
+/// (`_search.scss` at Carbon v11.123.0). Hovering or focusing it shows a
+/// [CarbonTooltip] with [tooltipLabel]. The tooltip is hidden while the search
+/// is disabled, read-only or expanded. It shows and hides instantly, because
+/// Carbon defines no tooltip motion, so reduced motion needs no handling.
+///
 /// See the [forms pattern](https://github.com/sunderee/carbide/blob/master/docs/patterns/forms.md#disabled-and-read-only-controls)
-/// for the shared disabled and read-only contract.
+/// for the shared disabled and read-only contract. Like any [CarbonTooltip]
+/// trigger, the collapsed search needs an [Overlay] ancestor, which
+/// `WidgetsApp` provides.
 class CarbonExpandableSearch extends StatefulWidget {
   /// Creates an expandable search.
   const CarbonExpandableSearch({
@@ -456,6 +468,8 @@ class CarbonExpandableSearch extends StatefulWidget {
     this.readOnly = false,
     this.readOnlyHint = CarbonControlState.defaultReadOnlyHint,
     this.expandLabel = 'Expand search',
+    this.tooltipLabel = 'Search',
+    this.tooltipAlignment = CarbonPopoverAlignment.top,
     this.closeButtonLabel = 'Clear search input',
   });
 
@@ -490,7 +504,24 @@ class CarbonExpandableSearch extends StatefulWidget {
   final String readOnlyHint;
 
   /// The collapsed magnifier button's accessible label.
+  ///
+  /// This is the only name the button announces.
   final String expandLabel;
+
+  /// The localizable text of the collapsed magnifier's tooltip.
+  ///
+  /// The default matches upstream's "Search". The tooltip is visual only and
+  /// is excluded from semantics, so the button does not announce it twice.
+  /// When localizing, keep this text within [expandLabel] so speech-input users
+  /// can say what they see (WCAG 2.5.3, Label in Name). The defaults "Search"
+  /// and "Expand search" already do.
+  final String tooltipLabel;
+
+  /// Where the collapsed magnifier's tooltip sits relative to the button.
+  ///
+  /// Defaults to above the button, like upstream `tooltipAlignment`. As in
+  /// Carbon v11, the tooltip does not flip to stay within the viewport.
+  final CarbonPopoverAlignment tooltipAlignment;
 
   /// The clear button's accessible label.
   final String closeButtonLabel;
@@ -580,42 +611,16 @@ class _CarbonExpandableSearchState extends State<CarbonExpandableSearch> {
 
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final double h = widget.size.height;
-
     if (!_expanded && !widget.readOnly) {
-      return Semantics(
-        button: true,
+      return _CollapsedMagnifier(
+        size: widget.size,
         enabled: _controlState.canActivate,
         label: widget.expandLabel,
-        child: CarbonInteraction(
-          enabled: _controlState.canActivate,
-          focusNode: _buttonFocus,
-          onPressed: _expand,
-          builder: (BuildContext context, Set<WidgetState> states) {
-            final bool hovered = states.contains(WidgetState.hovered);
-            return CarbonFocusRing(
-              visible: states.contains(WidgetState.focused),
-              child: ColoredBox(
-                color: hovered ? layer.fieldHover : const Color(0x00000000),
-                child: SizedBox(
-                  width: h,
-                  height: h,
-                  child: Center(
-                    child: CarbonIcon(
-                      CarbonIcons.search,
-                      size: 16,
-                      color: widget.disabled
-                          ? theme.iconDisabled
-                          : theme.iconSecondary,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
+        tooltipLabel: widget.tooltipLabel,
+        tooltipAlignment: widget.tooltipAlignment,
+        toolbar: TableToolbarSearchScope.of(context),
+        focusNode: _buttonFocus,
+        onPressed: _expand,
       );
     }
 
@@ -637,6 +642,99 @@ class _CarbonExpandableSearchState extends State<CarbonExpandableSearch> {
         onClear: widget.onClear,
         closeButtonLabel: widget.closeButtonLabel,
       ),
+    );
+  }
+}
+
+/// The collapsed [CarbonExpandableSearch] magnifier button and its tooltip.
+///
+/// Upstream `_search.scss` (v11.123.0, lines 383-420) styles the expandable
+/// magnifier: `$background-hover` on hover, `$background-selected` while
+/// active, and an `$icon-primary` icon. `Search.tsx` wraps the collapsed,
+/// enabled button in a top-aligned "Search" tooltip. The button keeps its own
+/// accessible name, because upstream's trigger `aria-labelledby` takes
+/// precedence over the tooltip's.
+class _CollapsedMagnifier extends StatelessWidget {
+  const _CollapsedMagnifier({
+    required this.size,
+    required this.enabled,
+    required this.label,
+    required this.tooltipLabel,
+    required this.tooltipAlignment,
+    required this.toolbar,
+    required this.focusNode,
+    required this.onPressed,
+  });
+
+  static const Color _transparent = Color(0x00000000);
+
+  final CarbonFieldSize size;
+  final bool enabled;
+  final String label;
+  final String tooltipLabel;
+  final CarbonPopoverAlignment tooltipAlignment;
+
+  /// Whether to keep the table toolbar treatment (see
+  /// [TableToolbarSearchScope]).
+  final bool toolbar;
+  final FocusNode focusNode;
+  final VoidCallback onPressed;
+
+  Color _fill(
+    Set<WidgetState> states,
+    CarbonThemeData theme,
+    CarbonLayerTokens layer,
+  ) {
+    final bool hovered = states.contains(WidgetState.hovered);
+    if (toolbar) return hovered ? layer.fieldHover : _transparent;
+    if (states.contains(WidgetState.pressed)) return theme.backgroundSelected;
+    return hovered ? theme.backgroundHover : _transparent;
+  }
+
+  Color _iconColor(CarbonThemeData theme) {
+    if (!enabled) return theme.iconDisabled;
+    return toolbar ? theme.iconSecondary : theme.iconPrimary;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    final CarbonLayerTokens layer = CarbonLayer.of(context);
+    final double h = size.height;
+    final Widget button = Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: CarbonInteraction(
+        enabled: enabled,
+        focusNode: focusNode,
+        onPressed: onPressed,
+        builder: (BuildContext context, Set<WidgetState> states) =>
+            CarbonFocusRing(
+              visible: states.contains(WidgetState.focused),
+              child: ColoredBox(
+                color: _fill(states, theme, layer),
+                child: SizedBox(
+                  width: h,
+                  height: h,
+                  child: Center(
+                    child: CarbonIcon(
+                      CarbonIcons.search,
+                      size: 16,
+                      color: _iconColor(theme),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      ),
+    );
+    if (!enabled || toolbar) return button;
+    return CarbonTooltip(
+      label: tooltipLabel,
+      align: tooltipAlignment,
+      excludeFromSemantics: true,
+      child: button,
     );
   }
 }
