@@ -3,7 +3,7 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 //
-// Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
+// Spec sources (Apache-2.0 Carbon Design System v11.123.0; see NOTICE):
 //   styles/scss/components/progress-indicator/_progress-indicator.scss
 //   react/src/components/ProgressIndicator/ProgressIndicator.tsx
 //
@@ -18,8 +18,6 @@ import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
-import '../../utils/control_semantics.dart';
-import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
 
@@ -50,10 +48,14 @@ enum _StepState { complete, current, incomplete, invalid, disabled }
 
 /// A stepper showing progress through a sequence of [steps].
 ///
-/// When [interactive] and [onStepSelected] are supplied, enabled steps support
-/// pointer, Enter/Space, and assistive-technology activation. The focus ring
-/// follows keyboard focus highlighting. Each step announces its progress state
-/// on the same semantics node as its label and activation action.
+/// When [interactive] and [onStepSelected] are supplied, enabled steps other
+/// than the current one support pointer, Enter/Space, and assistive-technology
+/// activation. As in Carbon, the step at [currentIndex] stays focusable and
+/// announces its state, but it cannot be activated and shows the default mouse
+/// cursor. A step keeps keyboard focus when activating it makes it current.
+/// The focus ring follows keyboard focus highlighting. Each step announces its
+/// progress state on the same semantics node as its label and activation
+/// action.
 ///
 /// ```dart
 /// CarbonProgressIndicator(
@@ -94,6 +96,8 @@ class CarbonProgressIndicator extends StatelessWidget {
   final bool interactive;
 
   /// Called with the index of an activated step (when [interactive]).
+  ///
+  /// Never called for [currentIndex] or for a disabled step.
   final ValueChanged<int>? onStepSelected;
 
   _StepState _stateOf(int index) {
@@ -107,6 +111,7 @@ class CarbonProgressIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ValueChanged<int>? onSelected = interactive ? onStepSelected : null;
     final List<Widget> children = <Widget>[
       for (int i = 0; i < steps.length; i++)
         _Step(
@@ -115,8 +120,11 @@ class CarbonProgressIndicator extends StatelessWidget {
           vertical: vertical,
           // Complete and current steps fill their leading line.
           lineComplete: i <= currentIndex,
-          onTap: interactive && !steps[i].disabled && onStepSelected != null
-              ? () => onStepSelected!(i)
+          focusable: onSelected != null && !steps[i].disabled,
+          // Carbon drops the current step's click handler, even when the
+          // step is invalid (`ProgressIndicator.tsx:321`).
+          onTap: onSelected != null && !steps[i].disabled && i != currentIndex
+              ? () => onSelected(i)
               : null,
         ),
     ];
@@ -151,6 +159,7 @@ class _Step extends StatelessWidget {
     required this.state,
     required this.vertical,
     required this.lineComplete,
+    required this.focusable,
     required this.onTap,
   });
 
@@ -158,6 +167,11 @@ class _Step extends StatelessWidget {
   final _StepState state;
   final bool vertical;
   final bool lineComplete;
+
+  /// Whether the step is a focusable step button.
+  final bool focusable;
+
+  /// Activates the step; null for an unclickable step.
   final VoidCallback? onTap;
 
   @override
@@ -271,41 +285,19 @@ class _Step extends StatelessWidget {
       _StepState.invalid => 'Invalid',
       _StepState.disabled => 'Disabled',
     };
-    if (onTap != null) {
-      return CarbonControlSemantics(
-        state: CarbonControlState.interactive,
+    final bool selected = state == _StepState.current;
+    if (focusable) {
+      // Carbon renders every enabled step as the same focusable button and
+      // only drops the current step's click handler, styled
+      // `--progress-step-button--unclickable`
+      // (`ProgressIndicator.tsx:312-343`).
+      return _StepButton(
         label: step.label,
+        hint: step.secondaryLabel,
         value: progressState,
-        activeOptionHint: step.secondaryLabel,
-        readOnlyHint: CarbonControlState.defaultReadOnlyHint,
-        selected: state == _StepState.current,
-        button: true,
-        onActivate: onTap,
-        builder: (FocusNode node) => Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          includeSemantics: false,
-          onFocusChange: (bool focused) {
-            if (focused) Scrollable.ensureVisible(context);
-          },
-          child: CarbonInteraction(
-            focusNode: node,
-            includeSemantics: false,
-            onPressed: onTap,
-            builder: (BuildContext context, Set<WidgetState> states) =>
-                CarbonFocusRing(
-                  visible: states.contains(WidgetState.focused),
-                  inset: true,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
-                    ),
-                    child: ExcludeSemantics(child: content),
-                  ),
-                ),
-          ),
-        ),
+        selected: selected,
+        onTap: onTap,
+        child: content,
       );
     }
     return Semantics(
@@ -313,11 +305,97 @@ class _Step extends StatelessWidget {
       label: step.label,
       hint: step.secondaryLabel,
       value: progressState,
-      selected: state == _StepState.current,
+      selected: selected,
       enabled: state != _StepState.disabled,
       child: ExcludeSemantics(child: content),
     );
   }
+}
+
+/// The focusable 48px button of an interactive step.
+///
+/// Clickable and current steps share this widget, so the step keeps one
+/// [FocusNode] when activation makes it current and keyboard focus stays on
+/// it. Without [onTap], the button is unclickable: it keeps focus and its
+/// focus ring but has no tap action, ignores pointer and Enter/Space
+/// activation, shows the basic cursor and has no hover state
+/// (`_progress-indicator.scss:227-247`).
+class _StepButton extends StatefulWidget {
+  const _StepButton({
+    required this.label,
+    required this.hint,
+    required this.value,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final String? hint;
+  final String value;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  State<_StepButton> createState() => _StepButtonState();
+}
+
+class _StepButtonState extends State<_StepButton> {
+  final FocusNode _focus = FocusNode(debugLabel: 'Carbon progress step');
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  @override
+  void dispose() {
+    _focus
+      ..removeListener(_focusChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  // Focus nodes also notify on property changes; react only to focus moves.
+  void _focusChanged() {
+    if (!mounted || _focus.hasFocus == _focused) return;
+    setState(() => _focused = _focus.hasFocus);
+    // Tab traversal reveals the step inside the horizontal scroll view.
+    if (_focused) Scrollable.ensureVisible(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: widget.label,
+    hint: widget.hint,
+    value: widget.value,
+    selected: widget.selected,
+    enabled: true,
+    button: true,
+    focusable: true,
+    focused: _focused,
+    onFocus: _focus.requestFocus,
+    onTap: widget.onTap,
+    child: CarbonInteraction(
+      focusNode: _focus,
+      readOnly: widget.onTap == null,
+      includeSemantics: false,
+      onPressed: widget.onTap,
+      builder: (BuildContext context, Set<WidgetState> states) =>
+          CarbonFocusRing(
+            visible: states.contains(WidgetState.focused),
+            inset: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: ExcludeSemantics(child: widget.child),
+            ),
+          ),
+    ),
+  );
 }
 
 /// The 16px step glyph for a given [state].
