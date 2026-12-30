@@ -142,6 +142,10 @@
   closed one it still does nothing, whereas upstream would clear the filter
   text and the whole selection. `CarbonListBoxSelection` gained an optional
   `focusNode` for this; `CarbonComboBox` does not pass one and is unchanged.
+- `CarbonTextArea` gained `wordCountHint`, which localizes the semantic hint
+  that announces the word count when `counterMode` is `word` (#460). It
+  receives the current count and `maxCount`. The English default, such as
+  "3 of 50 words", is unchanged.
 
 ## 0.5.0
 

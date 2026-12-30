@@ -474,6 +474,91 @@ void main() {
     });
   });
 
+  group('word-count hint (#460)', () {
+    String hintOf(WidgetTester tester) => tester
+        .getSemantics(find.bySemanticsLabel('Note'))
+        .getSemanticsData()
+        .hint;
+
+    testWidgets('defaults to English and follows the text', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const CarbonTextArea(
+            labelText: 'Note',
+            initialValue: 'hello there world',
+            maxCount: 50,
+            counterMode: CarbonCounterMode.word,
+          ),
+        ),
+      );
+      expect(hintOf(tester), '3 of 50 words');
+
+      await tester.enterText(find.byType(EditableText), 'hello there');
+      await tester.pump();
+      expect(hintOf(tester), '2 of 50 words');
+      handle.dispose();
+    });
+
+    testWidgets('a custom hint receives the count and maxCount', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      Future<void> pump(String unit) => tester.pumpWidget(
+        _host(
+          CarbonTextArea(
+            labelText: 'Note',
+            initialValue: 'hallo schöne Welt',
+            enableCounter: true,
+            maxCount: 50,
+            counterMode: CarbonCounterMode.word,
+            wordCountHint: (int count, int maxCount) =>
+                '$count von $maxCount $unit',
+          ),
+        ),
+      );
+      await pump('Wörtern');
+      expect(hintOf(tester), '3 von 50 Wörtern');
+      expect(find.text('3/50'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'hallo Welt');
+      await tester.pump();
+      expect(hintOf(tester), '2 von 50 Wörtern');
+
+      // A locale change replaces the callback without touching the text.
+      await pump('Worten');
+      expect(hintOf(tester), '2 von 50 Worten');
+      handle.dispose();
+    });
+
+    testWidgets('is unused for character limits and unlimited input', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      for (final (CarbonCounterMode mode, int? maxCount)
+          in <(CarbonCounterMode, int?)>[
+            (CarbonCounterMode.character, 50),
+            (CarbonCounterMode.word, null),
+          ]) {
+        await tester.pumpWidget(
+          _host(
+            CarbonTextArea(
+              labelText: 'Note',
+              initialValue: 'hello',
+              maxCount: maxCount,
+              counterMode: mode,
+              wordCountHint: (int count, int maxCount) => 'unexpected',
+            ),
+          ),
+        );
+        expect(hintOf(tester), isEmpty, reason: '$mode, $maxCount');
+      }
+      handle.dispose();
+    });
+  });
+
   group('goldens', () {
     testWidgets('states + counter across themes', (WidgetTester tester) async {
       await expectThemeGoldens(
