@@ -112,6 +112,14 @@
   standalone tile; only Tab revealed it. The jump is instant and as small as
   possible, nothing moves when the tile is already fully visible, and every
   enclosing scroll view takes part, horizontal ones in RTL included.
+- An interactive `CarbonProgressIndicator` no longer activates its current
+  step, as Carbon v11.123.0 does (#457). A tap, Enter, Space or an
+  assistive-technology tap on the step at `currentIndex` no longer calls
+  `onStepSelected`, and the step shows the default mouse cursor instead of the
+  click cursor. It stays focusable, selected and announced as Current, but has
+  no tap action. An invalid step at `currentIndex` behaves the same way. Apps
+  that relied on `onStepSelected(currentIndex)`, for example to reopen the
+  current step, need their own control for that.
 
 ## 0.5.0
 
