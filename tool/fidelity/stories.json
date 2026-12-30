@@ -24,9 +24,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.000317,
           "g10": 0.000317,
@@ -69,9 +69,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.034052,
           "g10": 0.033803,
@@ -114,9 +114,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.007636,
           "g10": 0.007264,
@@ -159,9 +159,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.002302,
           "g10": 0.002152,
@@ -204,9 +204,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.000618,
           "g10": 0.000586,
@@ -249,9 +249,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.002275,
           "g10": 0.002355,
@@ -294,9 +294,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.012312,
           "g10": 0.012508,
@@ -339,9 +339,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.011722,
           "g10": 0.014757,
@@ -384,9 +384,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.001837,
           "g10": 0.001947,
@@ -429,9 +429,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.001316,
           "g10": 0.001332,
@@ -474,9 +474,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.016796,
           "g10": 0.018422,
@@ -519,9 +519,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.004402,
           "g10": 0.004402,
@@ -564,9 +564,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.000395,
           "g10": 0.000414,
@@ -609,9 +609,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.001231,
           "g10": 0.001154,
@@ -654,9 +654,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.001597,
           "g10": 0.00151,
@@ -679,7 +679,7 @@
     {
       "component": "combo-box",
       "storyId": "components-combobox--default",
-      "threshold": 0.011176,
+      "threshold": 0.014129,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/ComboBox/ComboBox.stories.js",
@@ -699,19 +699,19 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
-          "white": 0.000967,
-          "g10": 0.00098,
-          "g90": 0.001163,
-          "g100": 0.001176
+          "white": 0.003788,
+          "g10": 0.003843,
+          "g90": 0.004129,
+          "g100": 0.003805
         },
-        "maximum": 0.001176,
+        "maximum": 0.004129,
         "margin": 0.01
       },
-      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Re-baselined at 1.123.0: the Default story now spreads sharedArgs (Deployment region label, Select a region placeholder and a two-line helper), so the reference and fixture changed together. Maximum score 0.001176 -> 0.004129.",
       "structural": {
         "size": [
           300.0,
@@ -744,9 +744,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.001053,
           "g10": 0.001052,
@@ -789,9 +789,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.014097,
           "g10": 0.013396,
@@ -834,9 +834,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.002957,
           "g10": 0.002923,
@@ -880,9 +880,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.137496,
           "g10": 0.150002,
@@ -926,9 +926,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.0,
           "g10": 0.0,
@@ -971,9 +971,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.001667,
           "g10": 0.001572,
@@ -1017,9 +1017,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "417b591c13ecf60401fec6cbc1285cb1b6bb7c19",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.044817,
           "g10": 0.042943,
@@ -1062,9 +1062,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.005629,
           "g10": 0.005275,
@@ -1087,7 +1087,7 @@
     {
       "component": "pagination",
       "storyId": "components-pagination--default",
-      "threshold": 0.044477,
+      "threshold": 0.041434,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Pagination/Pagination.stories.js",
@@ -1107,19 +1107,19 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
-          "white": 0.025784,
-          "g10": 0.025666,
-          "g90": 0.034477,
-          "g100": 0.031173
+          "white": 0.024079,
+          "g10": 0.024488,
+          "g90": 0.031434,
+          "g100": 0.02859
         },
-        "maximum": 0.034477,
+        "maximum": 0.031434,
         "margin": 0.01
       },
-      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Re-baselined on Flutter 3.50.4 with an unchanged reference: master (457e112) already measured these lower scores after the pagination selector fixes and the Plex Sans 3.6 update that followed the previous baseline. Maximum score 0.034477 -> 0.031434.",
       "structural": {
         "size": [
           800.0,
@@ -1152,9 +1152,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.014555,
           "g10": 0.015272,
@@ -1197,9 +1197,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.019092,
           "g10": 0.018414,
@@ -1242,9 +1242,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.031942,
           "g10": 0.032499,
@@ -1287,9 +1287,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.00036,
           "g10": 0.000381,
@@ -1312,7 +1312,7 @@
     {
       "component": "loading",
       "storyId": "components-loading--default",
-      "threshold": 0.016067,
+      "threshold": 0.016066,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Loading/Loading.stories.js",
@@ -1333,19 +1333,19 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
-          "white": 0.006067,
-          "g10": 0.005656,
-          "g90": 0.00345,
-          "g100": 0.004345
+          "white": 0.006066,
+          "g10": 0.005649,
+          "g90": 0.003452,
+          "g100": 0.004047
         },
-        "maximum": 0.006067,
+        "maximum": 0.006066,
         "margin": 0.01
       },
-      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Capture timing determines essential spinner rotation; compare with a documented animation margin.",
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Capture timing determines essential spinner rotation; compare with a documented animation margin. Re-baselined at 1.123.0: the batch replaced the 1.117.0 frame and only the spinner's rotation phase changed. Maximum score 0.006067 -> 0.006066.",
       "structural": {
         "size": [
           88.0,
@@ -1358,7 +1358,7 @@
     {
       "component": "inline-loading",
       "storyId": "components-inlineloading--default",
-      "threshold": 0.011603,
+      "threshold": 0.011546,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/InlineLoading/InlineLoading.stories.js",
@@ -1379,19 +1379,19 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
-          "white": 0.001603,
-          "g10": 0.001547,
-          "g90": 0.001423,
-          "g100": 0.001466
+          "white": 0.001546,
+          "g10": 0.001284,
+          "g90": 0.001276,
+          "g100": 0.001363
         },
-        "maximum": 0.001603,
+        "maximum": 0.001546,
         "margin": 0.01
       },
-      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Capture timing determines essential spinner rotation; compare with a documented animation margin.",
+      "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity. Capture timing determines essential spinner rotation; compare with a documented animation margin. Re-baselined at 1.123.0: the batch replaced the 1.117.0 frame and only the spinner's rotation phase changed. Maximum score 0.001603 -> 0.001546.",
       "structural": {
         "size": [
           74.273991,
@@ -1425,9 +1425,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.0,
           "g10": 0.0,
@@ -1470,9 +1470,9 @@
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
-        "flutter": "3.47.6",
-        "carbonReact": "1.118.0",
-        "sourceCommit": "2b8309654102db27f0cfcb8c21327369d59ca1ad",
+        "flutter": "3.50.4",
+        "carbonReact": "1.123.0",
+        "sourceCommit": "ba980c392607dccddb825c70d01d3f01a1997b0a",
         "themes": {
           "white": 0.000291,
           "g10": 0.000273,
