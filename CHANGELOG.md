@@ -120,6 +120,18 @@
   no tap action. An invalid step at `currentIndex` behaves the same way. Apps
   that relied on `onStepSelected(currentIndex)`, for example to reopen the
   current step, need their own control for that.
+- The collapsed `CarbonExpandableSearch` magnifier matches Carbon v11.123.0
+  (#458). Hover fills it with `backgroundHover` instead of the layer's field
+  hover, a press fills it with `backgroundSelected`, and the icon is
+  `iconPrimary` instead of `iconSecondary`. Disabled is unchanged. Hovering or
+  focusing the button shows a "Search" tooltip above it. The new
+  `tooltipLabel` localizes that text and `tooltipAlignment` places it; like
+  upstream, it never flips to stay on screen. There is no tooltip while the
+  search is disabled, read-only or expanded. The tooltip is visual only, so a
+  screen reader still hears just `expandLabel`. Like any tooltip trigger, the
+  collapsed search now needs an `Overlay` ancestor, which `WidgetsApp`
+  provides. The `CarbonTableToolbar` search keeps its current look, because
+  upstream's toolbar search has no expandable magnifier.
 
 ## 0.5.0
 
