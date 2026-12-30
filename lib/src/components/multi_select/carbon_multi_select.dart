@@ -69,6 +69,17 @@ class CarbonMultiSelectItem<T> {
 /// Escape closes an open popup. Keys that perform no action continue to
 /// ancestor handlers. The count badge clears all selections.
 ///
+/// A [filterable] picker shows a clear (X) control while its filter text is
+/// non-empty and the picker is interactive. Activating it clears only the
+/// filter text, keeps the selection and the popup state, and returns focus to
+/// the input. A mouse press moves focus to the control first, keeping the
+/// popup and the filter text, as Carbon's FilterableMultiSelect does.
+///
+/// Escape on an open filterable popup also clears the filter text as it
+/// closes, as upstream does. On a closed picker Escape changes nothing and
+/// continues to ancestor handlers: upstream would also clear the filter text
+/// and every selected item there, which Carbide does not do.
+///
 /// See the [forms pattern](https://github.com/sunderee/carbide/blob/master/docs/patterns/forms.md#disabled-and-read-only-controls)
 /// for the shared disabled and read-only contract.
 class CarbonMultiSelect<T> extends StatefulWidget {
@@ -96,6 +107,7 @@ class CarbonMultiSelect<T> extends StatefulWidget {
     this.hideLabel = false,
     this.filterable = false,
     this.filterPlaceholder,
+    this.clearFilterLabel = 'Clear filter',
     this.aiLabel,
     this.fluid = false,
     this.condensed = false,
@@ -192,6 +204,9 @@ class CarbonMultiSelect<T> extends StatefulWidget {
   /// The placeholder for the filter input when [filterable].
   final String? filterPlaceholder;
 
+  /// The localizable accessible label of the filter's clear control.
+  final String clearFilterLabel;
+
   /// The fluid treatment: a 64px field with the title rendered inside
   /// above the value, and 64px menu rows (`_fluid-list-box.scss`).
   final bool fluid;
@@ -244,6 +259,9 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
       .join(', ');
   late final OwnedFocusNode _focusOwner;
   FocusNode get _focus => _focusOwner.value;
+  final FocusNode _clearFocus = FocusNode(
+    debugLabel: 'CarbonMultiSelect filter clear',
+  );
   int _highlighted = -1;
   List<CarbonMultiSelectItem<T>> get _items => widget.itemBuilder == null
       ? widget.items
@@ -288,6 +306,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
       external: widget.focusNode,
       onChanged: _rebuild,
     );
+    _clearFocus.addListener(_rebuild);
   }
 
   void _rebuild() {
@@ -336,6 +355,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
   void dispose() {
     _overlay.dispose();
     _focusOwner.dispose();
+    _clearFocus.dispose();
     _filter.dispose();
     super.dispose();
   }
@@ -346,12 +366,15 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
     _overlay.isShowing ? _close() : _open();
   }
 
-  void _open() {
-    if (!mounted || !_controlState.canActivate) return;
-    final List<CarbonMultiSelectItem<T>> items = _filtered;
-    _highlighted = items.indexWhere(
+  void _highlightFirstEnabled() {
+    _highlighted = _filtered.indexWhere(
       (CarbonMultiSelectItem<T> i) => !i.disabled,
     );
+  }
+
+  void _open() {
+    if (!mounted || !_controlState.canActivate) return;
+    _highlightFirstEnabled();
     _overlay.show();
     setState(() {});
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -385,10 +408,18 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
   void _onFilter(String value) {
     if (!mounted || !_controlState.canActivate) return;
     if (!_overlay.isShowing) _overlay.show();
-    final List<CarbonMultiSelectItem<T>> items = _filtered;
-    _highlighted = items.indexWhere(
-      (CarbonMultiSelectItem<T> i) => !i.disabled,
-    );
+    _highlightFirstEnabled();
+    setState(() {});
+  }
+
+  /// Clears only the filter text and returns focus to the input, as
+  /// FilterableMultiSelect's `clearInputValue` does. The selection and the
+  /// popup state are kept.
+  void _clearFilter() {
+    if (!mounted || !_controlState.canActivate) return;
+    _filter.clear();
+    _highlightFirstEnabled();
+    _focus.requestFocus();
     setState(() {});
   }
 
@@ -424,6 +455,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
     final List<CarbonMultiSelectItem<T>> items = _filtered;
     switch (event.logicalKey) {
       case LogicalKeyboardKey.escape:
+        if (widget.filterable) _clearFilter();
         _close();
         return KeyEventResult.handled;
       case LogicalKeyboardKey.arrowDown:
@@ -621,7 +653,9 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
           child: CarbonFocusRing(
-            visible: _focus.hasFocus,
+            // Upstream keeps the field's focus styling while its clear button
+            // holds focus (`--multi-select--filterable--input-focused`).
+            visible: _focus.hasFocus || _clearFocus.hasFocus,
             inset: true,
             child: AnimatedContainer(
               duration: carbonDuration(context, CarbonDuration.fast01),
@@ -714,6 +748,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
                         ),
                         child: CarbonFieldStatusIcon(_status),
                       ),
+                      _buildFilterClear(),
                       const SizedBox(width: CarbonSpacing.spacing03),
                       ExcludeSemantics(
                         excluding: !_controlState.canActivate,
@@ -746,6 +781,40 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
     );
   }
 
+  /// The filter's clear control, between the status icon and the chevron
+  /// (FilterableMultiSelect renders `{inputValue && <ListBoxSelection …/>}`).
+  Widget _buildFilterClear() {
+    // Keep the clear control's semantics region attached while the query
+    // becomes empty. Removing a sibling region can move and blur the native
+    // editor during web reconciliation.
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (_filter.text.isNotEmpty && _controlState.canActivate) ...<Widget>[
+            const SizedBox(width: CarbonSpacing.spacing03),
+            // A press joins the popup's outside-tap group, so it neither
+            // closes the popup nor counts as a tap outside the editor (whose
+            // blur would override the press's focus request).
+            TapRegion(
+              groupId: _overlay,
+              child: TextFieldTapRegion(
+                groupId: _focus,
+                child: CarbonListBoxSelection(
+                  focusNode: _clearFocus,
+                  semanticLabel: widget.clearFilterLabel,
+                  onClear: _clearFilter,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildMenu(BuildContext context) {
     final List<CarbonMultiSelectItem<T>> items = _filtered;
     final List<Widget> rows = widget.itemBuilder != null
@@ -761,6 +830,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
       child: SizedBox(
         width: _triggerWidth,
         child: TapRegion(
+          groupId: _overlay,
           onTapOutside: (_) => _close(),
           child: ExcludeFocus(
             child: widget.itemBuilder != null
