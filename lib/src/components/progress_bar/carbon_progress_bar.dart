@@ -6,7 +6,15 @@
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/progress-bar/_progress-bar.scss
 //   react/src/components/ProgressBar/ProgressBar.tsx
+//
+// Status semantics follow ProgressBar.tsx @ v11.123.0. An error reports a
+// value of 0 (:93-97) and `aria-invalid` (:170). The helper text describes the
+// bar (:172). A polite live region inside the helper text says Done, Error or
+// Loading (:178-189; Error since Carbon PR 23948). Upstream also stopped
+// reporting busy on error (:168, Carbon PR 23938); Flutter has no `aria-busy`
+// analogue, so there is nothing to port for it.
 
+import 'package:flutter/semantics.dart' show SemanticsValidationResult;
 import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
@@ -80,6 +88,38 @@ enum CarbonProgressBarStatus {
 /// value changes apply instantly, but the indeterminate sweep keeps moving:
 /// it is essential motion — per Carbon's motion guidance it communicates
 /// that work is still ongoing, and a frozen stripe would read as a stall.
+///
+/// ## Accessibility
+///
+/// The label and track form one semantics node. It carries [label], the
+/// value as a percentage and [helperText] as its hint, which Flutter web
+/// renders as `aria-description` (Carbon's `aria-describedby`). An
+/// indeterminate bar has no value and a finished bar reports 100%. An error
+/// bar reports 0%, as upstream does, never the full bar it draws, plus
+/// [SemanticsValidationResult.invalid], which Flutter web renders as
+/// `aria-invalid="true"`.
+///
+/// With [helperText] set, each status change is announced politely, once:
+/// [finishedStatusLabel], [errorStatusLabel] or [activeStatusLabel]. Like
+/// upstream's `aria-live` region, the first build announces nothing. The
+/// announcement comes from a live region over the helper text, so every
+/// platform uses its polite channel; on web that is Flutter's polite
+/// `aria-live` element. Override the three labels to localize them:
+///
+/// ```dart
+/// CarbonProgressBar(
+///   label: 'Téléversement',
+///   value: 42,
+///   helperText: '42 Mo sur 100 Mo',
+///   activeStatusLabel: 'Chargement',
+///   finishedStatusLabel: 'Terminé',
+///   errorStatusLabel: 'Erreur',
+/// );
+/// ```
+///
+/// As of Flutter 3.50.4 only the web engine forwards the validation result.
+/// Android and iOS screen readers learn of an error from the 0% value and,
+/// with [helperText] set, the announcement.
 class CarbonProgressBar extends StatefulWidget {
   /// Creates a progress bar.
   const CarbonProgressBar({
@@ -92,6 +132,9 @@ class CarbonProgressBar extends StatefulWidget {
     this.status = CarbonProgressBarStatus.active,
     this.helperText,
     this.hideLabel = false,
+    this.activeStatusLabel = 'Loading',
+    this.finishedStatusLabel = 'Done',
+    this.errorStatusLabel = 'Error',
   }) : assert(max > 0, 'max must be positive');
 
   /// The label describing what is in progress.
@@ -114,10 +157,24 @@ class CarbonProgressBar extends StatefulWidget {
   final CarbonProgressBarStatus status;
 
   /// Optional helper text below the track.
+  ///
+  /// It is the bar's semantic hint, and it enables the status announcements.
   final String? helperText;
 
   /// Visually hides the label (still exposed to assistive technology).
   final bool hideLabel;
+
+  /// Announced when the status changes back to active.
+  ///
+  /// Like the other status labels, it is announced only while [helperText]
+  /// is set, because upstream's live region lives inside the helper text.
+  final String activeStatusLabel;
+
+  /// Announced when the status changes to finished.
+  final String finishedStatusLabel;
+
+  /// Announced when the status changes to error.
+  final String errorStatusLabel;
 
   /// The indeterminate sweep duration per spec.
   static const Duration indeterminateCycle = Duration(milliseconds: 1400);
@@ -136,8 +193,17 @@ class _CarbonProgressBarState extends State<CarbonProgressBar>
     duration: CarbonProgressBar.indeterminateCycle,
   );
 
+  /// Whether the status changed while the helper text was shown.
+  ///
+  /// The live region joins the tree only then, so mounting announces nothing.
+  bool _statusChanged = false;
+
   bool get _indeterminate =>
       widget.status == CarbonProgressBarStatus.active && widget.value == null;
+
+  /// Upstream renders no helper, description or live region for an empty
+  /// string, so neither does the semantics here.
+  static bool _hasText(String? text) => text != null && text.isNotEmpty;
 
   @override
   void initState() {
@@ -150,6 +216,12 @@ class _CarbonProgressBarState extends State<CarbonProgressBar>
   @override
   void didUpdateWidget(CarbonProgressBar oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!_hasText(widget.helperText)) {
+      _statusChanged = false;
+    } else if (_hasText(oldWidget.helperText) &&
+        widget.status != oldWidget.status) {
+      _statusChanged = true;
+    }
     if (_indeterminate && !_controller.isAnimating) {
       _controller.repeat();
     } else if (!_indeterminate && _controller.isAnimating) {
@@ -180,6 +252,24 @@ class _CarbonProgressBarState extends State<CarbonProgressBar>
     return (value / widget.max).clamp(0, 1);
   }
 
+  /// The semantic value: none while indeterminate, and 0% for an error
+  /// (ProgressBar.tsx:93-97) even though the bar is drawn full.
+  String? get _semanticsValue {
+    if (_indeterminate) {
+      return null;
+    }
+    final double fraction = widget.status == CarbonProgressBarStatus.error
+        ? 0
+        : _fraction;
+    return '${(fraction * 100).round()}%';
+  }
+
+  String get _statusLabel => switch (widget.status) {
+    CarbonProgressBarStatus.active => widget.activeStatusLabel,
+    CarbonProgressBarStatus.finished => widget.finishedStatusLabel,
+    CarbonProgressBarStatus.error => widget.errorStatusLabel,
+  };
+
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
@@ -203,27 +293,27 @@ class _CarbonProgressBarState extends State<CarbonProgressBar>
       trackColor: CarbonLayer.of(context).borderSubtle,
     );
 
-    final Widget? helper = widget.helperText == null
+    final String? helperText = widget.helperText;
+    final bool describes = _hasText(helperText);
+    final Widget? helper = helperText == null
         ? null
-        : Padding(
-            padding: EdgeInsetsDirectional.only(
-              top: CarbonSpacing.spacing03,
-              start: indent,
-            ),
-            child: Text(
-              widget.helperText!,
-              style: CarbonTypeStyles.helperText01.copyWith(
-                color: widget.status == CarbonProgressBarStatus.error
-                    ? theme.textError
-                    : theme.textSecondary,
-              ),
-            ),
+        : _Helper(
+            text: helperText,
+            indent: indent,
+            color: widget.status == CarbonProgressBarStatus.error
+                ? theme.textError
+                : theme.textSecondary,
+            announcement: _statusChanged ? _statusLabel : null,
           );
 
     final Widget core = Semantics(
       container: true,
       label: widget.label,
-      value: _indeterminate ? null : '${(_fraction * 100).round()}%',
+      value: _semanticsValue,
+      hint: describes ? helperText : null,
+      validationResult: widget.status == CarbonProgressBarStatus.error
+          ? SemanticsValidationResult.invalid
+          : SemanticsValidationResult.none,
       child: ExcludeSemantics(
         child: inline
             ? Row(
@@ -258,6 +348,54 @@ class _CarbonProgressBarState extends State<CarbonProgressBar>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[core, helper],
+    );
+  }
+}
+
+/// The helper text, with the status live region over it.
+///
+/// The text itself is the bar's hint, so it is excluded here. Upstream nests a
+/// visually hidden `aria-live` region inside the helper text
+/// (ProgressBar.tsx:178-189). The live region shares the helper's box because
+/// Flutter drops zero-size semantics nodes.
+class _Helper extends StatelessWidget {
+  const _Helper({
+    required this.text,
+    required this.indent,
+    required this.color,
+    required this.announcement,
+  });
+
+  final String text;
+  final double indent;
+  final Color color;
+
+  /// The status label to announce, or null before any status change.
+  final String? announcement;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget visual = ExcludeSemantics(
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          top: CarbonSpacing.spacing03,
+          start: indent,
+        ),
+        child: Text(
+          text,
+          style: CarbonTypeStyles.helperText01.copyWith(color: color),
+        ),
+      ),
+    );
+    final String? announcement = this.announcement;
+    if (announcement == null) {
+      return visual;
+    }
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: announcement,
+      child: visual,
     );
   }
 }
