@@ -171,6 +171,12 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
   ),
   'search': (_) =>
       const SizedBox(width: 280, child: CarbonSearch(placeholder: 'Find')),
+  // The top tooltip does not flip into view (Carbon v11 keeps autoAlign off),
+  // so leave room above and around the collapsed button.
+  'expandable search': (_) => const Padding(
+    padding: EdgeInsets.all(160),
+    child: CarbonExpandableSearch(placeholder: 'Find'),
+  ),
   'checkbox': (_) => const CarbonCheckbox(label: 'Subscribe', value: true),
   'radio group': (_) => CarbonRadioButtonGroup<int>(
     legend: 'Plan',
@@ -619,6 +625,12 @@ carbideOpenSpecimens = <String, (Future<void> Function(WidgetTester)?, Finder)>{
   ),
   'popover': (null, find.text('Popover information')),
   'tooltip': (null, find.text('Duplicate this resource')),
+  'expandable search': (
+    (tester) async {
+      Focus.of(tester.element(find.byType(CarbonIcon))).requestFocus();
+    },
+    find.text('Search'),
+  ),
   'toggletip': (null, find.text('Additional context about this field.')),
   'modal': (null, find.text('Confirm changes')),
 };
