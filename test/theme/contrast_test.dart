@@ -367,6 +367,14 @@ final List<_Pair> _componentPairs = <_Pair>[
       bg: _over((CarbonThemeData t) => t.backgroundHover, bg),
       floor: _nonText,
     ),
+    // search/_search.scss expandable magnifier: the icon-primary icon over
+    // the translucent background-selected pressed fill.
+    (
+      name: 'iconPrimary on backgroundSelected over $surface',
+      fg: (CarbonThemeData t) => t.iconPrimary,
+      bg: _over((CarbonThemeData t) => t.backgroundSelected, bg),
+      floor: _nonText,
+    ),
   ],
 ];
 
