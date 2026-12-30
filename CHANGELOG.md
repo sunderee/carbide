@@ -53,6 +53,13 @@
   sits before the chevron inside the box, like the other fluid fields. A
   disabled or read-only fluid select draws none, following the #450
   precedence.
+- `CarbonTextArea` now draws the status icon, as upstream does (#451):
+  `WarningFilled` in `supportError` when invalid, `WarningAltFilled` in
+  `supportWarning` when warned. It sits 12px from the top and 16px from the
+  inline end, and mirrors in RTL. Text wraps before the icon at any text
+  scale, and an AI label moves to `spacing-08` beside it. A disabled or
+  read-only text area draws none, following the #450 precedence. The fluid
+  text area is unchanged: upstream draws no icon there.
 
 ## 0.5.0
 

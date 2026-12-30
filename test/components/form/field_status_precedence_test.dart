@@ -47,8 +47,8 @@ class _Family {
   /// Whether the family renders helper text (the slider doesn't).
   final bool helps;
 
-  /// Whether the editable family draws a status glyph. The text area gains
-  /// one in #451; the fluid time picker draws none.
+  /// Whether the editable family draws a status glyph. The fluid text area
+  /// and the fluid time picker draw none.
   final bool glyphs;
 
   /// Whether a read-only or disabled change replaces the native editor on
@@ -255,7 +255,7 @@ final Map<String, _Family> _families = <String, _Family>{
   'fluid password input': _Family(
     (_Flags f) => CarbonFluidForm(child: _password(f)),
   ),
-  'text area': const _Family(_textArea, glyphs: false),
+  'text area': const _Family(_textArea),
   'fluid text area': _Family(
     (_Flags f) => _textArea(f, fluid: true),
     glyphs: false,

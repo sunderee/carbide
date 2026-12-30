@@ -61,7 +61,7 @@ Widget _multiSelect({bool filterable = false, bool fluid = false}) =>
 
 // Every text-entry and picker family with an invalid state. The fluid time
 // picker draws none inside its box: upstream puts it on the requirement row
-// (#450). The text area joins when it gains a status icon (#451).
+// (#450). The fluid text area draws none, as upstream (TextArea.tsx).
 final Map<String, _InvalidField> _fields = <String, _InvalidField>{
   'text input': () => const CarbonTextInput(
     labelText: 'Example',
@@ -75,6 +75,11 @@ final Map<String, _InvalidField> _fields = <String, _InvalidField>{
     invalidText: _error,
   ),
   'password input': () => const CarbonPasswordInput(
+    labelText: 'Example',
+    invalid: true,
+    invalidText: _error,
+  ),
+  'text area': () => const CarbonTextArea(
     labelText: 'Example',
     invalid: true,
     invalidText: _error,
