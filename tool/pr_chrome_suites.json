@@ -33,6 +33,7 @@
     "test/components/menu/carbon_menu_test.dart",
     "test/components/menu/shadow_tokens_test.dart",
     "test/components/menu/unicode_typeahead_test.dart",
+    "test/components/overflow_menu/overflow_menu_focus_return_test.dart",
     "test/components/tree_view/carbon_tree_view_state_test.dart",
     "test/components/tree_view/carbon_tree_view_test.dart",
     "test/components/link/carbon_link_test.dart",
