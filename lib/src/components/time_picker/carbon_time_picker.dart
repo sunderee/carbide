@@ -8,9 +8,12 @@
 //   react/src/components/{TimePicker/TimePicker,
 //     TimePickerSelect/TimePickerSelect}.tsx
 //
-// A compact `hh:mm` text field (code-02, 4.875rem wide; 6.175rem when invalid)
-// followed by one or more inline selects (AM/PM, timezone). Reuses CarbonField
-// (#66) for the field chrome and CarbonSelect (#70) for the dropdowns.
+// A compact `hh:mm` text field (code-02, 4.875rem wide; 6.175rem when invalid
+// or warned) followed by one or more inline selects (AM/PM, timezone). Reuses
+// CarbonField (#66) for the field chrome and CarbonSelect (#70) for the
+// dropdowns.
+
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -41,7 +44,9 @@ import 'time_format.dart';
 /// other controls such as a timezone selector. Disabled takes precedence over
 /// read-only, and either hides the invalid and warning feedback, including a
 /// parse failure, in favor of [helperText]; the field then keeps
-/// [fieldWidth].
+/// [fieldWidth]. While feedback shows, the field widens to [fieldWidthError]
+/// so the value clears the status icon. Both widths are minimums: under text
+/// scaling the field grows by as much as an `hh:mm` value does.
 ///
 /// ```dart
 /// CarbonTimePicker(
@@ -206,10 +211,14 @@ class CarbonTimePicker extends StatefulWidget {
   /// selector; remove a manually supplied AM/PM child when opting into it.
   final List<Widget> children;
 
-  /// The `code-02` input width (`4.875rem`).
+  /// The `code-02` input width (`4.875rem`) at 1× text scale.
   static const double fieldWidth = 78;
 
-  /// The widened input width while invalid feedback shows (`6.175rem`).
+  /// The widened input width at 1× text scale while invalid or warning
+  /// feedback shows (`6.175rem`), leaving the value room beside the status
+  /// icon.
+  ///
+  /// A read-only or disabled field hides its feedback and keeps [fieldWidth].
   static const double fieldWidthError = 98.8;
 
   @override
@@ -270,6 +279,8 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
     if (kIsWeb) {
       WidgetsBinding.instance.addSemanticsEnabledListener(_onChange);
     }
+    // Late-loading fonts change the measured value growth.
+    PaintingBinding.instance.systemFonts.addListener(_onChange);
   }
 
   @override
@@ -296,6 +307,7 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
     if (kIsWeb) {
       WidgetsBinding.instance.removeSemanticsEnabledListener(_onChange);
     }
+    PaintingBinding.instance.systemFonts.removeListener(_onChange);
     _nativeComposition.dispose();
     _controllerOwner.dispose();
     _focusOwner.dispose();
@@ -451,11 +463,14 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
       ),
     );
 
-    // A suppressed invalid state keeps the compact width (#450).
+    // Upstream widens for `invalid || warn` after normalization, so a
+    // suppressed status keeps the compact width (TimePicker.tsx:209-210;
+    // #450).
+    final double specWidth = status == CarbonFieldStatus.none
+        ? CarbonTimePicker.fieldWidth
+        : CarbonTimePicker.fieldWidthError;
     final Widget field = SizedBox(
-      width: status == CarbonFieldStatus.invalid
-          ? CarbonTimePicker.fieldWidthError
-          : CarbonTimePicker.fieldWidth,
+      width: specWidth + _valueGrowth(MediaQuery.textScalerOf(context)),
       child: _fluid
           ? _FluidTimeField(
               label: widget.labelText,
@@ -549,6 +564,31 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
       ),
     );
   }
+}
+
+/// How much wider an `hh:mm` value lays out in `code-02` under [scaler] than
+/// at 1×, never less than zero.
+///
+/// Carbon's widths size the field for the unscaled value. Growing by this much
+/// keeps the value's room at every text scale (docs/text-scaling.md), so the
+/// 6.175rem field keeps upstream's fit: code-02's tracking after the last
+/// digit and that digit's side bearing run 0.8px past the content box, but no
+/// ink does.
+double _valueGrowth(TextScaler scaler) {
+  if (scaler == TextScaler.noScaling) return 0;
+  double width(TextScaler scale) {
+    final TextPainter painter = TextPainter(
+      text: const TextSpan(text: '00:00', style: CarbonTypeStyles.code02),
+      textDirection: TextDirection.ltr,
+      textScaler: scale,
+      maxLines: 1,
+    )..layout();
+    final double result = painter.width;
+    painter.dispose();
+    return result;
+  }
+
+  return math.max(0, width(scaler) - width(TextScaler.noScaling));
 }
 
 /// `EditableText` in `code-02` with a placeholder overlay, for the time field.

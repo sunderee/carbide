@@ -5,13 +5,15 @@
 
 import 'dart:typed_data';
 
-/// Reads glyph coverage and horizontal advances straight from TrueType bytes.
+/// Reads glyph coverage, horizontal advances and ink extents straight from
+/// TrueType bytes.
 ///
 /// Tests derive expected metrics from the bundled font files with this reader
 /// rather than from another `TextPainter`, so a paragraph that silently falls
 /// back to a different font cannot agree with itself. It understands the
-/// `head`, `hhea` and `hmtx` tables and format 4 (Basic Multilingual Plane)
-/// `cmap` subtables, which covers every code point the tests sample.
+/// `head`, `hhea`, `hmtx`, `loca` and `glyf` tables and format 4 (Basic
+/// Multilingual Plane) `cmap` subtables, which covers every code point the
+/// tests sample.
 class TrueTypeMetrics {
   /// Wraps the bytes of a TrueType font file.
   TrueTypeMetrics(this._font);
@@ -42,6 +44,32 @@ class TrueTypeMetrics {
     final int index = glyph < longMetrics ? glyph : longMetrics - 1;
     return _font.getUint16(_table('hmtx') + index * 4) /
         _font.getUint16(_table('head') + 18);
+  }
+
+  /// The horizontal ink extent of [codePoint]'s outline in ems, measured from
+  /// the glyph origin, or null when the glyph draws nothing.
+  ///
+  /// Reads the outline bounding box from the `glyf` table, so a box laid out
+  /// from advances can be narrowed to the pixels a glyph actually paints.
+  /// Throws a [StateError] when the font has no glyph for [codePoint].
+  ({double start, double end})? inkExtentOf(int codePoint) {
+    final int? glyph = glyphFor(codePoint);
+    if (glyph == null) {
+      throw StateError('No glyph for U+${codePoint.toRadixString(16)}');
+    }
+    final int head = _table('head');
+    final bool longOffsets = _font.getInt16(head + 50) == 1;
+    final int loca = _table('loca');
+    int offset(int index) => longOffsets
+        ? _font.getUint32(loca + index * 4)
+        : _font.getUint16(loca + index * 2) * 2;
+    if (offset(glyph) == offset(glyph + 1)) return null;
+    final int outline = _table('glyf') + offset(glyph);
+    final int unitsPerEm = _font.getUint16(head + 18);
+    return (
+      start: _font.getInt16(outline + 2) / unitsPerEm,
+      end: _font.getInt16(outline + 6) / unitsPerEm,
+    );
   }
 
   int _format4Glyph(int subtable, int codePoint) {

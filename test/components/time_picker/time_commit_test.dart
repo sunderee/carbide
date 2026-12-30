@@ -692,7 +692,9 @@ void main() {
         tester,
         name: 'time_picker_formatted_fluid_scale2',
         containsText: true,
-        size: const Size(300, 250),
+        // The field grows with the value; Chrome's wider placeholder glyphs
+        // need headroom.
+        size: const Size(340, 250),
         mediaQuery: const MediaQueryData(textScaler: TextScaler.linear(2)),
         directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (_) => const Align(

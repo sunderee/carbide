@@ -675,54 +675,58 @@ void main() {
 
   group('time picker width', () {
     for (final (String state, bool disabled, bool readOnly) in _lockedStates) {
-      for (final bool fluid in <bool>[false, true]) {
-        testWidgets('$state keeps 4.875rem, fluid=$fluid', (
-          WidgetTester tester,
-        ) async {
-          await tester.pumpWidget(
-            _host(
-              _timePicker((
-                disabled: disabled,
-                readOnly: readOnly,
-                invalid: true,
-                warn: false,
-              ), fluid: fluid),
-            ),
-          );
-          final Finder field = _inField(
-            find.byWidgetPredicate(
-              (Widget widget) =>
-                  widget is SizedBox &&
-                  (widget.width == CarbonTimePicker.fieldWidth ||
-                      widget.width == CarbonTimePicker.fieldWidthError),
-            ),
-          );
-          expect(
-            tester.widget<SizedBox>(field.first).width,
-            CarbonTimePicker.fieldWidth,
-          );
-        });
+      for (final (String kind, bool invalid, bool warn) in _kinds) {
+        for (final bool fluid in <bool>[false, true]) {
+          testWidgets('$state + $kind keeps 4.875rem, fluid=$fluid', (
+            WidgetTester tester,
+          ) async {
+            await tester.pumpWidget(
+              _host(
+                _timePicker((
+                  disabled: disabled,
+                  readOnly: readOnly,
+                  invalid: invalid,
+                  warn: warn,
+                ), fluid: fluid),
+              ),
+            );
+            final Finder field = _inField(
+              find.byWidgetPredicate(
+                (Widget widget) =>
+                    widget is SizedBox &&
+                    (widget.width == CarbonTimePicker.fieldWidth ||
+                        widget.width == CarbonTimePicker.fieldWidthError),
+              ),
+            );
+            expect(
+              tester.widget<SizedBox>(field.first).width,
+              CarbonTimePicker.fieldWidth,
+            );
+          });
+        }
       }
     }
 
-    testWidgets('an editable invalid field still widens to 6.175rem', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(
-          _timePicker((
-            disabled: false,
-            readOnly: false,
-            invalid: true,
-            warn: false,
-          )),
-        ),
-      );
-      expect(
-        tester.getSize(_inField(find.byType(CarbonField))).width,
-        CarbonTimePicker.fieldWidthError,
-      );
-    });
+    for (final (String kind, bool invalid, bool warn) in _kinds) {
+      testWidgets('an editable $kind field widens to 6.175rem', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            _timePicker((
+              disabled: false,
+              readOnly: false,
+              invalid: invalid,
+              warn: warn,
+            )),
+          ),
+        );
+        expect(
+          tester.getSize(_inField(find.byType(CarbonField))).width,
+          CarbonTimePicker.fieldWidthError,
+        );
+      });
+    }
   });
 
   group('goldens', () {

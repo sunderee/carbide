@@ -60,6 +60,13 @@
   scale, and an AI label moves to `spacing-08` beside it. A disabled or
   read-only text area draws none, following the #450 precedence. The fluid
   text area is unchanged: upstream draws no icon there.
+- `CarbonTimePicker` now widens to `fieldWidthError` (6.175rem) when warned,
+  as it already did when invalid, so a full `12:59` shows beside the warning
+  icon instead of being clipped (#452). This matches upstream, which widens
+  for `invalid || warn`. It covers the default and fluid fields; the fluid
+  field still draws no in-field icon. A read-only or disabled field hides its
+  warning and keeps 4.875rem. Both widths are now minimums: under text scaling
+  the field grows by as much as an `hh:mm` value does instead of clipping it.
 
 ## 0.5.0
 
