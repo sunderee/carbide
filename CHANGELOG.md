@@ -105,6 +105,13 @@
   `finishedStatusLabel` and `errorStatusLabel` parameters localize the words.
   As of Flutter 3.50.4, Android and iOS ignore the validation result, so
   there the error comes through as the 0% value and the announcement.
+- A `CarbonRadioTile` scrolls into view when it gains focus, as Carbon
+  v11.123.0 does (#456). Before, arrow keys in a height-bounded
+  `CarbonTileGroup` could select and focus a tile off-screen, including on
+  wrap-around, and so could autofocus or `FocusNode.requestFocus` on a
+  standalone tile; only Tab revealed it. The jump is instant and as small as
+  possible, nothing moves when the tile is already fully visible, and every
+  enclosing scroll view takes part, horizontal ones in RTL included.
 
 ## 0.5.0
 
