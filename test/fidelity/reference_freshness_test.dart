@@ -8,29 +8,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/freshness.dart';
 
 void main() {
-  const String commit = '44f90d8d6b24889af06cee1422ceb37f58e40bed';
+  const String commit = '472442bb88ab79334bf413b51665615cb06d44bd';
   final Map<String, dynamic> pin = <String, dynamic>{
     'carbonCommit': commit,
-    'carbonReactVersion': '1.118.0',
+    'carbonReactVersion': '1.123.0',
     'maxCaptureMinorLag': 1,
   };
   Map<String, dynamic> fixture() => <String, dynamic>{
     'referenceReview': <String, dynamic>{
       'carbonCommit': commit,
-      'carbonReactVersion': '1.118.0',
-      'reviewedAt': '2026-10-08',
+      'carbonReactVersion': '1.123.0',
+      'reviewedAt': '2026-12-30',
     },
-    'carbonReactVersion': '1.118.0',
+    'carbonReactVersion': '1.123.0',
     'captures': <dynamic>[
       <String, dynamic>{
-        'carbonReactVersion': '1.118.0',
-        'capturedAt': '2026-10-07',
+        'carbonReactVersion': '1.123.0',
+        'capturedAt': '2026-12-30',
         'versionBasis': 'Observed deployment version',
         'components': <String>['button'],
       },
       <String, dynamic>{
-        'carbonReactVersion': '1.117.0',
-        'capturedAt': '2026-10-02',
+        'carbonReactVersion': '1.122.0',
+        'capturedAt': '2026-12-20',
         'versionBasis': 'Retained versioned animation phase',
         'components': <String>['loading'],
       },
@@ -75,7 +75,7 @@ void main() {
   });
   test('a fresh newest batch cannot hide an older stale batch', () {
     final Map<String, dynamic> data = fixture();
-    (data['captures'] as List<dynamic>).last['carbonReactVersion'] = '1.116.0';
+    (data['captures'] as List<dynamic>).last['carbonReactVersion'] = '1.121.0';
     expect(() => verify(data), throwsStateError);
   });
   test('every capture requires a non-null version', () {
@@ -94,7 +94,7 @@ void main() {
     expect(() => verify(data), throwsStateError);
   });
   test('major changes, ahead-of-pin captures and unsupported windows fail', () {
-    for (final String version in <String>['2.118.0', '1.119.0']) {
+    for (final String version in <String>['2.123.0', '1.124.0']) {
       final Map<String, dynamic> data = fixture();
       (data['captures'] as List<dynamic>).first['carbonReactVersion'] = version;
       expect(() => verify(data), throwsStateError);

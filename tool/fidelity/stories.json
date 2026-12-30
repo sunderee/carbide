@@ -6,9 +6,9 @@
       "storyId": "components-button--default",
       "threshold": 0.010317,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Button/Button.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -51,9 +51,9 @@
       "storyId": "components-tag--read-only",
       "threshold": 0.045477,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Tag/Tag.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -96,9 +96,9 @@
       "storyId": "components-checkbox--default",
       "threshold": 0.01881,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Checkbox/Checkbox.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -141,9 +141,9 @@
       "storyId": "components-toggle--default",
       "threshold": 0.012546,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Toggle/Toggle.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -186,9 +186,9 @@
       "storyId": "components-textinput--default",
       "threshold": 0.010825,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/TextInput/TextInput.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -231,9 +231,9 @@
       "storyId": "components-dropdown--default",
       "threshold": 0.012355,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Dropdown/Dropdown.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -276,9 +276,9 @@
       "storyId": "components-tabs--default",
       "threshold": 0.022549,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Tabs/Tabs.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -321,9 +321,9 @@
       "storyId": "components-accordion--default",
       "threshold": 0.024947,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Accordion/Accordion.stories.tsx",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -366,9 +366,9 @@
       "storyId": "components-treeview--default",
       "threshold": 0.011947,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/TreeView/Treeview.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -411,9 +411,9 @@
       "storyId": "components-multiselect--default",
       "threshold": 0.011337,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/MultiSelect/MultiSelect.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -456,9 +456,9 @@
       "storyId": "components-datatable-basic--default",
       "threshold": 0.028422,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/DataTable/stories/DataTable-basic.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -501,9 +501,9 @@
       "storyId": "components-notifications-inline--default",
       "threshold": 0.014402,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Notification/stories/InlineNotification.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -546,9 +546,9 @@
       "storyId": "components-search--default",
       "threshold": 0.010414,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Search/Search.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -591,9 +591,9 @@
       "storyId": "components-numberinput--default",
       "threshold": 0.011407,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/NumberInput/NumberInput.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -636,9 +636,9 @@
       "storyId": "components-select--default",
       "threshold": 0.012212,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Select/Select.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -681,9 +681,9 @@
       "storyId": "components-combobox--default",
       "threshold": 0.011176,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/ComboBox/ComboBox.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -694,7 +694,7 @@
           "width": 1196,
           "height": 85.9844
         },
-        "finding": "Correct 300px Label/helper/Filter... empty combobox."
+        "finding": "Match the v1.123.0 Default sharedArgs: 300px Deployment region label, Select a region placeholder and two-line helper over six region items with South America disabled; closed, empty state."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
@@ -715,7 +715,7 @@
       "structural": {
         "size": [
           300.0,
-          84.0
+          100.0
         ],
         "sizeTolerance": 3,
         "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
@@ -726,9 +726,9 @@
       "storyId": "components-datepicker--default",
       "threshold": 0.011238,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/DatePicker/DatePicker.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -771,9 +771,9 @@
       "storyId": "components-radiobutton--default",
       "threshold": 0.025437,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/RadioButton/RadioButton.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -816,9 +816,9 @@
       "storyId": "components-slider--default",
       "threshold": 0.012957,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Slider/Slider.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -861,9 +861,9 @@
       "storyId": "components-modal--default",
       "threshold": 0.160002,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Modal/Modal.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -907,9 +907,9 @@
       "storyId": "components-tooltip--default",
       "threshold": 0.01,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Tooltip/Tooltip.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -953,9 +953,9 @@
       "storyId": "components-progressbar--default",
       "threshold": 0.01202,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/ProgressBar/ProgressBar.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -998,9 +998,9 @@
       "storyId": "components-progressindicator--default",
       "threshold": 0.054817,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/ProgressIndicator/ProgressIndicator.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1044,9 +1044,9 @@
       "storyId": "components-breadcrumb--default",
       "threshold": 0.016453,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Breadcrumb/Breadcrumb.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1089,9 +1089,9 @@
       "storyId": "components-pagination--default",
       "threshold": 0.044477,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Pagination/Pagination.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1134,9 +1134,9 @@
       "storyId": "components-codesnippet--singleline",
       "threshold": 0.027161,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/CodeSnippet/CodeSnippet.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1179,9 +1179,9 @@
       "storyId": "components-contentswitcher--default",
       "threshold": 0.029092,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/ContentSwitcher/ContentSwitcher.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1224,9 +1224,9 @@
       "storyId": "components-structuredlist--default",
       "threshold": 0.045166,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/StructuredList/StructuredList.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1269,9 +1269,9 @@
       "storyId": "components-tile--default",
       "threshold": 0.010402,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Tile/Tile.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1314,9 +1314,9 @@
       "storyId": "components-loading--default",
       "threshold": 0.016067,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Loading/Loading.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1360,9 +1360,9 @@
       "storyId": "components-inlineloading--default",
       "threshold": 0.011603,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/InlineLoading/InlineLoading.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1406,9 +1406,9 @@
       "storyId": "components-overflowmenu--default",
       "threshold": 0.01,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/OverflowMenu/OverflowMenu.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720
@@ -1452,9 +1452,9 @@
       "storyId": "components-link--default",
       "threshold": 0.010291,
       "fixture": {
-        "carbonTag": "v11.118.0",
+        "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Link/Link.stories.js",
-        "auditDate": "2026-10-08",
+        "auditDate": "2026-12-30",
         "viewport": [
           1280,
           720

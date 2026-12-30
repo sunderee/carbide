@@ -44,14 +44,12 @@ and unreviewed pin changes fail. Patch differences within a minor are allowed.
 Run `dart run tool/check_reference_freshness.dart` and
 `python3 tool/check_reference_images.py` before committing.
 
-The historical October 2026 manifest stamped npm latest rather than observing
-the deployed bundle. Its version basis is recorded explicitly. The two retained
-loading animation references are byte-identical to the October 2 capture and
-keep version 1.117.0/date provenance. Their default components/styles were
-reviewed against 1.118: the source changes affect another inline-loading story
-and focus outlines inside an overlay that the default Loading story disables.
-Their version is not rewritten as a new capture. Future batches use the observed
-deployed version and must be reviewed before their images are committed.
+The December 2026 batch recaptured all 33 curated stories, including the two
+loading animations, from the deployed 1.123.0 Storybook in one run. Each batch
+records the version observed in the deployed Welcome story and must be reviewed
+before its images are committed. When reviewing a batch, compare the new images
+with the committed ones: unchanged story renders reproduce byte for byte, so
+only changed stories and animation phases appear in the diff.
 
 ## 2. Compare (offline, runs in CI)
 
@@ -130,8 +128,8 @@ explicit so nobody mistakes golden-only coverage for an upstream gate:
 Reference freshness: `manifest.json` stamps the `@carbon/react` version
 the live Storybook ran at capture; the fidelity suite warns when the
 submodule pin drifts ≥2 minors ahead. Re-capture on submodule bumps
-(the references currently target @carbon/react 1.118.0, matching the
-v11.118.0 pin).
+(the references currently target @carbon/react 1.123.0, matching the
+v11.123.0 pin).
 
 ## Proving regression rejection
 
