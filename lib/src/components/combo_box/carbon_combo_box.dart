@@ -33,6 +33,7 @@ import '../../utils/focus_ring.dart';
 import '../../utils/owned_listenable.dart';
 import '../../utils/text_control_semantics.dart';
 import '../form/carbon_form.dart';
+import '../form/field_status_icon.dart';
 import '../list_box/list_box_semantics.dart';
 import '../list_box/carbon_list_box.dart';
 
@@ -436,6 +437,13 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
     return KeyEventResult.ignored;
   }
 
+  /// The validation status drawn by the field's status icon.
+  CarbonFieldStatus get _status => widget.invalid
+      ? CarbonFieldStatus.invalid
+      : widget.warn
+      ? CarbonFieldStatus.warning
+      : CarbonFieldStatus.none;
+
   @override
   Widget build(BuildContext context) => CarbonListBoxSemantics(
     expanded: _controlState.canActivate && _overlay.isShowing,
@@ -600,6 +608,17 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
                             ],
                           )
                         : editable,
+                  ),
+                  // The status icon (`list-box__invalid-icon`) follows the
+                  // input. The slot is always present so toggling validation
+                  // never reshuffles the regions beside the native editor.
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: _status == CarbonFieldStatus.none
+                          ? 0
+                          : CarbonSpacing.spacing03,
+                    ),
+                    child: CarbonFieldStatusIcon(_status),
                   ),
                   // Keep the clear control's semantics region attached while
                   // the query becomes empty. Removing a sibling region can
