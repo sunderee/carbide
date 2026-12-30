@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Review the Carbon reference at v11.123.0 (#444). The parity matrix records
+  Coachmark, the compound PageHeader and Tearsheet as deferred until #478, #476
+  and #477 land. ADR 0002 records `enable-v12-autoalign`: the pickers and
+  overflow menu keep their automatic placement, and the popover family keeps
+  `autoAlign: false` until v12 (#447).
 - Regenerate icons and pictograms from Carbon v11.123.0 (#445): 15 new icons
   (2,788 in total) and 8 new pictograms (1,584 in total).
 - Deprecate `CarbonIcons.ibmQuantumSafeAdvisor` and

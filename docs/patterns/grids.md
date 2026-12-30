@@ -11,10 +11,10 @@ shared logical pixel to avoid premature `Wrap` rows from floating-point sums.
 | `narrow` | 0px | 16px | 16px |
 | `condensed` | 0.5px | 0.5px | 1px |
 
-These values follow pinned Carbon v11.118.0:
-[`_config.scss`](https://github.com/carbon-design-system/carbon/blob/44f90d8d6b24889af06cee1422ceb37f58e40bed/packages/grid/scss/_config.scss)
+These values follow pinned Carbon v11.123.0:
+[`_config.scss`](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/grid/scss/_config.scss)
 sets the 32px gutter and 1px condensed gutter, while
-[`_css-grid.scss`](https://github.com/carbon-design-system/carbon/blob/44f90d8d6b24889af06cee1422ceb37f58e40bed/packages/grid/scss/_css-grid.scss)
+[`_css-grid.scss`](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/grid/scss/_css-grid.scss)
 gives wide columns two half-gutters and sets narrow's start gutter to zero.
 Narrow content moves 16px toward the logical start relative to wide; the end
 gutter is retained. Carbide mirrors these logical edges with `Directionality`,

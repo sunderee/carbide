@@ -4,9 +4,9 @@
 
 | Source-derived fact | Value |
 | --- | --- |
-| Carbon review pin | `v11.118.0` (`44f90d8d6b24889af06cee1422ceb37f58e40bed`) |
-| Public icon constants | 2,775 |
-| Public pictogram constants | 1,576 |
+| Carbon review pin | `v11.123.0` (`472442bb88ab79334bf413b51665615cb06d44bd`) |
+| Public icon constants | 2,788 |
+| Public pictogram constants | 1,584 |
 | Barrel declarations | 279 |
 | Minimum Flutter / Dart | 3.50.4 / 3.14.4 |
 | Bundled font files | 7 |

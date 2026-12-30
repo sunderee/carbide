@@ -13,10 +13,10 @@
 // bottom rule. Reuses Breadcrumb (#102) and a Tabs (#99) slot.
 //
 // API posture (#222): this constructor API is intentional. The former React
-// preview moved to IBM Products at v11.111.0 (carbon#21926). The pinned
-// v11.118.0 core contains a compound PageHeader.Root implementation with
-// scroll/collapse behavior, whose entrypoint export is deferred to v12. This port retains its constructor composition and
-// historical band styling; it does not port that sticky/collapsing root.
+// preview moved to IBM Products at v11.111.0 (carbon#21926). Since v11.121.0
+// the v11 entrypoint also exports a compound PageHeader.Root with
+// scroll/collapse behavior. This port retains its constructor composition and
+// historical band styling; the sticky/collapsing root is tracked in #476.
 
 import 'dart:math' as math;
 
@@ -95,9 +95,10 @@ class CarbonPageHeaderAction {
 /// while keeping one accessible heading with its complete name. Fitting titles
 /// add no focus stop. Optional [hero] content shares the band or stacks below
 /// it, with responsive aspect ratio and caller-owned child state.
-/// The former React preview moved to IBM Products; current core's compound
-/// PageHeader has scroll/collapse behavior beyond this constructor port.
-/// This header intentionally preserves Carbide's composition API.
+/// The former React preview moved to IBM Products. Carbon's compound
+/// PageHeader, exported since v11.121.0, adds scroll/collapse behavior that
+/// this constructor port does not yet implement. This header intentionally
+/// preserves Carbide's composition API.
 ///
 /// ```dart
 /// CarbonPageHeader(

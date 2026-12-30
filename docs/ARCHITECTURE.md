@@ -257,12 +257,13 @@ overflow, and responsive notification variants are implemented. The gallery
 does not imply that every upstream variant has an independent comparison.
 
 PageHeader deliberately retains constructor composition and its historical v11
-SCSS geometry. Pinned core source contains a newer compound PageHeader with
-scroll/collapse behavior; the v11 entrypoint keeps its deprecated preview
-namespace and defers the newer export to v12. Carbide now supplies responsive
-actions, overflowing tags, truncated-title help and a caller-owned hero slot.
-It does not implement the compound header's scroll/collapse orchestration.
-See the [PageHeader recipe](patterns/page-header.md).
+SCSS geometry. Since v11.121.0 the Carbon v11 entrypoint also exports the newer
+compound PageHeader with scroll/collapse behavior, alongside the deprecated
+preview namespace. Carbide supplies responsive actions, overflowing tags,
+truncated-title help and a caller-owned hero slot. It does not yet implement
+the compound header's scroll/collapse orchestration, which
+[#476](https://github.com/sunderee/carbide/issues/476) tracks. See the
+[PageHeader recipe](patterns/page-header.md).
 
 File selection and transport belong to the application, as documented in the
 [file upload integration recipe](patterns/file-upload.md). React prefix

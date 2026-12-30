@@ -10,6 +10,8 @@ from public_surface import inventory, mask_source
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = ROOT / 'tool/carbon_parity.json'
 REPORT = ROOT / 'docs/carbon-parity.md'
+FLAG_ADR = ROOT / 'docs/adr/0002-carbon-v12-feature-flag-posture.md'
+FLAG_REGISTRY = 'packages/feature-flags/feature-flags.yml'
 STATES = {'Present', 'Consolidated', 'Partial', 'Deferred', 'Out of scope'}
 TIERS = {'curated story', 'golden-locked', 'behavior-tested', 'not implemented', 'not applicable'}
 
@@ -37,6 +39,22 @@ def upstream_snapshot(carbon):
         }
     return {'entrypointSha256': hashlib.sha256(entrypoint.read_bytes()).hexdigest(),
             'modules': dict(sorted(modules.items()))}
+
+
+def unrecorded_flags(registry, adr):
+    """Returns registry flags without a row in ADR 0002's per-flag table.
+
+    ADR 0002 rule 5 requires a row for every flag before a bump lands. A row's
+    first cell names one flag, or several aliases, in backticks.
+    """
+    items = re.findall(r'^( *)- name: *([\w-]+) *$', registry, re.M)
+    if not items:
+        raise ValueError('Cannot read the Carbon feature-flag registry')
+    # Only entries of the top-level list; folded descriptions are indented deeper.
+    flags = [name for indent, name in items if indent == items[0][0]]
+    recorded = {name for line in adr.splitlines() if line.startswith('| `')
+                for name in re.findall(r'`([\w-]+)`', line.split('|')[1])}
+    return [flag for flag in flags if flag not in recorded]
 
 
 def validate(data, exports, curated, reference):
@@ -82,9 +100,6 @@ def render(data):
         note = item['note'] + (f" [#{item['issue']}](https://github.com/sunderee/carbide/issues/{item['issue']})." if item.get('issue') else '')
         lines.append(f"| [{name}]({link}) | {item['state']} | {apis} | {item['tier']} | {note} |")
     lines += ['', '## Boundaries beyond the React entrypoint', '',
-        '- The newer compound PageHeader source exists in core but its v11 entrypoint export is deferred to v12. '
-        'Carbide retains constructor composition and historical band geometry, with responsive action/tag disclosure, '
-        'truncated-title help and a caller-owned hero slot. Sticky scroll/collapse orchestration is deferred.',
         '- CSS subgrid/FlexGrid internals are outside the Wrap-based grid architecture; CarbonGrid/CarbonColumn '
         'provide breakpoints, margins, gutters, spans and column hang in Flutter composition.',
         '- Next-major tile defaults and structured-list visible icons are deferred together under '
@@ -92,7 +107,8 @@ def render(data):
         '- Carbon Charts is a separate package/scope decision tracked in [M19 / #357](https://github.com/sunderee/carbide/issues/357). '
         'The 0.5.0 pass makes no Charts implementation or fidelity claim.', '',
         'On a Carbon bump, re-review every changed component module, update the policy snapshot and equivalents, '
-        'and run `python3 tool/carbon_parity.py --check-upstream` with the reference checked out. '
+        'and run `python3 tool/carbon_parity.py --check-upstream` with the reference checked out; it also requires an '
+        '[ADR 0002](adr/0002-carbon-v12-feature-flag-posture.md) row for every Carbon feature flag. '
         'The Carbon reference workflow verifies the snapshot; normal CI checks the pinned review and rendered matrix offline.', '']
     return '\n'.join(lines)
 
@@ -110,6 +126,10 @@ def main():
         actual = upstream_snapshot(ROOT / 'documentation/carbon')
         if actual['modules'] != data['modules'] or actual['entrypointSha256'] != data['entrypointSha256']:
             raise ValueError('Upstream entrypoint/module changed without a reviewed parity decision')
+        registry = (ROOT / 'documentation/carbon' / FLAG_REGISTRY).read_text()
+        missing = unrecorded_flags(registry, FLAG_ADR.read_text())
+        if missing:
+            raise ValueError(f'ADR 0002 has no row for Carbon feature flags: {missing}')
     generated = render(data)
     if args.check or args.check_upstream:
         if not REPORT.is_file() or REPORT.read_text() != generated:

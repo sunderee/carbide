@@ -190,10 +190,10 @@ void main() {
           // Default Carbon field densities are 40px; checkbox/radio/toggle
           // visuals are 16/18/24px. These compact upstream sizes retain the
           // label gate. Component lg-density suites retain the 48dp gate.
-          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/44f90d8d6b24889af06cee1422ceb37f58e40bed/packages/styles/scss/components/text-input/_text-input.scss
-          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/44f90d8d6b24889af06cee1422ceb37f58e40bed/packages/styles/scss/components/checkbox/_checkbox.scss
-          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/44f90d8d6b24889af06cee1422ceb37f58e40bed/packages/styles/scss/components/radio-button/_radio-button.scss
-          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/44f90d8d6b24889af06cee1422ceb37f58e40bed/packages/styles/scss/components/toggle/_toggle.scss
+          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/text-input/_text-input.scss
+          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/checkbox/_checkbox.scss
+          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/radio-button/_radio-button.scss
+          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/toggle/_toggle.scss
           await expectA11y(tester, tapTargets: false);
           final bool editable = <String>{
             'text_input',
