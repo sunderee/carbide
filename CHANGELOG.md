@@ -47,6 +47,12 @@
   fields render the disabled treatment instead of a mix of the two. The time
   picker keeps its 4.875rem width while its feedback is hidden, and on the web
   a disabled slider no longer reports `aria-readonly`.
+- The fluid `CarbonSelect` now draws the status icon, as upstream does and as
+  the default select already did (#488): `WarningFilled` in `supportError`
+  when invalid, `WarningAltFilled` in `supportWarning` when warned. The icon
+  sits before the chevron inside the box, like the other fluid fields. A
+  disabled or read-only fluid select draws none, following the #450
+  precedence.
 
 ## 0.5.0
 
