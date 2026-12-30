@@ -30,7 +30,9 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/menu_shadow.dart';
 import '../../utils/scroll_into_view.dart';
-import '../form/carbon_form.dart' show CarbonField, CarbonFieldSize;
+import '../form/carbon_form.dart'
+    show CarbonField, CarbonFieldSize, CarbonFieldStatus;
+import '../form/field_status_icon.dart';
 
 /// The field trigger surface for a list-box control.
 ///
@@ -163,9 +165,9 @@ class _CarbonListBoxState extends State<CarbonListBox> {
 
     final List<Widget> trailing = <Widget>[
       if (widget.invalid)
-        CarbonIcon(CarbonIcons.errorFilled, color: theme.supportError)
+        const CarbonFieldStatusIcon(CarbonFieldStatus.invalid)
       else if (widget.warn)
-        CarbonIcon(CarbonIcons.warningAltFilled, color: theme.supportWarning),
+        const CarbonFieldStatusIcon(CarbonFieldStatus.warning),
       if (widget.selection != null) widget.selection!,
       // The AI label sits before the menu chevron (`_list-box.scss`
       // inset-inline-end calc($spacing-08 + 9px)).

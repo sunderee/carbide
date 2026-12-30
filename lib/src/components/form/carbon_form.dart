@@ -18,12 +18,11 @@ import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
 import '../../foundations/typography.dart';
-import '../../icons/carbon_icon.dart';
-import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
+import 'field_status_icon.dart';
 
 /// The Carbon field heights (`$size-*` via the density scale).
 enum CarbonFieldSize {
@@ -47,7 +46,7 @@ enum CarbonFieldStatus {
   /// No validation messaging.
   none,
 
-  /// Invalid: error outline + `ErrorFilled` icon + error requirement text.
+  /// Invalid: error outline + `WarningFilled` icon + error requirement text.
   invalid,
 
   /// Warning: `WarningAltFilled` icon + warning requirement text.
@@ -270,7 +269,7 @@ class CarbonFluidForm extends InheritedWidget {
 /// * disabled → `field` bg, transparent bottom border, `text-disabled`;
 /// * read-only → transparent bg, `border-subtle` bottom border;
 /// * invalid → 2px `support-error` outline (focus wins when focused) +
-///   `ErrorFilled`;
+///   `WarningFilled` in `support-error`;
 /// * warning → `WarningAltFilled` (the bottom border stays `border-strong`);
 /// * with [aiLabel] → the bottom-anchored AI aura gradient and the
 ///   `ai-border-strong` bottom border, with the label rendered nearest the
@@ -353,7 +352,6 @@ class CarbonField extends StatelessWidget {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
     final bool invalid = status == CarbonFieldStatus.invalid;
-    final bool warning = status == CarbonFieldStatus.warning;
 
     // The AI treatment: the aura gradient over the field background and
     // the ai-border-strong bottom border, unless a revert control shows.
@@ -368,19 +366,9 @@ class CarbonField extends StatelessWidget {
         ? theme.aiBorderStrong
         : theme.borderStrong01;
 
-    final Widget? statusIcon = invalid
-        ? CarbonIcon(
-            CarbonIcons.errorFilled,
-            size: statusIconSize,
-            color: theme.supportError,
-          )
-        : warning
-        ? CarbonIcon(
-            CarbonIcons.warningAltFilled,
-            size: statusIconSize,
-            color: theme.supportWarning,
-          )
-        : null;
+    final Widget? statusIcon = status == CarbonFieldStatus.none
+        ? null
+        : CarbonFieldStatusIcon(status, size: statusIconSize);
 
     Widget field = DecoratedBox(
       decoration: BoxDecoration(

@@ -412,13 +412,17 @@ void main() {
           expect(field.fluid, fluid);
           expect(
             _icon(
-              invalid ? CarbonIcons.errorFilled : CarbonIcons.warningAltFilled,
+              invalid
+                  ? CarbonIcons.warningFilled
+                  : CarbonIcons.warningAltFilled,
             ),
             findsOneWidget,
           );
           expect(
             _icon(
-              invalid ? CarbonIcons.warningAltFilled : CarbonIcons.errorFilled,
+              invalid
+                  ? CarbonIcons.warningAltFilled
+                  : CarbonIcons.warningFilled,
             ),
             findsNothing,
           );

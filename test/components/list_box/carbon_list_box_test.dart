@@ -117,7 +117,7 @@ void main() {
       expect(taps, 0);
     });
 
-    testWidgets('invalid: 2px error ring + ErrorFilled icon', (
+    testWidgets('invalid: 2px error ring + WarningFilled icon', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -139,6 +139,11 @@ void main() {
                   .painter!
               as CarbonIconPainter;
       expect(icon.color, theme.supportError);
+      // Upstream's `list-box__invalid-icon` is WarningFilled.
+      expect(
+        tester.widget<CarbonIcon>(find.byType(CarbonIcon).first).icon,
+        CarbonIcons.warningFilled,
+      );
     });
 
     testWidgets('warning: WarningAltFilled, bottom border stays', (

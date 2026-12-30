@@ -30,6 +30,13 @@
   accent (´ \` ¨ ¯ ¸) typed after a letter is now drawn over that letter. The
   package grows by about 21 KB. Bundled font hashes and their IBM/plex sources
   are now recorded and checked.
+- Draw Carbon's `WarningFilled` glyph for invalid fields, as upstream does,
+  instead of `ErrorFilled` (#449). This covers `CarbonField` and every field
+  built on it, the fluid text input and `CarbonListBox`. `CarbonComboBox` and
+  the filterable `CarbonMultiSelect` drew no status icon at all; they now draw
+  `WarningFilled` when invalid and `WarningAltFilled` when warned, matching
+  upstream. Notifications, progress bars, inline loading and the failed icon
+  indicator keep `ErrorFilled`.
 
 ## 0.5.0
 

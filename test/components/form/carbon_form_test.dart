@@ -168,7 +168,7 @@ void main() {
       expect(border.bottom.color, theme.borderSubtle00);
     });
 
-    testWidgets('invalid: 2px error ring + ErrorFilled in support-error', (
+    testWidgets('invalid: 2px error ring + WarningFilled in support-error', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -205,6 +205,12 @@ void main() {
                   .painter!
               as CarbonIconPainter;
       expect(icon.color, theme.supportError);
+      // Carbon's invalid glyph is WarningFilled; ErrorFilled is reserved for
+      // notifications and progress (useNormalizedInputProps.tsx).
+      expect(
+        tester.widget<CarbonIcon>(find.byType(CarbonIcon)).icon,
+        CarbonIcons.warningFilled,
+      );
     });
 
     testWidgets('warning: WarningAltFilled, border stays border-strong', (

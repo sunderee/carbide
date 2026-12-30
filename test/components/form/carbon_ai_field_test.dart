@@ -126,7 +126,7 @@ void main() {
       // The status icon sits flush before the label.
       final Rect icon = tester.getRect(
         find.byWidgetPredicate(
-          (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.errorFilled,
+          (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.warningFilled,
         ),
       );
       expect(icon.right <= label.left, isTrue);
