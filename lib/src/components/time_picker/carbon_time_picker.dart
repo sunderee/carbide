@@ -16,6 +16,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/native_text_composition.dart';
 import '../../utils/native_text_value.dart';
@@ -26,6 +27,7 @@ import '../../foundations/typography.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 import '../select/carbon_select.dart';
 import 'time_format.dart';
 
@@ -36,7 +38,10 @@ import 'time_format.dart';
 /// normalize, empty drafts clear the time, and invalid drafts retain their
 /// text with [invalidText]. Active composition does not commit. A twelve-hour
 /// format supplies its own coordinated period selector; [children] can supply
-/// other controls such as a timezone selector.
+/// other controls such as a timezone selector. Disabled takes precedence over
+/// read-only, and either hides the invalid and warning feedback, including a
+/// parse failure, in favor of [helperText]; the field then keeps
+/// [fieldWidth].
 ///
 /// ```dart
 /// CarbonTimePicker(
@@ -156,7 +161,7 @@ class CarbonTimePicker extends StatefulWidget {
   /// The field size.
   final CarbonFieldSize size;
 
-  /// Whether the field is disabled.
+  /// Whether the field is disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Whether the field is read-only.
@@ -174,7 +179,8 @@ class CarbonTimePicker extends StatefulWidget {
   /// The warning message.
   final String? warnText;
 
-  /// Helper text shown below the field.
+  /// Helper text shown below the field, replaced by the invalid or warning
+  /// message while the field is editable.
   final String? helperText;
 
   /// Whether to hide the visible label (still read by screen readers).
@@ -203,7 +209,7 @@ class CarbonTimePicker extends StatefulWidget {
   /// The `code-02` input width (`4.875rem`).
   static const double fieldWidth = 78;
 
-  /// The widened input width when invalid (`6.175rem`).
+  /// The widened input width while invalid feedback shows (`6.175rem`).
   static const double fieldWidthError = 98.8;
 
   @override
@@ -313,11 +319,11 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
 
   bool get _invalid => widget.invalid || _parseInvalid;
 
-  CarbonFieldStatus get _status => _invalid
-      ? CarbonFieldStatus.invalid
-      : widget.warn
-      ? CarbonFieldStatus.warning
-      : CarbonFieldStatus.none;
+  CarbonControlState get _state => CarbonControlState.resolve(
+    hasCallback: true,
+    disabled: widget.disabled,
+    readOnly: widget.readOnly,
+  );
 
   bool get _composing =>
       _controller.value.composing.isValid &&
@@ -408,7 +414,12 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
       });
     }
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final bool enabled = !widget.disabled && !widget.readOnly;
+    final CarbonControlState state = _state;
+    final CarbonFieldStatus status = state.fieldStatus(
+      invalid: _invalid,
+      warn: widget.warn,
+    );
+    final bool enabled = state.canActivate;
 
     final Widget editable = MergeSemantics(
       child: Semantics(
@@ -440,38 +451,36 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
       ),
     );
 
+    // A suppressed invalid state keeps the compact width (#450).
     final Widget field = SizedBox(
-      width: _invalid
+      width: status == CarbonFieldStatus.invalid
           ? CarbonTimePicker.fieldWidthError
           : CarbonTimePicker.fieldWidth,
       child: _fluid
           ? _FluidTimeField(
               label: widget.labelText,
-              status: _status,
-              disabled: widget.disabled,
+              status: status,
+              disabled: state.isDisabled,
               focused: _focus.hasFocus,
               editable: editable,
             )
           : CarbonField(
               size: widget.size,
-              status: _status,
-              disabled: widget.disabled,
-              readOnly: widget.readOnly,
+              status: status,
+              disabled: state.isDisabled,
+              readOnly: state.isReadOnly,
               focused: _focus.hasFocus,
               child: editable,
             ),
     );
 
-    final Widget? message = _invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!, disabled: widget.disabled)
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: state.isDisabled,
+    );
 
     return Focus(
       canRequestFocus: false,
@@ -534,7 +543,7 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
                   ),
               ],
             ),
-            ?message,
+            message,
           ],
         ),
       ),
@@ -682,6 +691,13 @@ class CarbonTimePickerSelect<T> extends StatelessWidget {
 /// The fluid time field: a 64px box with the label-01 label stacked above
 /// the editable (the house fluid treatment shared with Select and Text
 /// Input; `_fluid-time-picker.scss`).
+///
+/// It draws the resolved [status] as the error outline only. Upstream's
+/// FluidTimePicker places its status icon on the requirement row below the
+/// box (`inset-block-start: 72px`), which this field doesn't render inside
+/// itself, so there is no in-field icon to reserve space for. Read-only uses
+/// the default fluid chrome, like the fluid text input; disabled wins over
+/// read-only through the resolved state (#450).
 class _FluidTimeField extends StatelessWidget {
   const _FluidTimeField({
     required this.label,

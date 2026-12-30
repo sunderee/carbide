@@ -27,12 +27,14 @@ import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/menu_shadow.dart';
 import '../../utils/scroll_into_view.dart';
 import '../form/carbon_form.dart'
     show CarbonField, CarbonFieldSize, CarbonFieldStatus;
 import '../form/field_status_icon.dart';
+import '../form/field_validation.dart';
 
 /// The field trigger surface for a list-box control.
 ///
@@ -93,13 +95,16 @@ class CarbonListBox extends StatefulWidget {
   /// The label shown inside a [fluid] field.
   final String? fluidLabel;
 
-  /// Whether the control is disabled.
+  /// Whether the control is disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Paints a transparent, non-editable field without hover or tap feedback.
   final bool readOnly;
 
   /// Whether the control is in an error state.
+  ///
+  /// Like [warn], drawn only while the field is neither [disabled] nor
+  /// [readOnly].
   final bool invalid;
 
   /// Whether the control is in a warning state.
@@ -130,28 +135,37 @@ class _CarbonListBoxState extends State<CarbonListBox> {
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool enabled = !widget.disabled && !widget.readOnly;
+    final CarbonControlState state = CarbonControlState.resolve(
+      hasCallback: true,
+      disabled: widget.disabled,
+      readOnly: widget.readOnly,
+    );
+    final bool enabled = state.canActivate;
+    final CarbonFieldStatus status = state.fieldStatus(
+      invalid: widget.invalid,
+      warn: widget.warn,
+    );
 
     // _list-box.scss: background $field, hover $field-hover; disabled keeps
     // $field (no hover).
-    final Color background = widget.readOnly && !widget.disabled
+    final Color background = state.isReadOnly
         ? const Color(0x00000000)
         : enabled && _hovered
         ? layer.fieldHover
         : layer.field;
-    final Color textColor = widget.disabled
+    final Color textColor = state.isDisabled
         ? theme.textDisabled
         : theme.textPrimary;
 
     // The AI treatment: aura gradient + ai-border-strong bottom border.
     final bool ai =
-        widget.aiLabel != null && !widget.aiRevert && !widget.readOnly;
+        widget.aiLabel != null && !widget.aiRevert && !state.isReadOnly;
 
     // bottom border: 1px $border-strong, $border-subtle when expanded,
     // transparent when disabled (_list-box.scss).
-    final Color borderColor = widget.disabled
+    final Color borderColor = state.isDisabled
         ? const Color(0x00000000)
-        : widget.readOnly || widget.expanded
+        : state.isReadOnly || widget.expanded
         ? layer.borderSubtle
         : ai
         ? theme.aiBorderStrong
@@ -159,15 +173,12 @@ class _CarbonListBoxState extends State<CarbonListBox> {
 
     // invalid draws a 2px support-error ring on all sides (shared field
     // treatment); warning keeps the bottom border and adds its icon.
-    final Border border = widget.invalid && enabled
+    final Border border = status == CarbonFieldStatus.invalid
         ? Border.all(color: theme.supportError, width: 2)
         : Border(bottom: BorderSide(color: borderColor));
 
     final List<Widget> trailing = <Widget>[
-      if (widget.invalid)
-        const CarbonFieldStatusIcon(CarbonFieldStatus.invalid)
-      else if (widget.warn)
-        const CarbonFieldStatusIcon(CarbonFieldStatus.warning),
+      if (status != CarbonFieldStatus.none) CarbonFieldStatusIcon(status),
       if (widget.selection != null) widget.selection!,
       // The AI label sits before the menu chevron (`_list-box.scss`
       // inset-inline-end calc($spacing-08 + 9px)).

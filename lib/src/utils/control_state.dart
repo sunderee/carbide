@@ -44,6 +44,12 @@ enum CarbonControlState {
   /// Whether the read-only visual treatment applies.
   bool get isReadOnly => this == readOnly;
 
+  /// Whether invalid and warning feedback may render.
+  ///
+  /// Carbon hides validation on read-only and disabled fields: no outline,
+  /// status icon or requirement text (`useNormalizedInputProps.tsx`).
+  bool get showsValidation => this == interactive;
+
   /// Announces read-only only when that is the resolved state.
   String semanticsHint(String readOnlyHint) => isReadOnly ? readOnlyHint : '';
 }

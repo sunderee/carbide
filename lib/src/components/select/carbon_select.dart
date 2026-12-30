@@ -31,6 +31,7 @@ import '../../utils/interaction.dart';
 import '../../utils/owned_listenable.dart';
 import '../../utils/scroll_into_view.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 import '../list_box/list_box_semantics.dart';
 import '../list_box/lazy_option_menu.dart';
 
@@ -426,11 +427,8 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
     return KeyEventResult.ignored;
   }
 
-  CarbonFieldStatus get _status => widget.invalid
-      ? CarbonFieldStatus.invalid
-      : widget.warn
-      ? CarbonFieldStatus.warning
-      : CarbonFieldStatus.none;
+  CarbonFieldStatus get _status =>
+      _controlState.fieldStatus(invalid: widget.invalid, warn: widget.warn);
 
   @override
   Widget build(BuildContext context) => CarbonListBoxSemantics(
@@ -547,19 +545,13 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
       ),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(
-            widget.helperText!,
-            disabled: _controlState.isDisabled,
-          )
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: _status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: _controlState.isDisabled,
+    );
 
     final Widget? label = widget.hideLabel || _fluid
         ? null
@@ -586,7 +578,7 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: <Widget>[menuTrigger, ?message],
+              children: <Widget>[menuTrigger, message],
             ),
           ),
         ],
@@ -596,7 +588,7 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[?label, menuTrigger, ?message],
+      children: <Widget>[?label, menuTrigger, message],
     );
   }
 

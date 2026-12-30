@@ -60,8 +60,9 @@ Widget _multiSelect({bool filterable = false, bool fluid = false}) =>
     );
 
 // Every text-entry and picker family with an invalid state. The fluid
-// time picker and fluid select draw no status icon yet (#450). The text
-// area joins when it gains a status icon (#451).
+// select draws no status icon yet. The fluid time picker draws none inside
+// its box: upstream puts it on the requirement row (#450). The text area
+// joins when it gains a status icon (#451).
 final Map<String, _InvalidField> _fields = <String, _InvalidField>{
   'text input': () => const CarbonTextInput(
     labelText: 'Example',

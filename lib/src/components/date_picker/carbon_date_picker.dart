@@ -34,6 +34,7 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/control_state.dart';
 import '../../utils/native_control_focus.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 import '../popover/carbon_popover.dart';
 import 'date_picker_localizations.dart';
 
@@ -737,7 +738,7 @@ class CarbonDatePicker extends StatefulWidget {
   /// The field size.
   final CarbonFieldSize size;
 
-  /// Whether disabled.
+  /// Whether disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Keeps the value focusable while preventing editing and popup activation.
@@ -746,13 +747,15 @@ class CarbonDatePicker extends StatefulWidget {
   /// The localizable announcement for read-only mode.
   final String readOnlyHint;
 
-  /// Whether invalid.
+  /// Whether invalid, drawn only while the picker is neither [disabled] nor
+  /// [readOnly].
   final bool invalid;
 
   /// The error message.
   final String? invalidText;
 
-  /// Helper text.
+  /// Helper text, replaced by [invalidText] while the picker is editable and
+  /// [invalid].
   final String? helperText;
 
   @override
@@ -918,7 +921,7 @@ class _CarbonDatePickerState extends State<CarbonDatePicker> {
                 size: widget.size,
                 disabled: _controlState.isDisabled,
                 readOnly: _controlState.isReadOnly,
-                invalid: widget.invalid,
+                status: _controlState.fieldStatus(invalid: widget.invalid),
                 focused: _focus.hasFocus,
                 text: widget.value == null
                     ? null
@@ -935,11 +938,12 @@ class _CarbonDatePickerState extends State<CarbonDatePicker> {
       ),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!, disabled: widget.disabled)
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: _controlState.fieldStatus(invalid: widget.invalid),
+      invalidText: widget.invalidText,
+      helperText: widget.helperText,
+      disabled: _controlState.isDisabled,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -950,7 +954,7 @@ class _CarbonDatePickerState extends State<CarbonDatePicker> {
             child: CarbonFormLabel(widget.labelText, disabled: widget.disabled),
           ),
         trigger,
-        ?message,
+        message,
       ],
     );
   }
@@ -1049,7 +1053,7 @@ class CarbonDateRangePicker extends StatefulWidget {
   /// The field size.
   final CarbonFieldSize size;
 
-  /// Whether disabled.
+  /// Whether disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Keeps the value focusable while preventing editing and popup activation.
@@ -1058,13 +1062,15 @@ class CarbonDateRangePicker extends StatefulWidget {
   /// The localizable announcement for read-only mode.
   final String readOnlyHint;
 
-  /// Whether invalid.
+  /// Whether invalid, drawn only while the picker is neither [disabled] nor
+  /// [readOnly].
   final bool invalid;
 
   /// The error message.
   final String? invalidText;
 
-  /// Helper text.
+  /// Helper text, replaced by [invalidText] while the picker is editable and
+  /// [invalid].
   final String? helperText;
 
   @override
@@ -1255,7 +1261,7 @@ class _CarbonDateRangePickerState extends State<CarbonDateRangePicker> {
                     size: widget.size,
                     disabled: _controlState.isDisabled,
                     readOnly: _controlState.isReadOnly,
-                    invalid: widget.invalid,
+                    status: _controlState.fieldStatus(invalid: widget.invalid),
                     focused: focus.hasFocus,
                     text: date == null
                         ? null
@@ -1314,16 +1320,17 @@ class _CarbonDateRangePickerState extends State<CarbonDateRangePicker> {
       child: TapRegion(groupId: _group, child: fields),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!, disabled: widget.disabled)
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: _controlState.fieldStatus(invalid: widget.invalid),
+      invalidText: widget.invalidText,
+      helperText: widget.helperText,
+      disabled: _controlState.isDisabled,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[trigger, ?message],
+      children: <Widget>[trigger, message],
     );
   }
 }
@@ -1430,7 +1437,7 @@ class _DateField extends StatelessWidget {
     required this.locale,
     required this.disabled,
     this.readOnly = false,
-    required this.invalid,
+    required this.status,
     required this.text,
     required this.placeholder,
     this.focused = false,
@@ -1443,7 +1450,7 @@ class _DateField extends StatelessWidget {
   final Locale locale;
   final bool disabled;
   final bool readOnly;
-  final bool invalid;
+  final CarbonFieldStatus status;
   final bool focused;
   final String? text;
   final String placeholder;
@@ -1466,7 +1473,7 @@ class _DateField extends StatelessWidget {
       size: size,
       disabled: disabled,
       readOnly: readOnly,
-      status: invalid ? CarbonFieldStatus.invalid : CarbonFieldStatus.none,
+      status: status,
       focused: focused,
       aiLabel: aiLabel,
       aiRevert: aiRevert,

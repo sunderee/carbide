@@ -33,6 +33,7 @@ import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
 import '../../utils/owned_listenable.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 import '../list_box/list_box_semantics.dart';
 import '../list_box/carbon_list_box.dart';
 
@@ -251,6 +252,10 @@ class _CarbonDropdownState<T> extends State<CarbonDropdown<T>> {
     readOnly: widget.readOnly,
   );
 
+  /// The validation status drawn by the field and its message.
+  CarbonFieldStatus get _status =>
+      _controlState.fieldStatus(invalid: widget.invalid, warn: widget.warn);
+
   final OverlayPortalController _overlay = OverlayPortalController();
   final LayerLink _link = LayerLink();
   late final OwnedFocusNode _focusOwner;
@@ -449,8 +454,8 @@ class _CarbonDropdownState<T> extends State<CarbonDropdown<T>> {
       expanded: _overlay.isShowing,
       disabled: _controlState.isDisabled,
       readOnly: _controlState.isReadOnly,
-      invalid: widget.invalid,
-      warn: widget.warn,
+      invalid: _status == CarbonFieldStatus.invalid,
+      warn: _status == CarbonFieldStatus.warning,
       focused: _focus.hasFocus,
       aiLabel: widget.aiLabel,
       aiRevert: widget.aiRevert,
@@ -499,19 +504,13 @@ class _CarbonDropdownState<T> extends State<CarbonDropdown<T>> {
       ),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(
-            widget.helperText!,
-            disabled: _controlState.isDisabled,
-          )
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: _status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: _controlState.isDisabled,
+    );
 
     final Widget? title = widget.hideLabel || _fluid
         ? null
@@ -538,7 +537,7 @@ class _CarbonDropdownState<T> extends State<CarbonDropdown<T>> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: <Widget>[trigger, ?message],
+              children: <Widget>[trigger, message],
             ),
           ),
         ],
@@ -548,7 +547,7 @@ class _CarbonDropdownState<T> extends State<CarbonDropdown<T>> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[?title, trigger, ?message],
+      children: <Widget>[?title, trigger, message],
     );
   }
 

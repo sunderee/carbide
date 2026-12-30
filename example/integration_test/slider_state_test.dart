@@ -37,15 +37,19 @@ void main() {
           );
           await _settle(tester);
           final bool enabled = !disabled && !readOnly && callback;
+          // Disabled, including a missing callback, wins over read-only
+          // (#450): a disabled range never reports aria-readonly.
+          final bool effectiveReadOnly = !disabled && callback && readOnly;
           for (final bool upper in <bool>[false, if (range) true]) {
             final _Element slider = _slider(range: range, upper: upper);
             expect(slider.getAttribute('aria-disabled'), (!enabled).toString());
-            expect(slider.getAttribute('aria-readonly'), readOnly.toString());
+            expect(
+              slider.getAttribute('aria-readonly'),
+              effectiveReadOnly.toString(),
+            );
             expect(
               slider.getAttribute('aria-description'),
-              !disabled && callback && readOnly
-                  ? 'Read only'
-                  : anyOf(isNull, ''),
+              effectiveReadOnly ? 'Read only' : anyOf(isNull, ''),
             );
             expect(slider.getAttribute('aria-valuenow'), upper ? '70' : '40');
             expect(slider.getAttribute('aria-valuetext'), upper ? '70' : '40');

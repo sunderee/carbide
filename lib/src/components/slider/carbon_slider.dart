@@ -21,6 +21,7 @@ import '../../utils/native_range_semantics.dart';
 import '../../utils/control_state.dart';
 import '../../utils/native_text_value.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 
 /// A Carbon slider.
 ///
@@ -34,7 +35,9 @@ import '../form/carbon_form.dart';
 /// they cannot receive focus or change the value. [readOnly] keeps them
 /// focusable so the value can be read, while blocking pointer, keyboard,
 /// value-input and assistive-technology adjustments. Changing either policy
-/// takes effect during an active drag or pending submission as well.
+/// takes effect during an active drag or pending submission as well. Disabled
+/// takes precedence over read-only, and either hides the [invalid] outline,
+/// icon and message.
 class CarbonSlider extends StatefulWidget {
   /// Creates a slider.
   const CarbonSlider({
@@ -99,7 +102,7 @@ class CarbonSlider extends StatefulWidget {
   /// Localizable read-only announcement for the slider handles.
   final String readOnlyHint;
 
-  /// Whether invalid.
+  /// Whether invalid, drawn only while the slider is editable.
   final bool invalid;
 
   /// The error message.
@@ -300,7 +303,7 @@ class _CarbonSliderState extends State<CarbonSlider> {
               max: upper ? widget.max : widget.upperValue ?? widget.max,
               enabled: _enabled,
               focusable: !_disabled,
-              readOnly: widget.readOnly,
+              readOnly: _state.isReadOnly,
             );
             if (upper) {
               _upperNativeId = nodeId;
@@ -312,6 +315,9 @@ class _CarbonSliderState extends State<CarbonSlider> {
       });
     }
     final CarbonThemeData theme = CarbonTheme.of(context);
+    final CarbonFieldStatus status = _state.fieldStatus(
+      invalid: widget.invalid,
+    );
     final TextStyle labelStyle = CarbonTypeStyles.bodyCompact01.copyWith(
       color: _disabled ? theme.textDisabled : theme.textPrimary,
     );
@@ -397,9 +403,9 @@ class _CarbonSliderState extends State<CarbonSlider> {
               child: _ValueInput(
                 value: widget.value,
                 disabled: _disabled,
-                readOnly: widget.readOnly,
+                readOnly: _state.isReadOnly,
                 labelText: '${widget.labelText ?? 'Value'} value',
-                invalid: widget.invalid,
+                status: status,
                 onSubmitted: _setLower,
               ),
             ),
@@ -416,8 +422,7 @@ class _CarbonSliderState extends State<CarbonSlider> {
             child: CarbonFormLabel(widget.labelText!, disabled: _disabled),
           ),
         row,
-        if (widget.invalid && widget.invalidText != null)
-          CarbonFieldRequirement(widget.invalidText!),
+        CarbonFieldMessage(status: status, invalidText: widget.invalidText),
       ],
     );
   }
@@ -498,7 +503,7 @@ class _ValueInput extends StatefulWidget {
     required this.disabled,
     required this.readOnly,
     required this.labelText,
-    required this.invalid,
+    required this.status,
     required this.onSubmitted,
   });
 
@@ -511,7 +516,7 @@ class _ValueInput extends StatefulWidget {
     disabled: disabled,
     readOnly: readOnly,
   ).canActivate;
-  final bool invalid;
+  final CarbonFieldStatus status;
   final ValueChanged<num> onSubmitted;
 
   @override
@@ -603,9 +608,7 @@ class _ValueInputState extends State<_ValueInput> {
     final CarbonThemeData theme = CarbonTheme.of(context);
     return CarbonField(
       size: CarbonFieldSize.md,
-      status: widget.invalid
-          ? CarbonFieldStatus.invalid
-          : CarbonFieldStatus.none,
+      status: widget.status,
       disabled: widget.disabled,
       readOnly: widget.readOnly,
       focused: _focus.hasFocus,

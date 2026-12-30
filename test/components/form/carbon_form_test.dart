@@ -168,6 +168,72 @@ void main() {
       expect(border.bottom.color, theme.borderSubtle00);
     });
 
+    // Upstream normalizes `disabled: disabled` and applies the read-only
+    // class only for `readOnly && !disabled` (useNormalizedInputProps.tsx).
+    testWidgets('disabled dominates read-only: field bg, transparent border', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const CarbonField(disabled: true, readOnly: true, child: Text('v')),
+        ),
+      );
+      final Border border = _fieldBox(tester).border! as Border;
+      expect(_fieldBox(tester).color, theme.field01);
+      expect(border.bottom.color, const Color(0x00000000));
+    });
+
+    // Upstream suppresses `invalid` and `warn` whenever the field is
+    // read-only or disabled (useNormalizedInputProps.tsx:66-76).
+    for (final (String state, bool disabled, bool readOnly)
+        in <(String, bool, bool)>[
+          ('disabled', true, false),
+          ('read-only', false, true),
+          ('disabled + read-only', true, true),
+        ]) {
+      for (final CarbonFieldStatus status in <CarbonFieldStatus>[
+        CarbonFieldStatus.invalid,
+        CarbonFieldStatus.warning,
+      ]) {
+        testWidgets('$state hides the ${status.name} ring and icon', (
+          WidgetTester tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              CarbonField(
+                disabled: disabled,
+                readOnly: readOnly,
+                status: status,
+                child: const Text('v'),
+              ),
+            ),
+          );
+          expect(find.byType(CarbonIcon), findsNothing);
+          expect(
+            find.descendant(
+              of: find.byType(CarbonField),
+              matching: find.byWidgetPredicate(
+                (Widget widget) =>
+                    widget is DecoratedBox &&
+                    widget.position == DecorationPosition.foreground &&
+                    (widget.decoration as BoxDecoration).border != null,
+              ),
+            ),
+            findsNothing,
+          );
+          final Border border = _fieldBox(tester).border! as Border;
+          expect(
+            _fieldBox(tester).color,
+            readOnly && !disabled ? const Color(0x00000000) : theme.field01,
+          );
+          expect(
+            border.bottom.color,
+            disabled ? const Color(0x00000000) : theme.borderSubtle00,
+          );
+        });
+      }
+    }
+
     testWidgets('invalid: 2px error ring + WarningFilled in support-error', (
       WidgetTester tester,
     ) async {
