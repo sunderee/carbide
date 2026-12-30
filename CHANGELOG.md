@@ -146,6 +146,18 @@
   that announces the word count when `counterMode` is `word` (#460). It
   receives the current count and `maxCount`. The English default, such as
   "3 of 50 words", is unchanged.
+- Add `CarbonFieldSize.xs`, Carbon's 24px field size (#461). `CarbonTextInput`,
+  `CarbonPasswordInput`, `CarbonSearch`, `CarbonExpandableSearch`,
+  `CarbonSelect` and `CarbonNumberInput` support it, and the text-input,
+  number-input, select and search skeletons gained a `size`. The default stays
+  `md`. An `xs` number input has two 24px steppers, with its status icon 8px
+  and its AI label 9px before them; `CarbonField` gained `statusIconGap` and
+  `aiLabelGap` for this. Fields grow with scaled text, but `xs` controls are
+  below the 48px touch-target guideline, so use `lg` for touch. Accordions,
+  content switchers, tabs and the date and time pickers have no `xs` in Carbon
+  and assert against it. So do `CarbonListBox`, `CarbonDropdown`,
+  `CarbonComboBox` and `CarbonMultiSelect`, which do not implement it yet.
+  An exhaustive `switch` over `CarbonFieldSize` needs a new case.
 
 ## 0.5.0
 

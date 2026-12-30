@@ -69,6 +69,10 @@ class CarbonListBox extends StatefulWidget {
     super.key,
   }) : assert(!(invalid && warn), 'A field cannot be both invalid and warn.'),
        assert(
+         size != CarbonFieldSize.xs,
+         'xs is not supported by the list-box pickers yet; use sm, md or lg',
+       ),
+       assert(
          !fluid || fluidLabel != null,
          'fluid list boxes render their label inside the field.',
        );

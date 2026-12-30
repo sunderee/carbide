@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../theme/carbon_layer.dart';
 import '../../foundations/layout.dart';
+import '../form/carbon_form.dart' show CarbonFieldSize;
 import 'carbon_skeleton.dart';
 
 // A label placeholder bar (label-01 line) used above form fields.
@@ -77,24 +78,32 @@ class _FieldSkeleton extends StatelessWidget {
   }
 }
 
-/// A loading placeholder for a text input.
+/// A loading placeholder for a text or password input.
 class CarbonTextInputSkeleton extends StatelessWidget {
   /// Creates a text-input skeleton.
   const CarbonTextInputSkeleton({
     super.key,
     this.hideLabel = false,
+    this.size = CarbonFieldSize.md,
     this.fluid = false,
   });
 
   /// Whether to omit the label bar.
   final bool hideLabel;
 
+  /// The field size, matching the control this stands in for. Ignored when
+  /// [fluid].
+  final CarbonFieldSize size;
+
   /// The fluid variant: a single 64px field with the label bar inside.
   final bool fluid;
 
   @override
-  Widget build(BuildContext context) =>
-      _FieldSkeleton(hideLabel: hideLabel, fluid: fluid);
+  Widget build(BuildContext context) => _FieldSkeleton(
+    fieldHeight: size.height,
+    hideLabel: hideLabel,
+    fluid: fluid,
+  );
 }
 
 /// A loading placeholder for a text area.
@@ -113,13 +122,21 @@ class CarbonTextAreaSkeleton extends StatelessWidget {
 /// A loading placeholder for a number input.
 class CarbonNumberInputSkeleton extends StatelessWidget {
   /// Creates a number-input skeleton.
-  const CarbonNumberInputSkeleton({super.key, this.hideLabel = false});
+  const CarbonNumberInputSkeleton({
+    super.key,
+    this.hideLabel = false,
+    this.size = CarbonFieldSize.md,
+  });
 
   /// Whether to omit the label bar.
   final bool hideLabel;
 
+  /// The field size, matching the control this stands in for.
+  final CarbonFieldSize size;
+
   @override
-  Widget build(BuildContext context) => _FieldSkeleton(hideLabel: hideLabel);
+  Widget build(BuildContext context) =>
+      _FieldSkeleton(fieldHeight: size.height, hideLabel: hideLabel);
 }
 
 /// A loading placeholder for a select.
@@ -128,18 +145,26 @@ class CarbonSelectSkeleton extends StatelessWidget {
   const CarbonSelectSkeleton({
     super.key,
     this.hideLabel = false,
+    this.size = CarbonFieldSize.md,
     this.fluid = false,
   });
 
   /// Whether to omit the label bar.
   final bool hideLabel;
 
+  /// The field size, matching the control this stands in for. Ignored when
+  /// [fluid].
+  final CarbonFieldSize size;
+
   /// The fluid variant: a single 64px field with the label bar inside.
   final bool fluid;
 
   @override
-  Widget build(BuildContext context) =>
-      _FieldSkeleton(hideLabel: hideLabel, fluid: fluid);
+  Widget build(BuildContext context) => _FieldSkeleton(
+    fieldHeight: size.height,
+    hideLabel: hideLabel,
+    fluid: fluid,
+  );
 }
 
 /// A loading placeholder for a dropdown.
@@ -174,13 +199,16 @@ class CarbonDatePickerSkeleton extends StatelessWidget {
   Widget build(BuildContext context) => _FieldSkeleton(hideLabel: hideLabel);
 }
 
-/// A loading placeholder for a search field (full-width 40px bar).
+/// A loading placeholder for a search field (a full-width bar).
 class CarbonSearchSkeleton extends StatelessWidget {
   /// Creates a search skeleton.
-  const CarbonSearchSkeleton({super.key});
+  const CarbonSearchSkeleton({super.key, this.size = CarbonFieldSize.md});
+
+  /// The field size, matching the control this stands in for.
+  final CarbonFieldSize size;
 
   @override
-  Widget build(BuildContext context) => const CarbonSkeleton(height: 40);
+  Widget build(BuildContext context) => CarbonSkeleton(height: size.height);
 }
 
 // A selection control skeleton: a small shape + a label bar.

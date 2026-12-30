@@ -696,7 +696,10 @@ class CarbonDatePicker extends StatefulWidget {
     this.aiLabel,
     this.aiRevert = false,
     this.fluid = false,
-  });
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs date picker; use sm, md or lg',
+       );
 
   /// Calendar labels, week start and date formatting.
   final CarbonDatePickerLocalizations localizations;
@@ -1005,7 +1008,10 @@ class CarbonDateRangePicker extends StatefulWidget {
     this.aiLabel,
     this.aiRevert = false,
     this.fluid = false,
-  });
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs date picker; use sm, md or lg',
+       );
 
   /// Calendar labels, week start and date formatting.
   final CarbonDatePickerLocalizations localizations;

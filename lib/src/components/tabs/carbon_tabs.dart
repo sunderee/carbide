@@ -267,7 +267,11 @@ class CarbonTabs extends StatefulWidget {
     this.tabListLabel = 'Tabs',
     this.scrollBackwardLabel = 'Scroll toward first tab',
     this.scrollForwardLabel = 'Scroll toward last tab',
-  }) : assert(tabs.isNotEmpty, 'tabs must not be empty'),
+  }) : assert(
+         size != CarbonFieldSize.xs,
+         'Carbon defines no xs tabs; use sm, md or lg',
+       ),
+       assert(tabs.isNotEmpty, 'tabs must not be empty'),
        assert(panels.length == tabs.length, 'each tab must have a panel'),
        assert(
          selectedIndex == null ||

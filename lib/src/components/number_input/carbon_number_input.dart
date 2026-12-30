@@ -5,6 +5,7 @@
 //
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/number-input/_number-input.scss
+//   styles/scss/components/number-input/_vars.scss (the xs gaps)
 //   styles/scss/components/fluid-number-input/_fluid-number-input.scss
 //   react/src/components/NumberInput/NumberInput.tsx
 
@@ -14,6 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../foundations/layout.dart';
 import '../../foundations/typography.dart';
 import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icon_data.dart';
@@ -133,6 +135,10 @@ class CarbonNumberInput extends StatefulWidget {
   final String? helperText;
 
   /// The field size.
+  ///
+  /// Each stepper is as wide as the field is tall. At [CarbonFieldSize.xs] the
+  /// two steppers take exactly 48px, the status icon sits 8px before them and
+  /// a mini AI label 9px before them.
   final CarbonFieldSize size;
 
   /// Whether disabled. Takes precedence over [readOnly].
@@ -449,21 +455,27 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
       ),
     );
 
+    // At xs the dividers paint inside the steppers, as upstream's absolutely
+    // positioned rule dividers do, so the pair is exactly 2 * 24px wide.
+    final bool compact = _isCompact(widget.size, fluid: _fluid);
+    final Color dividerColor = layer.borderSubtle;
     final Widget? steppers = widget.hideSteppers
         ? null
         : Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _Divider(color: layer.borderSubtle),
+              if (!compact) _Divider(color: dividerColor),
               _Stepper(
+                dividerColor: compact ? dividerColor : null,
                 icon: CarbonIcons.subtract,
                 label: widget.decrementLabel,
                 size: widget.size.height,
                 onPressed: enabled && _canDecrement ? () => _step(-1) : null,
               ),
-              _Divider(color: layer.borderSubtle),
+              if (!compact) _Divider(color: dividerColor),
               _Stepper(
+                dividerColor: compact ? dividerColor : null,
                 icon: CarbonIcons.add,
                 label: widget.incrementLabel,
                 size: widget.size.height,
@@ -517,6 +529,10 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
   }
 }
 
+/// Whether the steppers use the compact 24px geometry of `_vars.scss`.
+bool _isCompact(CarbonFieldSize size, {required bool fluid}) =>
+    size == CarbonFieldSize.xs && !fluid;
+
 /// The number field box: editable on the start, steppers flush at the end.
 /// The [fluidLabel], when set, renders inside the box (a 64px tall field).
 class _NumberField extends StatelessWidget {
@@ -549,6 +565,14 @@ class _NumberField extends StatelessWidget {
   /// The fluid field height (`4rem`).
   static const double fluidHeight = 64;
 
+  /// `$number-input-icon-gap` at xs: the status icon to the steppers.
+  static const double compactStatusIconGap = CarbonSpacing.spacing03;
+
+  /// `$number-input-ai-label-gap` at xs (9px, including the 1px divider) as
+  /// measured from the visible 16px mini label. Its 24px hit target already
+  /// supplies 4px of that space.
+  static const double compactAiLabelGap = 9 - (24 - 16) / 2;
+
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
@@ -563,8 +587,11 @@ class _NumberField extends StatelessWidget {
       fluid ? fluidHeight : size.height,
       contentHeight,
     );
+    final bool compact = _isCompact(size, fluid: fluid);
     return CarbonField(
       size: size,
+      statusIconGap: compact ? compactStatusIconGap : CarbonField.paddingInline,
+      aiLabelGap: compact ? compactAiLabelGap : CarbonSpacing.spacing03,
       status: status,
       disabled: disabled,
       readOnly: readOnly,
@@ -617,7 +644,11 @@ class _Stepper extends StatelessWidget {
     required this.label,
     required this.size,
     required this.onPressed,
+    this.dividerColor,
   });
+
+  /// Paints a 1px divider inside the start edge, taking no extra width.
+  final Color? dividerColor;
 
   final CarbonIconData icon;
   final String label;
@@ -640,10 +671,18 @@ class _Stepper extends StatelessWidget {
           final bool hovered = states.contains(WidgetState.hovered);
           return CarbonFocusRing(
             visible: states.contains(WidgetState.focused),
-            child: ColoredBox(
-              color: hovered && enabled
-                  ? layer.layerHover
-                  : const Color(0x00000000),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: hovered && enabled
+                    ? layer.layerHover
+                    : const Color(0x00000000),
+                border: switch (dividerColor) {
+                  final Color color => BorderDirectional(
+                    start: BorderSide(color: color),
+                  ),
+                  null => null,
+                },
+              ),
               child: SizedBox(
                 width: size,
                 child: Center(
