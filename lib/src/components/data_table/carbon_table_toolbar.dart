@@ -19,6 +19,7 @@ import '../../theme/carbon_layer.dart';
 import '../form/carbon_form.dart' show CarbonFieldSize;
 import '../overflow_menu/carbon_overflow_menu.dart';
 import '../search/carbon_search.dart';
+import '../search/table_toolbar_search_scope.dart';
 
 /// A toolbar shown above a [CarbonDataTable].
 ///
@@ -74,11 +75,13 @@ class CarbonTableToolbar extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: onSearchChanged != null
-                  ? CarbonExpandableSearch(
-                      placeholder: searchPlaceholder,
-                      size: size,
-                      onChanged: onSearchChanged,
-                      onClear: onSearchCleared,
+                  ? TableToolbarSearchScope(
+                      child: CarbonExpandableSearch(
+                        placeholder: searchPlaceholder,
+                        size: size,
+                        onChanged: onSearchChanged,
+                        onClear: onSearchCleared,
+                      ),
                     )
                   : const SizedBox.shrink(),
             ),
