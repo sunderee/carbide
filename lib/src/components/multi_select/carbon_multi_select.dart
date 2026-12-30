@@ -115,6 +115,10 @@ class CarbonMultiSelect<T> extends StatefulWidget {
     this.focusNode,
   }) : items = items ?? const [],
        assert(
+         size != CarbonFieldSize.xs,
+         'xs is not supported by the list-box pickers yet; use sm, md or lg',
+       ),
+       assert(
          itemBuilder == null || items == null,
          'Use either items or itemBuilder.',
        ),

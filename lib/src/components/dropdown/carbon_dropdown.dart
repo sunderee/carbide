@@ -128,6 +128,10 @@ class CarbonDropdown<T> extends StatefulWidget {
        direction = direction ?? CarbonDropdownDirection.bottom,
        _automaticDirection = direction == null,
        assert(
+         size != CarbonFieldSize.xs,
+         'xs is not supported by the list-box pickers yet; use sm, md or lg',
+       ),
+       assert(
          itemBuilder == null || items == null,
          'Use either items or itemBuilder.',
        ),
