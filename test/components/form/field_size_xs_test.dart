@@ -625,7 +625,7 @@ void main() {
         CarbonTextInputSkeleton(size: xs),
         CarbonNumberInputSkeleton(size: xs),
         CarbonSelectSkeleton(size: xs),
-        CarbonSearchSkeleton(size: xs),
+        SizedBox(width: 288, child: CarbonSearchSkeleton(size: xs)),
       ], containsText: false);
     });
   });
