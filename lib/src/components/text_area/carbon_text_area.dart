@@ -80,6 +80,7 @@ class CarbonTextArea extends StatefulWidget {
     this.enableCounter = false,
     this.maxCount,
     this.counterMode = CarbonCounterMode.character,
+    this.wordCountHint,
     this.aiLabel,
     this.aiRevert = false,
     this.focusNode,
@@ -168,8 +169,29 @@ class CarbonTextArea extends StatefulWidget {
   /// The unit used by both [maxCount] and the optional counter.
   ///
   /// Character capacity is exposed as semantic max/current lengths. Word
-  /// capacity is announced in the field hint instead of a character limit.
+  /// capacity is announced in the field hint instead of a character limit;
+  /// localize that hint with [wordCountHint].
   final CarbonCounterMode counterMode;
+
+  /// Builds the localized semantic hint that announces the word count.
+  ///
+  /// Receives the current word count and [maxCount], and defaults to English:
+  /// "3 of 50 words". Used only when [counterMode] is
+  /// [CarbonCounterMode.word] and [maxCount] is set, whether or not
+  /// [enableCounter] shows the visible counter. Character limits need no hint
+  /// because the platform localizes their semantic lengths. The count can
+  /// exceed [maxCount] during IME composition or after a programmatic edit.
+  ///
+  /// ```dart
+  /// CarbonTextArea(
+  ///   labelText: 'Beschreibung',
+  ///   counterMode: CarbonCounterMode.word,
+  ///   maxCount: 50,
+  ///   wordCountHint: (int count, int maxCount) =>
+  ///       '$count von $maxCount Wörtern',
+  /// )
+  /// ```
+  final String Function(int count, int maxCount)? wordCountHint;
 
   /// An optional AI presence decorator (a `CarbonAILabel`), anchored to the
   /// area's top end per upstream's `decorator` prop; adds the AI aura.
@@ -288,6 +310,16 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
     words: widget.counterMode == CarbonCounterMode.word,
   );
 
+  /// The word-capacity hint, or null when the limit is not in words.
+  String? get _wordCountHint {
+    final int? maxCount = widget.maxCount;
+    if (widget.counterMode != CarbonCounterMode.word || maxCount == null) {
+      return null;
+    }
+    return widget.wordCountHint?.call(_count, maxCount) ??
+        '$_count of $maxCount words';
+  }
+
   CarbonControlState get _state => CarbonControlState.resolve(
     hasCallback: true,
     disabled: widget.disabled,
@@ -332,11 +364,7 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
             ? widget.maxCount
             : null,
         currentValueLength: _controller.text.characters.length,
-        hint:
-            widget.counterMode == CarbonCounterMode.word &&
-                widget.maxCount != null
-            ? '$_count of ${widget.maxCount} words'
-            : null,
+        hint: _wordCountHint,
         child: Stack(
           children: <Widget>[
             if (widget.placeholder != null && _controller.text.isEmpty)
