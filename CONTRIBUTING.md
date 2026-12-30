@@ -180,6 +180,9 @@ interactive families from presentation-only primitives and split suites.
 Run `python3 tool/check_accessibility_inventory.py` after changing tests.
 Every guideline-axis override must have an adjacent reason and a pinned
 `// a11y-exception: https://github.com/...` source citation (or a tracked issue).
+A Carbon citation must name the `carbonCommit` in
+`tool/carbon_reference.lock.json`; the check rejects any other SHA, so a
+reference bump must re-point every waiver it keeps.
 Larger densities must keep the full target check when they can satisfy it.
 
 The labeled-target guideline inspects nodes that already have a tap action;
