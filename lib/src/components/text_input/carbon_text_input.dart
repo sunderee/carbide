@@ -24,6 +24,7 @@ import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
 import '../../utils/owned_listenable.dart';
 import '../form/carbon_form.dart';
+import '../form/field_status_icon.dart';
 
 /// A Carbon text input.
 ///
@@ -414,19 +415,9 @@ class _FluidField extends StatelessWidget {
         ? const Color(0x00000000)
         : theme.borderStrong01;
 
-    final Widget? statusIcon = invalid
-        ? CarbonIcon(
-            CarbonIcons.errorFilled,
-            size: 16,
-            color: theme.supportError,
-          )
-        : status == CarbonFieldStatus.warning
-        ? CarbonIcon(
-            CarbonIcons.warningAltFilled,
-            size: 16,
-            color: theme.supportWarning,
-          )
-        : null;
+    final Widget? statusIcon = status == CarbonFieldStatus.none
+        ? null
+        : CarbonFieldStatusIcon(status);
 
     Widget box = DecoratedBox(
       decoration: BoxDecoration(
