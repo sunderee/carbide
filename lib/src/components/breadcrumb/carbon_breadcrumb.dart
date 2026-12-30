@@ -101,6 +101,9 @@ class CarbonBreadcrumb extends StatefulWidget {
 }
 
 class _CarbonBreadcrumbState extends State<CarbonBreadcrumb> {
+  /// The overflow trigger's node, so a closing menu returns focus to it.
+  final FocusNode _overflowFocus = FocusNode(debugLabel: 'Breadcrumb overflow');
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +117,7 @@ class _CarbonBreadcrumbState extends State<CarbonBreadcrumb> {
   @override
   void dispose() {
     PaintingBinding.instance.systemFonts.removeListener(_fontsChanged);
+    _overflowFocus.dispose();
     super.dispose();
   }
 
@@ -263,6 +267,7 @@ class _CarbonBreadcrumbState extends State<CarbonBreadcrumb> {
                     key: const ValueKey<String>('carbide-breadcrumb-overflow'),
                     menuAlignment: CarbonMenuAlignment.start,
                     iconDescription: widget.overflowLabel,
+                    focusNode: _overflowFocus,
                     triggerBuilder:
                         (
                           BuildContext context,
@@ -271,6 +276,7 @@ class _CarbonBreadcrumbState extends State<CarbonBreadcrumb> {
                         ) => _BreadcrumbTrigger(
                           label: widget.overflowLabel,
                           open: open,
+                          focusNode: _overflowFocus,
                           onPressed: toggle,
                         ),
                     items: <Widget>[
@@ -309,10 +315,12 @@ class _BreadcrumbTrigger extends StatelessWidget {
   const _BreadcrumbTrigger({
     required this.label,
     required this.open,
+    required this.focusNode,
     required this.onPressed,
   });
   final String label;
   final bool open;
+  final FocusNode focusNode;
   final VoidCallback onPressed;
 
   @override
@@ -324,6 +332,7 @@ class _BreadcrumbTrigger extends StatelessWidget {
       expanded: open,
       state: CarbonControlState.interactive,
       readOnlyHint: '',
+      focusNode: focusNode,
       onActivate: onPressed,
       builder: (FocusNode focus) => ExcludeSemantics(
         child: CarbonInteraction(
