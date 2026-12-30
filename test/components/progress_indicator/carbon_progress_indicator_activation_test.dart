@@ -20,6 +20,15 @@ const List<CarbonProgressStep> _steps = <CarbonProgressStep>[
   CarbonProgressStep(label: 'Disabled', disabled: true),
 ];
 
+/// A flow whose host moves [CarbonProgressIndicator.currentIndex] on
+/// selection, with a disabled step for Tab to skip.
+const List<CarbonProgressStep> _flow = <CarbonProgressStep>[
+  CarbonProgressStep(label: 'Account'),
+  CarbonProgressStep(label: 'Details'),
+  CarbonProgressStep(label: 'Billing', disabled: true),
+  CarbonProgressStep(label: 'Review'),
+];
+
 void main() {
   for (final bool vertical in <bool>[false, true]) {
     testWidgets('vertical=$vertical current step is focusable but inert', (
@@ -126,6 +135,9 @@ void main() {
             hasTapAction: false,
           ),
         );
+        _perform(tester, 'Invalid', SemanticsAction.tap);
+        await tester.pump();
+        expect(calls, isEmpty);
         _perform(tester, 'Invalid', SemanticsAction.focus);
         await tester.pump();
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
@@ -134,6 +146,92 @@ void main() {
         expect(calls, isEmpty);
         await tester.tap(find.text('Current'));
         expect(calls, <int>[1]);
+      } finally {
+        handle.dispose();
+      }
+    });
+
+    for (final (String input, Future<void> Function(WidgetTester) activate)
+        in <(String, Future<void> Function(WidgetTester))>[
+          (
+            'Enter',
+            (WidgetTester tester) =>
+                tester.sendKeyEvent(LogicalKeyboardKey.enter),
+          ),
+          (
+            'Space',
+            (WidgetTester tester) =>
+                tester.sendKeyEvent(LogicalKeyboardKey.space),
+          ),
+          (
+            'AT',
+            (WidgetTester tester) async =>
+                _perform(tester, 'Details', SemanticsAction.tap),
+          ),
+        ]) {
+      testWidgets('vertical=$vertical $input keeps focus as the step turns '
+          'current', (WidgetTester tester) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        try {
+          final ValueNotifier<int> current = ValueNotifier<int>(0);
+          addTearDown(current.dispose);
+          final List<int> calls = <int>[];
+          await tester.pumpWidget(_host(_flowHost(vertical, current, calls)));
+          _perform(tester, 'Details', SemanticsAction.focus);
+          await tester.pump();
+          final FocusNode focus = _focusOf(tester, 'Details');
+          expect(focus.hasPrimaryFocus, isTrue);
+          await activate(tester);
+          await tester.pump();
+          expect(calls, <int>[1]);
+          expect(current.value, 1);
+          expect(_node(tester, 'Details'), _focusedCurrentStep);
+          expect(_focusOf(tester, 'Details'), same(focus));
+          expect(focus.hasPrimaryFocus, isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await tester.pump();
+          expect(calls, <int>[1]);
+          expect(focus.hasPrimaryFocus, isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          expect(_node(tester, 'Review'), isSemantics(isFocused: true));
+          expect(_focusOf(tester, 'Review').hasPrimaryFocus, isTrue);
+        } finally {
+          handle.dispose();
+        }
+      });
+    }
+
+    testWidgets('vertical=$vertical a focused current step keeps focus when '
+        'the host moves on', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      try {
+        final ValueNotifier<int> current = ValueNotifier<int>(1);
+        addTearDown(current.dispose);
+        final List<int> calls = <int>[];
+        await tester.pumpWidget(_host(_flowHost(vertical, current, calls)));
+        _perform(tester, 'Details', SemanticsAction.focus);
+        await tester.pump();
+        final FocusNode focus = _focusOf(tester, 'Details');
+        current.value = 3;
+        await tester.pump();
+        expect(
+          _node(tester, 'Details'),
+          isSemantics(
+            value: 'Complete',
+            isSelected: false,
+            isFocused: true,
+            hasTapAction: true,
+          ),
+        );
+        expect(_focusOf(tester, 'Details'), same(focus));
+        expect(focus.hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(calls, <int>[1]);
+        await tester.pump();
+        expect(_node(tester, 'Details'), _focusedCurrentStep);
+        await expectA11y(tester);
       } finally {
         handle.dispose();
       }
@@ -349,6 +447,40 @@ CarbonProgressIndicator _indicator(
   interactive: true,
   onStepSelected: onStepSelected,
 );
+
+/// Hosts [_flow] with a [current] index that selection moves, as in an app.
+Widget _flowHost(bool vertical, ValueNotifier<int> current, List<int> calls) =>
+    ValueListenableBuilder<int>(
+      valueListenable: current,
+      builder: (BuildContext context, int index, Widget? child) =>
+          CarbonProgressIndicator(
+            steps: _flow,
+            currentIndex: index,
+            vertical: vertical,
+            interactive: true,
+            onStepSelected: (int selected) {
+              calls.add(selected);
+              current.value = selected;
+            },
+          ),
+    );
+
+/// The inert, still-focused semantics of a step that has just become current.
+final Matcher _focusedCurrentStep = isSemantics(
+  value: 'Current',
+  isSelected: true,
+  isButton: true,
+  hasEnabledState: true,
+  isEnabled: true,
+  isFocusable: true,
+  isFocused: true,
+  hasFocusAction: true,
+  hasTapAction: false,
+);
+
+/// The focus node owning keyboard focus for the step labelled [label].
+FocusNode _focusOf(WidgetTester tester, String label) =>
+    Focus.of(tester.element(find.text(label)));
 
 SemanticsNode _node(WidgetTester tester, String label) =>
     tester.getSemantics(find.bySemanticsLabel(label));

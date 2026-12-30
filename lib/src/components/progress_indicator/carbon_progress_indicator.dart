@@ -18,8 +18,6 @@ import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
-import '../../utils/control_semantics.dart';
-import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
 
@@ -54,9 +52,10 @@ enum _StepState { complete, current, incomplete, invalid, disabled }
 /// than the current one support pointer, Enter/Space, and assistive-technology
 /// activation. As in Carbon, the step at [currentIndex] stays focusable and
 /// announces its state, but it cannot be activated and shows the default mouse
-/// cursor. The focus ring follows keyboard focus highlighting. Each step
-/// announces its progress state on the same semantics node as its label and
-/// activation action.
+/// cursor. A step keeps keyboard focus when activating it makes it current.
+/// The focus ring follows keyboard focus highlighting. Each step announces its
+/// progress state on the same semantics node as its label and activation
+/// action.
 ///
 /// ```dart
 /// CarbonProgressIndicator(
@@ -287,33 +286,18 @@ class _Step extends StatelessWidget {
       _StepState.disabled => 'Disabled',
     };
     final bool selected = state == _StepState.current;
-    if (onTap case final VoidCallback onTap?) {
-      return CarbonControlSemantics(
-        state: CarbonControlState.interactive,
-        label: step.label,
-        value: progressState,
-        activeOptionHint: step.secondaryLabel,
-        readOnlyHint: CarbonControlState.defaultReadOnlyHint,
-        selected: selected,
-        button: true,
-        onActivate: onTap,
-        builder: (FocusNode node) =>
-            _StepButton(focusNode: node, onTap: onTap, child: content),
-      );
-    }
     if (focusable) {
-      // Carbon keeps the current step an enabled, focusable button with no
-      // click handler, styled `--progress-step-button--unclickable`
-      // (`ProgressIndicator.tsx:314-321`).
-      return Semantics(
-        container: true,
+      // Carbon renders every enabled step as the same focusable button and
+      // only drops the current step's click handler, styled
+      // `--progress-step-button--unclickable`
+      // (`ProgressIndicator.tsx:312-343`).
+      return _StepButton(
         label: step.label,
         hint: step.secondaryLabel,
         value: progressState,
         selected: selected,
-        enabled: true,
-        button: true,
-        child: _StepButton(child: content),
+        onTap: onTap,
+        child: content,
       );
     }
     return Semantics(
@@ -328,39 +312,86 @@ class _Step extends StatelessWidget {
   }
 }
 
-/// The focusable 48px hit region of an interactive step.
+/// The focusable 48px button of an interactive step.
 ///
-/// Without [onTap], the region is unclickable: it keeps focus and its focus
-/// ring but ignores pointer and Enter/Space activation, shows the basic
-/// cursor and has no hover state (`_progress-indicator.scss:227-247`). Its
-/// own focus semantics merge into the enclosing step node.
-class _StepButton extends StatelessWidget {
-  const _StepButton({required this.child, this.focusNode, this.onTap});
+/// Clickable and current steps share this widget, so the step keeps one
+/// [FocusNode] when activation makes it current and keyboard focus stays on
+/// it. Without [onTap], the button is unclickable: it keeps focus and its
+/// focus ring but has no tap action, ignores pointer and Enter/Space
+/// activation, shows the basic cursor and has no hover state
+/// (`_progress-indicator.scss:227-247`).
+class _StepButton extends StatefulWidget {
+  const _StepButton({
+    required this.label,
+    required this.hint,
+    required this.value,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
 
-  final Widget child;
-  final FocusNode? focusNode;
+  final String label;
+  final String? hint;
+  final String value;
+  final bool selected;
   final VoidCallback? onTap;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) => Focus(
-    canRequestFocus: false,
-    skipTraversal: true,
-    includeSemantics: false,
-    onFocusChange: (bool focused) {
-      if (focused) Scrollable.ensureVisible(context);
-    },
+  State<_StepButton> createState() => _StepButtonState();
+}
+
+class _StepButtonState extends State<_StepButton> {
+  final FocusNode _focus = FocusNode(debugLabel: 'Carbon progress step');
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+  }
+
+  @override
+  void dispose() {
+    _focus
+      ..removeListener(_focusChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  // Focus nodes also notify on property changes; react only to focus moves.
+  void _focusChanged() {
+    if (!mounted || _focus.hasFocus == _focused) return;
+    setState(() => _focused = _focus.hasFocus);
+    // Tab traversal reveals the step inside the horizontal scroll view.
+    if (_focused) Scrollable.ensureVisible(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: widget.label,
+    hint: widget.hint,
+    value: widget.value,
+    selected: widget.selected,
+    enabled: true,
+    button: true,
+    focusable: true,
+    focused: _focused,
+    onFocus: _focus.requestFocus,
+    onTap: widget.onTap,
     child: CarbonInteraction(
-      focusNode: focusNode,
-      readOnly: onTap == null,
-      includeSemantics: onTap == null,
-      onPressed: onTap,
+      focusNode: _focus,
+      readOnly: widget.onTap == null,
+      includeSemantics: false,
+      onPressed: widget.onTap,
       builder: (BuildContext context, Set<WidgetState> states) =>
           CarbonFocusRing(
             visible: states.contains(WidgetState.focused),
             inset: true,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-              child: ExcludeSemantics(child: child),
+              child: ExcludeSemantics(child: widget.child),
             ),
           ),
     ),
