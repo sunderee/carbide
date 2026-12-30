@@ -95,7 +95,7 @@ delivered tokens from deferred font families and syntax highlighting.
 
 ## Icons
 
-All 2,775 Carbon icons are generated as const Dart data by
+All 2,788 Carbon icons are generated as const Dart data by
 `tool/generate_carbon_icons.py` (decision and empirical fidelity validation in
 ADR 0001): each icon is SVG path data plus fill rule and optional transform,
 parsed at runtime by `lib/src/icons/svg_path_parser.dart` and painted with a
@@ -112,7 +112,7 @@ upstream-derived rasters (see the fidelity sweep).
 
 `CarbonIconPainter` retains parsed paths for the lifetime of its Dart isolate,
 keyed by the value of the path data, winding rule and transform. Icons and the
-1,576 pictograms share the cache; repeated shapes and separately constructed
+1,584 pictograms share the cache; repeated shapes and separately constructed
 equal definitions reuse entries. Colour and render size do not create entries.
 Unused const artwork is tree-shaken, and an entry is allocated only when its
 shape is painted. The cache has no eviction or automatic clearing.

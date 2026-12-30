@@ -597,6 +597,12 @@ abstract final class CarbonIcons {
   /// The Carbon `bluetooth--off` icon.
   static const CarbonIconData bluetoothOff = b_.bluetoothOff;
 
+  /// The Carbon `bobcoin` icon.
+  static const CarbonIconData bobcoin = b_.bobcoin;
+
+  /// The Carbon `bobcoin--consumption` icon.
+  static const CarbonIconData bobcoinConsumption = b_.bobcoinConsumption;
+
   /// The Carbon `book` icon.
   static const CarbonIconData book = b_.book;
 
@@ -806,6 +812,9 @@ abstract final class CarbonIcons {
 
   /// The Carbon `cafe` icon.
   static const CarbonIconData cafe = c_.cafe;
+
+  /// The Carbon `cafe--alt` icon.
+  static const CarbonIconData cafeAlt = c_.cafeAlt;
 
   /// The Carbon `calculation` icon.
   static const CarbonIconData calculation = c_.calculation;
@@ -3739,6 +3748,9 @@ abstract final class CarbonIcons {
   /// The Carbon `ibm--i` icon.
   static const CarbonIconData ibmI = i_.ibmI;
 
+  /// The Carbon `ibm--i--alt` icon.
+  static const CarbonIconData ibmIAlt = i_.ibmIAlt;
+
   /// The Carbon `ibm--ibv` icon.
   static const CarbonIconData ibmIbv = i_.ibmIbv;
 
@@ -3814,16 +3826,33 @@ abstract final class CarbonIcons {
   /// The Carbon `ibm--process-mining` icon.
   static const CarbonIconData ibmProcessMining = i_.ibmProcessMining;
 
-  /// The Carbon `ibm-quantum--safe-advisor` icon.
-  static const CarbonIconData ibmQuantumSafeAdvisor = i_.ibmQuantumSafeAdvisor;
+  /// The former Carbon `ibm-quantum--safe-advisor` icon.
+  ///
+  /// Carbon renamed it `ibm-quantum--safe-cryptography-manager`.
+  @Deprecated(
+    'Carbon renamed this icon to ibm-quantum--safe-cryptography-manager. Use ibmQuantumSafeCryptographyManager instead.',
+  )
+  static const CarbonIconData ibmQuantumSafeAdvisor =
+      i_.ibmQuantumSafeCryptographyManager;
+
+  /// The Carbon `ibm-quantum--safe-cryptography-manager` icon.
+  static const CarbonIconData ibmQuantumSafeCryptographyManager =
+      i_.ibmQuantumSafeCryptographyManager;
 
   /// The Carbon `ibm-quantum--safe-explorer` icon.
   static const CarbonIconData ibmQuantumSafeExplorer =
       i_.ibmQuantumSafeExplorer;
 
-  /// The Carbon `ibm-quantum--safe-remediator` icon.
-  static const CarbonIconData ibmQuantumSafeRemediator =
-      i_.ibmQuantumSafeRemediator;
+  /// The Carbon `ibm-quantum--safe-proxy` icon.
+  static const CarbonIconData ibmQuantumSafeProxy = i_.ibmQuantumSafeProxy;
+
+  /// The former Carbon `ibm-quantum--safe-remediator` icon.
+  ///
+  /// Carbon renamed it `ibm-quantum--safe-proxy`.
+  @Deprecated(
+    'Carbon renamed this icon to ibm-quantum--safe-proxy. Use ibmQuantumSafeProxy instead.',
+  )
+  static const CarbonIconData ibmQuantumSafeRemediator = i_.ibmQuantumSafeProxy;
 
   /// The Carbon `ibm--saas-console` icon.
   static const CarbonIconData ibmSaasConsole = i_.ibmSaasConsole;
@@ -3865,6 +3894,13 @@ abstract final class CarbonIcons {
   /// The Carbon `ibm-software--watsonx--document--library` icon.
   static const CarbonIconData ibmSoftwareWatsonxDocumentLibrary =
       i_.ibmSoftwareWatsonxDocumentLibrary;
+
+  /// The Carbon `ibm--sovereign-core` icon.
+  static const CarbonIconData ibmSovereignCore = i_.ibmSovereignCore;
+
+  /// The Carbon `ibm-sterling--b2b-integration-saas` icon.
+  static const CarbonIconData ibmSterlingB2bIntegrationSaas =
+      i_.ibmSterlingB2bIntegrationSaas;
 
   /// The Carbon `ibm--streamsets` icon.
   static const CarbonIconData ibmStreamsets = i_.ibmStreamsets;
@@ -4018,6 +4054,9 @@ abstract final class CarbonIcons {
   /// The Carbon `ibm--webmethods-managed-file-transfer` icon.
   static const CarbonIconData ibmWebmethodsManagedFileTransfer =
       i_.ibmWebmethodsManagedFileTransfer;
+
+  /// The Carbon `ibm--z17` icon.
+  static const CarbonIconData ibmZ17 = i_.ibmZ17;
 
   /// The Carbon `ibm-z--cloud-mod-stack` icon.
   static const CarbonIconData ibmZCloudModStack = i_.ibmZCloudModStack;
@@ -5471,6 +5510,12 @@ abstract final class CarbonIcons {
   /// The Carbon `paragraph` icon.
   static const CarbonIconData paragraph = p_.paragraph;
 
+  /// The Carbon `parallelogram--outline` icon.
+  static const CarbonIconData parallelogramOutline = p_.parallelogramOutline;
+
+  /// The Carbon `parallelogram--solid` icon.
+  static const CarbonIconData parallelogramSolid = p_.parallelogramSolid;
+
   /// The Carbon `parameter` icon.
   static const CarbonIconData parameter = p_.parameter;
 
@@ -5992,6 +6037,12 @@ abstract final class CarbonIcons {
 
   /// The Carbon `quadrant-plot` icon.
   static const CarbonIconData quadrantPlot = q_.quadrantPlot;
+
+  /// The Carbon `quantum--computer` icon.
+  static const CarbonIconData quantumComputer = q_.quantumComputer;
+
+  /// The Carbon `quantum--QPU` icon.
+  static const CarbonIconData quantumQPU = q_.quantumQPU;
 
   /// The Carbon `query` icon.
   static const CarbonIconData query = q_.query;
@@ -6589,6 +6640,9 @@ abstract final class CarbonIcons {
   /// The Carbon `shield--alert` icon.
   static const CarbonIconData shieldAlert = s_.shieldAlert;
 
+  /// The Carbon `shield--infinity` icon.
+  static const CarbonIconData shieldInfinity = s_.shieldInfinity;
+
   /// The Carbon `shipment--delivery` icon.
   static const CarbonIconData shipmentDelivery = s_.shipmentDelivery;
 
@@ -6929,6 +6983,9 @@ abstract final class CarbonIcons {
 
   /// The Carbon `strawberry` icon.
   static const CarbonIconData strawberry = s_.strawberry;
+
+  /// The Carbon `streaming--embedded` icon.
+  static const CarbonIconData streamingEmbedded = s_.streamingEmbedded;
 
   /// The Carbon `string-integer` icon.
   static const CarbonIconData stringInteger = s_.stringInteger;

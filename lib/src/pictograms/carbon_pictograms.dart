@@ -67,6 +67,9 @@ abstract final class CarbonPictograms {
   /// The Carbon `add--document` pictogram.
   static const CarbonIconData addDocument = a_.addDocument;
 
+  /// The Carbon `add--user-group` pictogram.
+  static const CarbonIconData addUserGroup = a_.addUserGroup;
+
   /// The Carbon `ad-tech` pictogram.
   static const CarbonIconData adTech = a_.adTech;
 
@@ -743,6 +746,12 @@ abstract final class CarbonPictograms {
 
   /// The Carbon `cleat` pictogram.
   static const CarbonIconData cleat = c_.cleat;
+
+  /// The Carbon `clerk--inventory` pictogram.
+  static const CarbonIconData clerkInventory = c_.clerkInventory;
+
+  /// The Carbon `clerk--inventory--alt` pictogram.
+  static const CarbonIconData clerkInventoryAlt = c_.clerkInventoryAlt;
 
   /// The Carbon `client--financing--01` pictogram.
   static const CarbonIconData clientFinancing01 = c_.clientFinancing01;
@@ -2439,6 +2448,9 @@ abstract final class CarbonPictograms {
   static const CarbonIconData identityTrustAssessment =
       i_.identityTrustAssessment;
 
+  /// The Carbon `import--items` pictogram.
+  static const CarbonIconData importItems = i_.importItems;
+
   /// The Carbon `incident-reporter` pictogram.
   static const CarbonIconData incidentReporter = i_.incidentReporter;
 
@@ -2510,6 +2522,9 @@ abstract final class CarbonPictograms {
 
   /// The Carbon `iot--munich` pictogram.
   static const CarbonIconData iotMunich = i_.iotMunich;
+
+  /// The Carbon `issue--item` pictogram.
+  static const CarbonIconData issueItem = i_.issueItem;
 
   /// The Carbon `it--infrastructure` pictogram.
   static const CarbonIconData itInfrastructure = i_.itInfrastructure;
@@ -2738,7 +2753,7 @@ abstract final class CarbonPictograms {
   static const CarbonIconData magnify = m_.magnify;
 
   /// The Carbon `mail--verse` pictogram.
-  @Deprecated('This icon is no longer relevent')
+  @Deprecated('This icon is no longer relevant')
   static const CarbonIconData mailVerse = m_.mailVerse;
 
   /// The Carbon `mainframe-qualities-of-service` pictogram.
@@ -2911,6 +2926,12 @@ abstract final class CarbonPictograms {
 
   /// The Carbon `mobile--devices` pictogram.
   static const CarbonIconData mobileDevices = m_.mobileDevices;
+
+  /// The Carbon `mobile--notification` pictogram.
+  static const CarbonIconData mobileNotification = m_.mobileNotification;
+
+  /// The Carbon `mobile--offline` pictogram.
+  static const CarbonIconData mobileOffline = m_.mobileOffline;
 
   /// The Carbon `mobile--phone` pictogram.
   static const CarbonIconData mobilePhone = m_.mobilePhone;
@@ -4112,6 +4133,9 @@ abstract final class CarbonPictograms {
 
   /// The Carbon `storage--systems` pictogram.
   static const CarbonIconData storageSystems = s_.storageSystems;
+
+  /// The Carbon `store--room` pictogram.
+  static const CarbonIconData storeRoom = s_.storeRoom;
 
   /// The Carbon `strategy` pictogram.
   static const CarbonIconData strategy = s_.strategy;

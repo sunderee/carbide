@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Regenerate icons and pictograms from Carbon v11.123.0 (#445): 15 new icons
+  (2,788 in total) and 8 new pictograms (1,584 in total).
+- Deprecate `CarbonIcons.ibmQuantumSafeAdvisor` and
+  `CarbonIcons.ibmQuantumSafeRemediator`. Carbon renamed these icons without a
+  deprecation period. Use `CarbonIcons.ibmQuantumSafeCryptographyManager` and
+  `CarbonIcons.ibmQuantumSafeProxy` instead. The old names are identical
+  aliases of the new constants and stay for at least one minor release.
 - Define `statusOrangeOutline` and `statusYellowOutline` on the Gray 90 and
   Gray 100 themes as orange 40 and yellow 30, matching Carbon v11.121.0 and
   later (#446). They were `null`. Custom dark themes that omit them get the

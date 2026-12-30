@@ -132,6 +132,23 @@ const CarbonIconData cafe = CarbonIconData(
   ],
 );
 
+/// The Carbon `cafe--alt` icon data.
+const CarbonIconData cafeAlt = CarbonIconData(
+  name: 'cafe--alt',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M21.1055,30h-10.2104c-1.0205,0-1.875-.7646-1.9878-1.7793l-1.8022-16.2207h-.105c-1.103,0-2-.897-2-2v-2c0-1.103.897-2,2-2h.2192l.6211-2.4854c.2231-.8921,1.021-1.5146,1.9404-1.5146h12.438c.9199,0,1.7178.6226,1.9404,1.5146l.6221,2.4854h.2188c1.1025,0,2,.897,2,2v2c0,1.103-.8975,2-2,2h-.1045l-1.8027,16.2207c-.1113,1.0137-.9658,1.7793-1.9873,1.7793ZM10.5615,25l.3335,3h10.2104l.333-3h-10.877ZM10.3394,23h11.3208l.667-6h-12.6543l.6665,6ZM9.4507,15h13.0981l.334-3h-13.7656l.3335,3ZM25,10v-2H7v2h18ZM9.2808,6h13.439l-.5-2h-12.439l-.5,2Z',
+        ),
+      ],
+    ),
+  ],
+);
+
 /// The Carbon `calculation` icon data.
 const CarbonIconData calculation = CarbonIconData(
   name: 'calculation',

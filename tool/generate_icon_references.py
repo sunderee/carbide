@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rasterize every Carbon icon asset into committed reference PNGs.
 
-For each of the 2,767 icon assets, renders the *upstream SVG* with
+For each of the 2,882 icon assets, renders the *upstream SVG* with
 rsvg-convert at 2x its nominal size (2x the viewBox for bespoke glyphs) into
 test/icons/references/<bucket>/<name>_<size>.png. These PNGs are the external
 ground truth for the per-PR fidelity sweep (ADR 0001): they derive from

@@ -1602,6 +1602,23 @@ const CarbonIconData shieldAlert = CarbonIconData(
   ],
 );
 
+/// The Carbon `shield--infinity` icon data.
+const CarbonIconData shieldInfinity = CarbonIconData(
+  name: 'shield--infinity',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M16,29.999l-6.1758-3.292c-1.7593-.9355-3.2329-2.334-4.2588-4.0449-1.0264-1.71-1.5674-3.668-1.5654-5.6631V4c0-1.103.897-2,2-2h20c1.1025,0,2,.897,2,2v13c.002,1.9932-.5391,3.9512-1.5654,5.6621-1.0254,1.709-2.498,3.1074-4.2598,4.0449l-6.1748,3.292ZM6,4v13.001c-.002,1.6318.4409,3.2334,1.2803,4.6318.8394,1.3994,2.0439,2.543,3.4839,3.3086l5.2358,2.792,5.2344-2.792c1.4424-.7666,2.6465-1.9111,3.4854-3.3086.8389-1.3994,1.2822-3.001,1.2803-4.6318V4H6ZM20,19c-1.8184,0-3.248-1.3369-4.0771-2.3623-.9482,1.0205-2.4712,2.3623-3.9229,2.3623-2.2432,0-4-1.7568-4-4s1.7568-4,4-4c1.7637,0,3.1611,1.2568,4,2.2681.8394-1.0112,2.2363-2.2681,4-2.2681,2.2432,0,4,1.7568,4,4s-1.7568,4-4,4ZM17.1855,15c.5752.8154,1.6621,2,2.8145,2,1.1406,0,2-.8599,2-2s-.8594-2-2-2c-1.1523,0-2.2393,1.1846-2.8145,2ZM12,13c-1.1401,0-2,.8599-2,2s.8599,2,2,2c.6694,0,1.897-1.0771,2.7646-2.0703-.5869-.8115-1.6445-1.9297-2.7646-1.9297Z',
+        ),
+      ],
+    ),
+  ],
+);
+
 /// The Carbon `shipment--delivery` icon data.
 const CarbonIconData shipmentDelivery = CarbonIconData(
   name: 'shipment--delivery',
@@ -4054,6 +4071,23 @@ const CarbonIconData strawberry = CarbonIconData(
         ),
         CarbonIconShape(
           d: 'M26,7H22a4.0045,4.0045,0,0,1-4-4V2h2V3a2.0021,2.0021,0,0,0,2,2h4Z',
+        ),
+      ],
+    ),
+  ],
+);
+
+/// The Carbon `streaming--embedded` icon data.
+const CarbonIconData streamingEmbedded = CarbonIconData(
+  name: 'streaming--embedded',
+  artwork: <CarbonIconArtwork>[
+    CarbonIconArtwork(
+      size: 32,
+      viewBoxWidth: 32,
+      viewBoxHeight: 32,
+      shapes: <CarbonIconShape>[
+        CarbonIconShape(
+          d: 'M23.39,14.54l-2.93-2.93c-.8-.81-2.12-.81-2.92,0l-2.93,2.93c-.81.8-.81,2.12,0,2.92l2.93,2.9301c.8.81,2.12.81,2.92,0l2.93-2.9301c.81-.8.81-2.12,0-2.92ZM19,19l-3-3,3-3,3,3-3,3ZM20,3c-1.1,0-2,.9-2,2v4h2v-4h4v-2h-4ZM20,27v-4h-2v4c0,1.1.9,2,2,2h4v-2h-4ZM28,2c-1.1,0-2,.9-2,2s.9,2,2,2,2-.9,2-2-.9-2-2-2ZM28,26c-1.1,0-2,.9-2,2s.9,2,2,2,2-.9,2-2-.9-2-2-2ZM7.82,15c-.41-1.16-1.52-2-2.82-2-1.65,0-3,1.35-3,3s1.35,3,3,3c1.3,0,2.41-.84,2.82-2h4.18v-2h-4.18ZM5,17c-.55,0-1-.45-1-1s.45-1,1-1,1,.45,1,1-.45,1-1,1Z',
         ),
       ],
     ),

@@ -11,9 +11,9 @@ flutter test --enable-vmservice test/benchmarks/icon_cache_benchmark.dart \
   --dart-define=CACHE_FAMILY=icons --dart-define=CACHE_COUNT=100
 ```
 
-Repeat with `CACHE_COUNT=1000` and `2775`, then with
-`CACHE_FAMILY=pictograms` at `100`, `1000` and `1576`. These full-registry counts
-are for Carbon v11.118.0; use the current registry lengths after a reference
+Repeat with `CACHE_COUNT=1000` and `2788`, then with
+`CACHE_FAMILY=pictograms` at `100`, `1000` and `1584`. These full-registry counts
+are for Carbon v11.123.0; use the current registry lengths after a reference
 update. Run each case in three fresh processes, without concurrent benchmarks,
 and record the medians in the PR. `CACHE-MEASURE` lines are JSON.
 
