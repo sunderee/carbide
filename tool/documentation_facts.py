@@ -11,11 +11,31 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / 'docs/reference-facts.md'
 
 
+DECLARATION = re.compile(
+    r'(@Deprecated\s*\([^()]*\)\s*)?static\s+const\s+CarbonIconData\s+([\w$]+)\s*=\s*([\w$.]+)\s*;')
+
+
 def artwork_count(source):
-    names = re.findall(r'static\s+const\s+CarbonIconData\s+([\w$]+)\s*=', mask_source(source))
+    """Counts unique artwork constants, excluding deprecated rename aliases.
+
+    An alias initializes from another declared constant, so it adds a name but
+    no artwork. Aliases must be deprecated; tool/generate_carbon_icons.py emits
+    them for upstream renames.
+    """
+    masked = mask_source(source)
+    declarations = [(name, target.rsplit('.', 1)[-1], bool(deprecated))
+                    for deprecated, name, target in DECLARATION.findall(masked)]
+    if len(declarations) != len(re.findall(r'static\s+const\s+CarbonIconData\b', masked)):
+        raise ValueError('Unsupported artwork declaration')
+    names = [name for name, _, _ in declarations]
     if len(names) != len(set(names)):
         raise ValueError('Duplicate artwork declaration')
-    return len(names)
+    aliases = [(name, deprecated) for name, target, deprecated in declarations
+               if target != name and target in names]
+    undeprecated = [name for name, deprecated in aliases if not deprecated]
+    if undeprecated:
+        raise ValueError(f'Artwork aliases must be deprecated: {undeprecated}')
+    return len(names) - len(aliases)
 
 
 def font_facts(root, pubspec):

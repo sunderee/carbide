@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Generate Carbide's color tokens from the pinned Carbon source.
 
-Reads `documentation/carbon/packages/colors/src/dtcg/colors.json` (Apache-2.0) and
-emits:
+Reads the DTCG 2025.10 palette
+`documentation/carbon/packages/colors/tokens/colors.tokens.json` (Apache-2.0).
+Carbon v11.118.0 and earlier have no `tokens/` file; until #444 bumps the pin,
+`carbon_legacy_dtcg` converts their `src/dtcg/colors.json` instead. Emits:
   - lib/src/foundations/colors.dart   (the `CarbonColors` constants)
   - test/foundations/colors_test.dart (an exhaustive value lock)
 
@@ -16,10 +18,11 @@ import json
 import re
 from pathlib import Path
 
-from generation_check import run_generation, write_generated, remove_generated
+import carbon_legacy_dtcg
+from generation_check import run_generation, write_generated
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "documentation/carbon/packages/colors/src/dtcg/colors.json"
+PACKAGE = ROOT / "documentation/carbon/packages/colors"
 LIB_OUT = ROOT / "lib/src/foundations/colors.dart"
 TEST_OUT = ROOT / "test/foundations/colors_test.dart"
 
@@ -57,21 +60,46 @@ def doc_for(name: str, argb: str) -> str:
     return f"  /// Carbon `{name}` swatch ({hex_str})."
 
 
-def parse() -> list[tuple[str, str]]:
+def color_hex(value) -> str:
+    """Returns the `hex` member of a DTCG 2025.10 sRGB color object.
+
+    Raises a [ValueError] for any other color value.
+    """
+    if not (
+        isinstance(value, dict)
+        and value.get("colorSpace") == "srgb"
+        and isinstance(value.get("hex"), str)
+    ):
+        raise ValueError(f"unsupported color: {value}")
+    return value["hex"]
+
+
+def load(package: Path = PACKAGE) -> dict:
+    """Reads the palette document from a Carbon `colors` package."""
+    source = package / "tokens/colors.tokens.json"
+    if source.is_file():
+        return json.loads(source.read_text())
+    # TEMPORARY (#444): Carbon <= v11.118.0 has only src/dtcg/colors.json.
+    return carbon_legacy_dtcg.palette(package)
+
+
+def parse(data: dict | None = None) -> list[tuple[str, str]]:
+    """Returns `(name, 0xAARRGGBB)` swatches in source order."""
     entries = []
 
     def visit(node, path=()):
         if "$value" in node:
             name = "".join(path)
-            entries.append((name, to_argb(node["$value"])))
+            argb = to_argb(color_hex(node["$value"]))
+            entries.append((name, argb))
             # Upstream js-colors.js keeps these public compatibility aliases.
             if name in ("black", "white"):
-                entries.append(("black100" if name == "black" else "white0", to_argb(node["$value"])))
+                entries.append(("black100" if name == "black" else "white0", argb))
         for key, child in node.items():
             if not key.startswith("$") and isinstance(child, dict):
                 visit(child, (*path, key))
 
-    visit(json.loads(SRC.read_text()))
+    visit(load() if data is None else data)
     return entries
 
 

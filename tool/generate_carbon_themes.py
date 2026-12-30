@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Generate the ported Carbon theme tokens from authoritative DTCG JSON.
 
-Reads themes/src/dtcg/themes.json and the button, tag, notification, status,
-and content-switcher
-component files. Resolves palette/theme aliases, per-theme alpha modifiers,
-and DTCG color objects into CarbonThemeData and exhaustive value tests.
-Syntax and chat tokens beyond the shipped chat button remain out of scope.
+Walks `themes/tokens/themes.resolver.json` (DTCG 2025.10): the palette set and,
+per theme, the theme, button, tag, notification, status and content-switcher
+token files. Resolves palette and token aliases, JSON-pointer `$ref` colors
+with their own `alpha`, and sRGB color objects into CarbonThemeData and
+exhaustive value tests. The experimental v12 tokens under `tokens/next/` have
+their own resolver and are not read. Syntax and chat tokens beyond the shipped
+chat button remain out of scope.
+
+Carbon v11.118.0 and earlier have no `tokens/` directory; until #444 bumps the
+pin, `carbon_legacy_dtcg` converts their `src/dtcg` files instead.
 
 Run from the repository root: python3 tool/generate_carbon_themes.py
 """
@@ -14,14 +19,16 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
-from generation_check import run_generation, write_generated, remove_generated
+import carbon_legacy_dtcg
+from generation_check import run_generation, write_generated
 
-from generate_carbon_colors import parse as parse_colors
+from generate_carbon_colors import color_hex, load as load_palette, parse as parse_colors
 
 ROOT = Path(__file__).resolve().parent.parent
-THEME_DIR = ROOT / "documentation/carbon/packages/themes/src"
+PACKAGE = ROOT / "documentation/carbon/packages/themes"
 THEMES = {"white": "white", "gray10": "g10", "gray90": "g90", "gray100": "g100"}
 TITLES = {"white": "White", "gray10": "Gray 10", "gray90": "Gray 90", "gray100": "Gray 100"}
 LIB_OUT = ROOT / "lib/src/theme/carbon_theme_data.dart"
@@ -263,48 +270,138 @@ def camel(path: str) -> str:
     return re.sub(r"[.-]([a-z0-9])", lambda match: match[1].upper(), path)
 
 
-def flatten_tokens(node: dict, path: tuple = ()) -> dict:
-    """Keep dual-role nodes: a token may also contain child tokens."""
-    tokens = {}
-    if "carbon.themes" in node.get("$extensions", {}):
-        tokens[".".join(path)] = node
+@dataclass(frozen=True)
+class ThemeValue:
+    """One theme's value for a token: an alias or a literal hex color.
+
+    [alpha] is the token's own opacity, applied after resolving the color.
+    """
+
+    reference: str | None = None
+    hex: str | None = None
+    alpha: float | None = None
+
+
+def load_documents(package: Path = PACKAGE) -> tuple[dict, dict[str, list[dict]]]:
+    """Returns the palette and each theme's token documents in resolver order."""
+    source = package / "tokens/themes.resolver.json"
+    if not source.is_file():
+        # TEMPORARY (#444): Carbon <= v11.118.0 has only src/dtcg sources.
+        palette = load_palette(package.parent / "colors")
+        return palette, carbon_legacy_dtcg.themes(package, THEMES.values())
+    resolver = json.loads(source.read_text())
+
+    def read(entries, context):
+        documents = []
+        for entry in entries:
+            if set(entry) != {"$ref"}:
+                raise ValueError(f"unsupported resolver source in {context}: {entry}")
+            documents.append(json.loads((source.parent / entry["$ref"]).read_text()))
+        return documents
+
+    palette = {}
+    for document in read(resolver["sets"]["palette"]["sources"], "palette"):
+        palette.update(document)
+    contexts = resolver["modifiers"]["theme"]["contexts"]
+    missing = [slug for slug in THEMES.values() if slug not in contexts]
+    if missing:
+        raise ValueError(f"resolver has no theme context for {missing}")
+    return palette, {slug: read(contexts[slug], slug) for slug in THEMES.values()}
+
+
+def _token_nodes(node: dict, path: tuple = ()):
+    if "$value" in node:
+        yield path, node
+        return
     for key, child in node.items():
         if not key.startswith("$") and isinstance(child, dict):
-            tokens.update(flatten_tokens(child, (*path, key)))
-    return tokens
+            yield from _token_nodes(child, (*path, key))
 
 
-def resolve_token(path, theme, tokens, palette, visiting=()):
-    if path in visiting:
-        raise ValueError(f"cyclic token reference: {path}")
-    extensions = tokens[path]["$extensions"]
-    values = extensions["carbon.themes"]
-    if theme not in values:
-        # Upstream does not define status outlines on either dark theme.
-        if camel(path) in NULLABLE_TOKENS and theme in ("g90", "g100"):
+def _pointer_token(pointer, member: str, find) -> tuple:
+    """Returns the token path a `#/<token>/$value/<member>` pointer selects."""
+    if not isinstance(pointer, dict) or set(pointer) != {"$ref"}:
+        raise ValueError(f"unsupported {member} reference: {pointer}")
+    reference = pointer["$ref"]
+    parts = [part.replace("~1", "/").replace("~0", "~") for part in reference.split("/")]
+    if parts[0] != "#" or len(parts) < 4 or parts[-2:] != ["$value", member]:
+        raise ValueError(f"unsupported {member} reference: {reference}")
+    path = tuple(parts[1:-2])
+    node = find(path)
+    # A pointer may select an alias token's value; the alias resolves later.
+    if node is None or (isinstance(node["$value"], dict) and member not in node["$value"]):
+        raise ValueError(f"unresolved reference: {reference}")
+    return path
+
+
+def theme_value(value, find) -> ThemeValue:
+    """Parses a DTCG 2025.10 color `$value`.
+
+    [find] returns the token node at a path, or None, for JSON pointers.
+    """
+    if isinstance(value, str) and value.startswith("{") and value.endswith("}"):
+        return ThemeValue(reference=value[1:-1])
+    if isinstance(value, dict) and isinstance(value.get("colorSpace"), dict):
+        if not set(value) <= {"colorSpace", "components", "alpha"}:
+            raise ValueError(f"unsupported color reference: {value}")
+        path = _pointer_token(value["colorSpace"], "colorSpace", find)
+        if _pointer_token(value.get("components"), "components", find) != path:
+            raise ValueError(f"color references name different tokens: {value}")
+        return ThemeValue(reference=".".join(path), alpha=value.get("alpha"))
+    return ThemeValue(hex=color_hex(value), alpha=value.get("alpha"))
+
+
+def theme_tokens(documents: list[dict], palette: dict) -> dict[str, ThemeValue]:
+    """Returns one theme's tokens by camel-case name.
+
+    JSON pointers resolve against the theme's tokens and the [palette]
+    document, as in the resolved token tree of Carbon's resolver.
+    """
+    nodes, by_path = {}, {}
+    for document in documents:
+        for path, node in _token_nodes(document):
+            name = camel(".".join(path))
+            if name in nodes:
+                raise ValueError(f"duplicate theme token: {name}")
+            nodes[name] = node
+            by_path[path] = node
+    palette_paths = dict(_token_nodes(palette))
+    shadowed = sorted(".".join(path) for path in by_path if path in palette_paths)
+    if shadowed:
+        raise ValueError(f"theme tokens shadow the palette: {shadowed}")
+
+    def find(path):
+        return by_path.get(path) or palette_paths.get(path)
+
+    return {name: theme_value(node["$value"], find) for name, node in nodes.items()}
+
+
+def resolve_token(name, theme, tokens, palette, visiting=()):
+    """Resolves token [name] in [theme] to a Dart color expression."""
+    if name in visiting:
+        raise ValueError(f"cyclic token reference: {name}")
+    value = tokens.get(name)
+    if value is None:
+        # Carbon <= v11.118.0 omits status outlines on both dark themes.
+        if name in NULLABLE_TOKENS and theme in ("g90", "g100"):
             return "null"
         # _notification.scss supplies layer-hover on dark action surfaces.
-        if path != "notification.action-hover" or theme not in ("g90", "g100"):
-            raise ValueError(f"missing {theme} value for {path}")
-        return resolve_token("layer.hover.01", theme, tokens, palette, (*visiting, path))
-    value = values[theme]
-    alpha = extensions.get("org.carbon", {}).get("alphaModifiers", {}).get(theme)
-    if isinstance(value, dict):
-        alpha = value.get("alpha", alpha)
-        value = value["value"] if "value" in value else value["hex"]
-    if value.startswith("{"):
-        reference = value[1:-1]
-        name = camel(reference.replace(".default", ""))
-        if name in palette:
-            result = f"CarbonColors.{name}"
+        if name != "notificationActionHover" or theme not in ("g90", "g100"):
+            raise ValueError(f"missing {theme} value for {name}")
+        return resolve_token("layerHover01", theme, tokens, palette, (*visiting, name))
+    if value.reference is not None:
+        reference = camel(value.reference)
+        if reference in palette:
+            result = f"CarbonColors.{reference}"
         else:
-            result = resolve_token(reference, theme, tokens, palette, (*visiting, path))
+            result = resolve_token(reference, theme, tokens, palette, (*visiting, name))
     else:
-        if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
-            raise ValueError(f"unsupported color: {value}")
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", value.hex):
+            raise ValueError(f"unsupported color: {value.hex}")
         reverse = {hexv: name for name, hexv in reversed(list(palette.items())) if "Hover" not in name}
-        name = reverse.get(value[1:].upper())
-        result = f"CarbonColors.{name}" if name else f"const Color(0xFF{value[1:].upper()})"
+        swatch = reverse.get(value.hex[1:].upper())
+        result = f"CarbonColors.{swatch}" if swatch else f"const Color(0xFF{value.hex[1:].upper()})"
+    alpha = value.alpha
     return f"_alpha({result}, {float(alpha)})" if alpha is not None else result
 
 
@@ -313,19 +410,13 @@ def section_of(name: str) -> str:
     return match.group(0) if match else name
 
 
-def build():
-    tokens = {}
-    dtcg = THEME_DIR / "dtcg"
-    sources = [dtcg / "themes.json"]
-    sources += [dtcg / "components" / f"{name}.json" for name in ("button", "tag", "notification", "status", "content-switcher")]
-    for source in sources:
-        tokens.update(flatten_tokens(json.loads(source.read_text())))
-    paths = {camel(path): path for path in tokens}
-    palette = {name: argb[4:] for name, argb in parse_colors()}
-    resolved = {
-        field: {name: resolve_token(paths[name], slug, tokens, palette) for name in PORTED_TOKENS}
-        for field, slug in THEMES.items()
-    }
+def build(package: Path = PACKAGE):
+    palette_document, documents = load_documents(package)
+    palette = {name: argb[4:] for name, argb in parse_colors(palette_document)}
+    resolved = {}
+    for field, slug in THEMES.items():
+        tokens = theme_tokens(documents[slug], palette_document)
+        resolved[field] = {name: resolve_token(name, slug, tokens, palette) for name in PORTED_TOKENS}
     brightness = {field: "light" if field in ("white", "gray10") else "dark" for field in THEMES}
     return PORTED_TOKENS, brightness, resolved
 

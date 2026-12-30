@@ -32,17 +32,15 @@ class IndependentColorsTest(unittest.TestCase):
 
 class TokenUnitsTest(unittest.TestCase):
     def test_layout_unit_conversions_and_unknown_units(self):
-        self.assertEqual(dimension({'$type': 'dimension', '$value': '1.25rem'}), 20)
-        self.assertEqual(dimension({'$type': 'dimension', '$value': 3, '$extensions': {'carbon.layout': {'converter': 'miniUnits'}}}), 24)
+        self.assertEqual(dimension({'$type': 'dimension', '$value': {'value': 1.25, 'unit': 'rem'}}), 20)
+        self.assertEqual(dimension({'$type': 'dimension', '$value': {'value': 24, 'unit': 'px'}}), 24)
         with self.assertRaisesRegex(ValueError, 'Unsupported layout'):
-            dimension({'$type': 'dimension', '$value': '2em'})
+            dimension({'$type': 'dimension', '$value': {'value': 2, 'unit': 'em'}})
 
     def test_unknown_motion_unit_fails(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            path = Path(temporary) / 'motion.json'
-            path.write_text(json.dumps({'duration': {'fast': {'01': {'$type': 'duration', '$value': {'unit': 's', 'value': 70}}}}, 'easing': {}}))
-            with self.assertRaisesRegex(ValueError, 'Unsupported duration'):
-                parse_motion(path)
+        data = {'duration': {'fast': {'01': {'$type': 'duration', '$value': {'unit': 's', 'value': 70}}}}, 'easing': {}}
+        with self.assertRaisesRegex(ValueError, 'Unsupported duration'):
+            parse_motion(data)
 
     def test_new_motion_family_requires_public_api_review(self):
         source = 'static const Duration fast01 = Duration(milliseconds: 70);'
@@ -52,21 +50,17 @@ class TokenUnitsTest(unittest.TestCase):
     def test_layout_family_and_grid_expression_changes_fail(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
-            token = lambda value: {'$type': 'dimension', '$value': value, '$extensions': {'carbon.layout': {'converter': 'rem'}}}
+            token = lambda pixels: {'$type': 'dimension', '$value': {'value': pixels / 16, 'unit': 'rem'}}
             data = {'spacing': {'spacing-01': token(2)}, 'container': {'container-01': token(24)}, 'size': {'size-xs': token(24)}, 'icon-size': {'icon-size-01': token(16)}}
-            path = directory / 'layout.json'
-            path.write_text(json.dumps(data))
             source = '\n'.join(f'abstract final class {name} {{\n  static const double {field} = {value};\n}}' for name, field, value in [('CarbonSpacing', 'spacing01', 2), ('CarbonContainer', 'container01', 24), ('CarbonSize', 'xSmall', 24), ('CarbonIconSize', 'iconSize01', 16)])
             changed = json.loads(json.dumps(data))
             changed['spacing']['spacing-14'] = token(160)
-            path.write_text(json.dumps(changed))
             with self.assertRaisesRegex(ValueError, 'family changed'):
-                emit_fixed_layout(source, path)
-            path.write_text(json.dumps(data))
+                emit_fixed_layout(source, changed)
             grid = directory / 'grid.scss'
             grid.write_text('$grid-breakpoints: (\n  sm: (\n    columns: 4,\n    margin: 0,\n    width: calc(20rem + 1px),\n  ),\n) !default;')
             with self.assertRaisesRegex(ValueError, 'Unsupported breakpoint expression'):
-                emit_fixed_layout(source, path, grid)
+                emit_fixed_layout(source, data, grid)
 
 
 if __name__ == '__main__':

@@ -160,9 +160,10 @@ Two machine-checked gates back the DoD's accessibility bullet (#226):
   theme against WCAG 2.1 — ≥4.5:1 for text, ≥3:1 for meaningful non-text.
   Upstream-inherited exceptions (placeholder text is 40%-alpha by
   definition; the dark themes' `layer03` pairings) live in an allowlist
-  that cites `documentation/carbon/packages/themes/src`; an entry whose
-  pair starts passing again fails the sweep until removed. New tokens or
-  new pairings belong in the sweep, not around it.
+  that cites Carbon's theme sources
+  (`documentation/carbon/packages/themes/tokens`, or `themes/src` before
+  v11.119); an entry whose pair starts passing again fails the sweep until
+  removed. New tokens or new pairings belong in the sweep, not around it.
 - **Guideline matchers**: each interactive component's test file calls
   `expectA11y(tester)` from `test/support/a11y.dart`, running Flutter's
   `androidTapTargetGuideline` (48×48dp) and `labeledTapTargetGuideline`.

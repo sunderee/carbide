@@ -70,12 +70,18 @@ complete family is a documented boundary rather than an implicit promise.
 | Motion durations and easing values | Complete | Six duration tokens and six productive/expressive curves. Upstream surface-dependent motion helpers and CSS transition mixins are separate APIs. |
 | Legacy v10 theme aliases | Out of scope | The package exposes current v11 semantic names rather than a second deprecated theme API. |
 
-Theme colors come from `themes/src/dtcg/themes.json` and its five component
-files (`button`, `tag`, `notification`, `status`, `content-switcher`). Fixed and
-responsive type generators read `type/src/styles.ts`; the fluid-spacing
-generator reads `layout/src/dtcg/layout.json`. Each emits value locks alongside
-its Dart data. New token families are generated from the reference source,
-with source-format regression fixtures that also run without the submodules.
+Theme colors come from Carbon's DTCG 2025.10 token files. For each theme,
+`themes/tokens/themes.resolver.json` lists `theme.tokens.json` and its five
+component files (`button`, `tag`, `notification`, `status`,
+`content-switcher`) under `themes/tokens/themes/<theme>/`. Fixed and responsive
+type generators read `type/src/styles.ts`; the layout generators read
+`layout/tokens/layout.tokens.json`. Carbon v11.118.0 and earlier, including the
+current review pin, keep these tokens in the older `src/dtcg` format instead:
+`themes/src/dtcg/themes.json` with `components/*.json`, and
+`layout/src/dtcg/layout.json`. The generators read that format through a
+temporary fallback until the pin moves. Each emits value locks alongside its
+Dart data. New token families are generated from the reference source, with
+source-format regression fixtures that also run without the submodules.
 
 ### Component token overrides
 

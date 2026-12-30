@@ -272,8 +272,9 @@ final List<_Pair> _highContrastPairs = [
 /// `'<theme>: <pair name>'`, each citing the upstream token choice.
 ///
 /// Populate only with pairs whose values match upstream exactly — a new
-/// entry requires the corresponding token in
-/// documentation/carbon/packages/themes/src to produce the same ratio.
+/// entry requires the corresponding token in Carbon's theme sources
+/// (documentation/carbon/packages/themes/tokens, or themes/src/dtcg before
+/// v11.119) to produce the same ratio.
 final Map<String, String> _allowlist = <String, String>{
   // Placeholder text is defined as 40%-alpha textPrimary in every theme —
   // sub-AA by construction (themes/src/<theme>.ts:

@@ -15,6 +15,28 @@ class DocumentationFactsTests(unittest.TestCase):
     def test_duplicate_names_fail(self):
         with self.assertRaisesRegex(ValueError, 'Duplicate'):
             artwork_count('static const CarbonIconData a = a;\nstatic const CarbonIconData a = b;')
+    def test_deprecated_rename_aliases_are_not_unique_artwork(self):
+        source = '''
+  static const CarbonIconData newName = n_.newName;
+  /// Upstream deprecation keeps its own artwork.
+  @Deprecated('Use something (else).')
+  static const CarbonIconData retired = r_.retired;
+  /// The former Carbon `old-name` icon.
+  @Deprecated(
+    'Carbon renamed this icon to new-name. Use newName instead.',
+  )
+  static const CarbonIconData oldName =
+      n_.newName;
+'''
+        self.assertEqual(artwork_count(source), 2)
+        check_claims('2 Carbon icons', {'icons': artwork_count(source)})
+        with self.assertRaisesRegex(ValueError, 'Stale icons count 3'):
+            check_claims('3 Carbon icons', {'icons': artwork_count(source)})
+    def test_undeprecated_aliases_and_unparsed_declarations_fail(self):
+        with self.assertRaisesRegex(ValueError, 'must be deprecated'):
+            artwork_count('static const CarbonIconData a = x_.a;\nstatic const CarbonIconData b = x_.a;')
+        with self.assertRaisesRegex(ValueError, 'Unsupported artwork declaration'):
+            artwork_count("static const CarbonIconData a = CarbonIconData(name: 'a');")
     def test_stale_counts_and_theme_names_fail(self):
         for text in ['2,673 Carbon icons', '1,564 Carbon pictograms', 'CarbideThemeData']:
             with self.subTest(text=text), self.assertRaises(ValueError):
