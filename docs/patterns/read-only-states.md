@@ -50,7 +50,8 @@ set `readOnly: true` — you do not restyle anything:
   (picker and search fields use this treatment in fluid mode too).
 - **Borders** drop to subtle to remove the "click me" affordance.
 - **Text keeps full contrast** — unlike disabled, the value is meant to
-  be read, and still passes 4.5:1.
+  be read, and still passes 4.5:1. Fluid text and password inputs show
+  the value in `text-secondary`, as upstream does.
 - **Signifier icons** (chevrons, clocks) recolor with the disabled icon
   token to show they are inert, but remain for context.
 

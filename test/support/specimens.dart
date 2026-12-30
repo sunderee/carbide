@@ -432,6 +432,12 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
     width: 320,
     child: CarbonPasswordInput(labelText: 'Password'),
   ),
+  'fluid password input': (_) => const SizedBox(
+    width: 320,
+    child: CarbonFluidForm(
+      child: CarbonPasswordInput(labelText: 'Password', initialValue: 'secret'),
+    ),
+  ),
   'table toolbar': (_) => SizedBox(
     width: 600,
     child: CarbonTableToolbar(

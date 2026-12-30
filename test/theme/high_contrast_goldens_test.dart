@@ -23,7 +23,7 @@ void main() {
       await expectThemeGoldens(
         tester,
         name: 'high_contrast_${scale == 1 ? 'normal' : 'scaled'}',
-        size: const Size(1200, 900),
+        size: const Size(1200, 1000),
         containsText: true,
         strict: true,
         directions: {TextDirection.ltr, TextDirection.rtl},

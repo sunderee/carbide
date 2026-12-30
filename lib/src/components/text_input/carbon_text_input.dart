@@ -123,6 +123,9 @@ class CarbonTextInput extends StatefulWidget {
   final bool inline;
 
   /// Uses the fluid treatment (label inside the field).
+  ///
+  /// The field is 64px tall at 1.0x and grows with scaled text. A read-only
+  /// fluid value reads in `text-secondary`, as upstream.
   final bool fluid;
 
   /// Obscures the text (used by [CarbonPasswordInput]).
@@ -132,10 +135,16 @@ class CarbonTextInput extends StatefulWidget {
   final TextInputType? keyboardType;
 
   /// An optional trailing widget inside the field (e.g. a toggle button).
+  ///
+  /// The [fluid] treatment sizes it to the field's 48px end slot for the
+  /// full field height (`_fluid-text-input.scss`); the value then stops
+  /// `spacing-08` from the end.
   final Widget? trailing;
 
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered in
   /// the field per upstream's `decorator` prop; adds the AI aura treatment.
+  ///
+  /// The [fluid] treatment does not render it yet (#494).
   final Widget? aiLabel;
 
   /// Suppresses the aura while the AI label shows its revert control.
@@ -218,6 +227,14 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
       warn: widget.warn,
     );
     final bool enabled = state.canActivate;
+    final bool fluid = _fluid;
+    // _fluid-text-input.scss:58-62: a read-only fluid value reads in
+    // text-secondary; the default treatment keeps text-primary.
+    final Color valueColor = state.isDisabled
+        ? theme.textDisabled
+        : fluid && state.isReadOnly
+        ? theme.textSecondary
+        : theme.textPrimary;
 
     // The accessible label is merged onto the editable itself (the textField
     // node), so a trailing button (e.g. the password toggle) stays a
@@ -237,7 +254,7 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
           keyboardType: widget.keyboardType,
           autofocus: widget.autofocus,
           onChanged: widget.onChanged,
-          color: widget.disabled ? theme.textDisabled : theme.textPrimary,
+          color: valueColor,
           placeholderColor: theme.textPlaceholder,
           cursorColor: theme.focus,
           selectionColor: theme.focus.withValues(alpha: 0.2),
@@ -253,7 +270,7 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
       disabled: state.isDisabled,
     );
 
-    if (_fluid) {
+    if (fluid) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -264,6 +281,7 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
             disabled: state.isDisabled,
             focused: _focus.hasFocus,
             editable: editable,
+            trailing: widget.trailing,
           ),
           message,
         ],
@@ -395,8 +413,79 @@ class _Editable extends StatelessWidget {
   }
 }
 
+/// The fluid field's vertical geometry at the ambient text scale.
+///
+/// At 1.0x this is the 64px box of `_fluid-text-input.scss`: the label 13px
+/// from the top, the value 2px below it and the 32px password button 26px
+/// from the top. Scaled text grows the box by as much as the label and value
+/// lines grow (docs/text-scaling.md), and the button follows the value line.
+class _FluidMetrics {
+  const _FluidMetrics._({required this.labelGrowth, required this.valueGrowth});
+
+  factory _FluidMetrics.of(BuildContext context) {
+    final TextScaler scaler =
+        MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling;
+    if (scaler == TextScaler.noScaling) {
+      return const _FluidMetrics._(labelGrowth: 0, valueGrowth: 0);
+    }
+    // Measure the laid-out line boxes: the paragraph rounds scaled lines
+    // (a 20.8px label line lays out at 21px), so `fontSize * height` would
+    // drift. Both styles set `height`, so the line box doesn't depend on
+    // which font has loaded.
+    double line(TextStyle style, TextScaler scaler) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      );
+      final double height = painter.preferredLineHeight;
+      painter.dispose();
+      return height;
+    }
+
+    double growth(TextStyle style) =>
+        line(style, scaler) - line(style, TextScaler.noScaling);
+    return _FluidMetrics._(
+      labelGrowth: growth(CarbonTypeStyles.label01),
+      valueGrowth: growth(CarbonTypeStyles.bodyCompact01),
+    );
+  }
+
+  /// How much the label line grows beyond its 16px spec height.
+  final double labelGrowth;
+
+  /// How much the value line grows beyond its 18px spec height.
+  final double valueGrowth;
+
+  /// The label's distance from the top of the box.
+  static const double labelTop = 13;
+
+  /// The width of the trailing slot at the end edge: the 48px
+  /// `.cds--toggle-password-tooltip` box.
+  static const double trailingWidth = 48;
+
+  /// The visible password button (`2rem` square).
+  static const double toggleSize = 32;
+
+  /// The value's distance from the top of the box.
+  double get valueTop => 31 + labelGrowth;
+
+  /// The box height.
+  double get height => CarbonTextInput.fluidHeight + labelGrowth + valueGrowth;
+
+  /// The password button's distance from the top of the box.
+  double get toggleTop => 26 + labelGrowth + valueGrowth / 2;
+}
+
 /// The fluid field box: label inside, editable below, bottom border, focus
-/// ring and status icon (`fluid-text-input/_fluid-text-input.scss`).
+/// ring, status icon and an optional trailing slot
+/// (`fluid-text-input/_fluid-text-input.scss`).
+///
+/// The [trailing] widget fills the 48px-wide end slot for the whole box
+/// height, as upstream's password tooltip host does (`inline-size: 3rem`,
+/// `block-size: 4rem`, `inset-block-start: 0`, `inset-inline-end: 0`). The
+/// value then stops `spacing-08` from the end, like `.cds--password-input`,
+/// and the status icon moves inside the slot's start edge.
 class _FluidField extends StatelessWidget {
   const _FluidField({
     required this.label,
@@ -404,6 +493,7 @@ class _FluidField extends StatelessWidget {
     required this.disabled,
     required this.focused,
     required this.editable,
+    required this.trailing,
   });
 
   final String label;
@@ -411,11 +501,13 @@ class _FluidField extends StatelessWidget {
   final bool disabled;
   final bool focused;
   final Widget editable;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
+    final _FluidMetrics metrics = _FluidMetrics.of(context);
     final bool invalid = status == CarbonFieldStatus.invalid;
     final Color border = disabled
         ? const Color(0x00000000)
@@ -424,18 +516,28 @@ class _FluidField extends StatelessWidget {
     final Widget? statusIcon = status == CarbonFieldStatus.none
         ? null
         : CarbonFieldStatusIcon(status);
+    final double iconEnd = trailing == null
+        ? CarbonSpacing.spacing05
+        : _FluidMetrics.trailingWidth;
+    final double editableEnd = statusIcon != null
+        ? iconEnd + CarbonField.statusIconSize + CarbonSpacing.spacing05
+        : trailing == null
+        ? CarbonSpacing.spacing05
+        : CarbonSpacing.spacing08;
 
+    // The editable stays the second child whatever the status or trailing
+    // slot, so neither remounts it.
     Widget box = DecoratedBox(
       decoration: BoxDecoration(
         color: layer.field,
         border: Border(bottom: BorderSide(color: border)),
       ),
       child: SizedBox(
-        height: CarbonTextInput.fluidHeight,
+        height: metrics.height,
         child: Stack(
           children: <Widget>[
             PositionedDirectional(
-              top: 13,
+              top: _FluidMetrics.labelTop,
               start: CarbonSpacing.spacing05,
               child: ExcludeSemantics(
                 child: Text(
@@ -447,18 +549,24 @@ class _FluidField extends StatelessWidget {
               ),
             ),
             PositionedDirectional(
-              top: 31,
+              top: metrics.valueTop,
               start: CarbonSpacing.spacing05,
-              end: statusIcon == null
-                  ? CarbonSpacing.spacing05
-                  : CarbonSpacing.spacing09,
+              end: editableEnd,
               child: editable,
             ),
             if (statusIcon != null)
               PositionedDirectional(
-                top: 31,
-                end: CarbonSpacing.spacing05,
+                top: metrics.valueTop,
+                end: iconEnd,
                 child: statusIcon,
+              ),
+            if (trailing case final Widget trailing)
+              PositionedDirectional(
+                top: 0,
+                bottom: 0,
+                end: 0,
+                width: _FluidMetrics.trailingWidth,
+                child: trailing,
               ),
           ],
         ),
@@ -490,6 +598,13 @@ class _FluidField extends StatelessWidget {
 /// Space, pointer and accessibility actions toggle the localized label while
 /// preserving the field value. Read-only fields can reveal their value;
 /// disabled fields disable the visibility button.
+///
+/// The fluid treatment ([fluid], or an enclosing [CarbonFluidForm]) keeps the
+/// button, per upstream's `FluidTextInput isPassword`:
+///
+/// ```dart
+/// CarbonFluidForm(child: CarbonPasswordInput(labelText: 'Password'));
+/// ```
 class CarbonPasswordInput extends StatefulWidget {
   /// Creates a password input.
   const CarbonPasswordInput({
@@ -507,6 +622,7 @@ class CarbonPasswordInput extends StatefulWidget {
     this.invalidText,
     this.warn = false,
     this.warnText,
+    this.fluid = false,
     this.showPasswordLabel = 'Show password',
     this.hidePasswordLabel = 'Hide password',
     this.aiLabel,
@@ -557,6 +673,13 @@ class CarbonPasswordInput extends StatefulWidget {
   /// The warning message.
   final String? warnText;
 
+  /// Uses the fluid treatment (label inside the 64px field).
+  ///
+  /// The visibility button fills the field's 48px end slot and draws its
+  /// 32px focus ring on the value line (`_fluid-text-input.scss`). [size]
+  /// does not apply.
+  final bool fluid;
+
   /// The toggle's accessible label when the password is hidden.
   final String showPasswordLabel;
 
@@ -565,6 +688,8 @@ class CarbonPasswordInput extends StatefulWidget {
 
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered in
   /// the field per upstream's `decorator` prop; adds the AI aura treatment.
+  ///
+  /// The fluid treatment does not render it yet (#494).
   final Widget? aiLabel;
 
   /// Suppresses the aura while the AI label shows its revert control.
@@ -594,34 +719,13 @@ class _CarbonPasswordInputState extends State<CarbonPasswordInput> {
 
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    final Widget toggle = Semantics(
-      button: true,
-      enabled: !widget.disabled,
+    final Widget toggle = _VisibilityToggle(
+      obscured: _obscured,
+      disabled: widget.disabled,
+      fluid: widget.fluid || CarbonFluidForm.of(context),
+      size: widget.size,
       label: _obscured ? widget.showPasswordLabel : widget.hidePasswordLabel,
-      child: CarbonInteraction(
-        enabled: !widget.disabled,
-        onPressed: _toggleVisibility,
-        builder: (BuildContext context, Set<WidgetState> states) =>
-            CarbonFocusRing(
-              visible: states.contains(WidgetState.focused),
-              // _text-input.scss: full field height, aspect-ratio: 1, centered
-              // icon. Carbon's 32/40px densities are below the 48px guideline;
-              // the large density provides a 48px target.
-              child: SizedBox.square(
-                dimension: widget.size.height,
-                child: Center(
-                  child: CarbonIcon(
-                    _obscured ? CarbonIcons.view : CarbonIcons.viewOff,
-                    size: 16,
-                    color: widget.disabled
-                        ? theme.iconDisabled
-                        : theme.iconPrimary,
-                  ),
-                ),
-              ),
-            ),
-      ),
+      onPressed: _toggleVisibility,
     );
 
     return Semantics(
@@ -644,12 +748,84 @@ class _CarbonPasswordInputState extends State<CarbonPasswordInput> {
         invalidText: widget.invalidText,
         warn: widget.warn,
         warnText: widget.warnText,
+        fluid: widget.fluid,
         obscureText: _obscured,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
         trailing: toggle,
         aiLabel: widget.aiLabel,
         aiRevert: widget.aiRevert,
+      ),
+    );
+  }
+}
+
+/// The `View` / `ViewOff` button that reveals or hides a password.
+///
+/// By default it is a square the field's height, with the icon centered
+/// (`_text-input.scss`: full height, `aspect-ratio: 1`). Carbon's 32/40px
+/// densities are below the 48px guideline; the large density provides a
+/// 48px target.
+///
+/// In the [fluid] treatment it fills the field's 48px end slot, the
+/// `.cds--toggle-password-tooltip` box upstream marks as clickable, so the
+/// target meets 48px. The focus ring draws on the 32px button
+/// (`.cds--btn.cds--text-input--password__visibility__toggle`: `2rem`
+/// square, `inset-inline-end: $spacing-03`), which follows the value line.
+class _VisibilityToggle extends StatelessWidget {
+  const _VisibilityToggle({
+    required this.obscured,
+    required this.disabled,
+    required this.fluid,
+    required this.size,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final bool obscured;
+  final bool disabled;
+  final bool fluid;
+  final CarbonFieldSize size;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    // A press on the button counts as inside the editor's tap region, so web
+    // and desktop don't blur the editor, and commit its composition, when
+    // the value is revealed.
+    return TextFieldTapRegion(
+      child: Semantics(
+        button: true,
+        enabled: !disabled,
+        label: label,
+        child: CarbonInteraction(
+          enabled: !disabled,
+          onPressed: onPressed,
+          builder: (BuildContext context, Set<WidgetState> states) {
+            final Widget button = CarbonFocusRing(
+              visible: states.contains(WidgetState.focused),
+              child: SizedBox.square(
+                dimension: fluid ? _FluidMetrics.toggleSize : size.height,
+                child: Center(
+                  child: CarbonIcon(
+                    obscured ? CarbonIcons.view : CarbonIcons.viewOff,
+                    size: 16,
+                    color: disabled ? theme.iconDisabled : theme.iconPrimary,
+                  ),
+                ),
+              ),
+            );
+            if (!fluid) return button;
+            return Padding(
+              padding: EdgeInsets.only(
+                top: _FluidMetrics.of(context).toggleTop,
+              ),
+              child: Align(alignment: Alignment.topCenter, child: button),
+            );
+          },
+        ),
       ),
     );
   }

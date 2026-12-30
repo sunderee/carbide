@@ -79,6 +79,12 @@ final Map<String, _InvalidField> _fields = <String, _InvalidField>{
     invalid: true,
     invalidText: _error,
   ),
+  'fluid password input': () => const CarbonPasswordInput(
+    labelText: 'Example',
+    fluid: true,
+    invalid: true,
+    invalidText: _error,
+  ),
   'text area': () => const CarbonTextArea(
     labelText: 'Example',
     invalid: true,
