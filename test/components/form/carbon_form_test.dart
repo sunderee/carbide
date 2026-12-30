@@ -112,6 +112,7 @@ void main() {
     ) async {
       for (final (CarbonFieldSize size, double height)
           in <(CarbonFieldSize, double)>[
+            (CarbonFieldSize.xs, 24),
             (CarbonFieldSize.sm, 32),
             (CarbonFieldSize.md, 40),
             (CarbonFieldSize.lg, 48),
