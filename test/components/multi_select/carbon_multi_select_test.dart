@@ -468,6 +468,10 @@ void main() {
       await tester.tapAt(const Offset(4, 4));
       await tester.pump();
       expect(menu(), findsNothing);
+      // In a browser the outside tap also blurs the editor.
+      node.requestFocus();
+      await tester.pump();
+      expect(menu(), findsNothing);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
       expect(ancestorEscapes, 1);
