@@ -646,7 +646,7 @@
         "CarbonComboBox"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes sm to lg are supported; Carbon's xs is not implemented yet.",
       "story": "combo-box"
     },
     "ComboButton": {
@@ -773,7 +773,7 @@
         "CarbonDropdown"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes sm to lg are supported; Carbon's xs is not implemented yet.",
       "story": "dropdown"
     },
     "ErrorBoundary": {
@@ -788,7 +788,7 @@
         "CarbonExpandableSearch"
       ],
       "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported."
     },
     "FeatureFlags": {
       "state": "Out of scope",
@@ -1110,7 +1110,7 @@
         "CarbonMultiSelect"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes sm to lg are supported; Carbon's xs is not implemented yet.",
       "story": "multiselect"
     },
     "Notification": {
@@ -1131,7 +1131,7 @@
         "CarbonNumberInput"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported.",
       "story": "number-input"
     },
     "OrderedList": {
@@ -1223,7 +1223,7 @@
         "CarbonPasswordInput"
       ],
       "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported."
     },
     "Popover": {
       "state": "Present",
@@ -1300,7 +1300,7 @@
         "CarbonSearch"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported.",
       "story": "search"
     },
     "SecondaryButton": {
@@ -1318,7 +1318,7 @@
         "CarbonSelect"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported.",
       "story": "select"
     },
     "SelectItem": {
@@ -1478,7 +1478,7 @@
         "CarbonTextInput"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported.",
       "story": "text-input"
     },
     "Theme": {

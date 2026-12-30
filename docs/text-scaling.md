@@ -6,7 +6,7 @@ What Carbide promises when the user raises the system text scale
 ## The policy
 
 **Component chrome grows with its text.** Every spec height Carbon defines
-(buttons 48px, fields 32/40/48px, tags 24px, table rows 24–64px, side-nav
+(buttons 48px, fields 24/32/40/48px, tags 24px, table rows 24–64px, side-nav
 rows 32px, the pagination bar 48px…) is implemented as a **minimum**, not a
 ceiling. At scale 1.0 the content always fits inside the spec height, so
 components render pixel-identical to the fixed-height interpretation; under
@@ -37,6 +37,24 @@ Corollaries:
   value keeps the room the spec gives it at 1.0×. Its period selector scales
   its width with the label type.
 
+### The 24px field size
+
+`CarbonFieldSize.xs` leaves the least room of any field: 24px around an 18px
+`body-compact-01` line, or 3px above and below the text. The line grows with
+the scale and the field follows once the line no longer fits.
+
+| Scale | Value line | `xs` field |
+|---|---|---|
+| 1.0× | 18px | 24px |
+| 1.3× | about 23.4px | 24px |
+| 2.0× | 36px | 36px |
+
+The field starts growing at about 1.33×. Number-input steppers stretch to the
+field height and stay 24px wide. The password toggle and the search buttons
+stay 24px squares, centered on the line. Because targets do not grow with
+text, `xs` stays below the 48px touch-target guideline at every scale; use
+`CarbonFieldSize.lg` for touch.
+
 ## Enforcement
 
 `test/scaling/carbon_text_scaling_test.dart` pumps every specimen in
@@ -60,6 +78,10 @@ time picker's period select at both scales. It checks complete editable and
 option line boxes, popup viewport bounds, Escape dismissal and unscaled icon
 artwork. The list-box fold remains bounded and scrollable as rows grow. Viewport
 edge collisions and placement after resize are tracked separately in #335.
+
+`test/components/form/field_size_xs_test.dart` checks each `xs` field at 1.3×
+and 2.0×: the whole value line stays inside the field box, and a number
+input's value, status icon, AI label and steppers never overlap.
 
 New components join the sweep by adding a specimen to
 `test/support/specimens.dart` — the sweep, the RTL crash guard, and the
