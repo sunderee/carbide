@@ -37,6 +37,16 @@
   `WarningFilled` when invalid and `WarningAltFilled` when warned, matching
   upstream. Notifications, progress bars, inline loading and the failed icon
   indicator keep `ErrorFilled`.
+- Apply Carbon's field precedence, disabled > read-only > invalid > warning
+  (#450). A read-only or disabled text input, password input, text area,
+  number input, time picker, select, dropdown, combo box, multi-select
+  (including filterable), date picker, date range picker or slider value box
+  no longer draws the error outline, status icon or requirement text; it shows
+  its helper text instead. This covers the default and fluid treatments,
+  `CarbonField` and `CarbonListBox`. With both `disabled` and `readOnly` set,
+  fields render the disabled treatment instead of a mix of the two. The time
+  picker keeps its 4.875rem width while its feedback is hidden, and on the web
+  a disabled slider no longer reports `aria-readonly`.
 
 ## 0.5.0
 

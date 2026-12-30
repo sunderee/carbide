@@ -49,10 +49,21 @@ change the value. Clear and selection-dismiss controls are hidden or inert.
 
 Use `disabled: true` when the control is unavailable. Disabled controls skip
 keyboard traversal and use the disabled text and icon tokens. Disabled takes
-precedence when both flags are set. On callback-driven selectors (`CarbonSelect`,
-`CarbonDropdown` and `CarbonMultiSelect`), an absent `onChanged` also disables the
-control. Search and combo-box query editing retain their existing uncontrolled
-behavior when a callback is omitted.
+precedence when both flags are set: the field renders the disabled treatment
+(`field` background, transparent bottom border, `text-disabled`), never a mix
+of the two. On callback-driven selectors (`CarbonSelect`, `CarbonDropdown` and
+`CarbonMultiSelect`), an absent `onChanged` also disables the control. Search
+and combo-box query editing retain their existing uncontrolled behavior when a
+callback is omitted.
+
+Read-only and disabled fields hide validation feedback, as Carbon does. With
+`invalid` or `warn` set they draw no error outline, status icon or requirement
+text, and show `helperText` instead (in `text-disabled` when disabled). The
+full precedence is disabled > read-only > invalid > warning. It applies to the
+text-entry fields, the pickers and the `CarbonSlider` value box, default and
+fluid. Making the field editable again restores the feedback without
+remounting the editor, so focus and composition survive. The time picker keeps
+its compact width while its feedback is hidden.
 
 The picker and search family accepts a localizable `readOnlyHint` (default
 `'Read only'`). Read-only text fields expose the native read-only state; button
