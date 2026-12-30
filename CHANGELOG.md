@@ -132,6 +132,16 @@
   collapsed search now needs an `Overlay` ancestor, which `WidgetsApp`
   provides. The `CarbonTableToolbar` search keeps its current look, because
   upstream's toolbar search has no expandable magnifier.
+- A filterable `CarbonMultiSelect` shows a clear (X) control while its filter
+  has text, as Carbon v11.123.0 does (#459). Activating it clears only the
+  filter text: the selection and the menu stay as they are, and focus returns
+  to the input. A mouse press moves focus to the control and draws its 2px
+  focus ring without closing the menu. It is hidden while the picker is
+  disabled or read-only, and the new `clearFilterLabel` localizes its label.
+  Escape on an open filterable menu now also clears the filter text. On a
+  closed one it still does nothing, whereas upstream would clear the filter
+  text and the whole selection. `CarbonListBoxSelection` gained an optional
+  `focusNode` for this; `CarbonComboBox` does not pass one and is unchanged.
 
 ## 0.5.0
 

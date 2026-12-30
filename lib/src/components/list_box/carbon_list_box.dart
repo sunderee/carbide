@@ -579,6 +579,7 @@ class _CarbonListBoxMenuItemState extends State<CarbonListBoxMenuItem> {
 ///   onClear: clearQuery,
 /// )
 /// ```
+///
 /// **Advanced API.** A supported low-level building block. Prefer the family
 /// widgets or generated artwork constants unless custom composition requires it.
 /// Changes follow the published compatibility policy; advanced does not mean
