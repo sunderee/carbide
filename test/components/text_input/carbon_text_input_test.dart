@@ -290,12 +290,41 @@ void main() {
       );
     });
 
+    // The fluid password keeps its toggle (#453): default, keyboard-focused
+    // toggle, read-only, disabled and invalid. The toggle sits at the end
+    // edge, so the scene also renders RTL.
     testWidgets('fluid + password across themes', (WidgetTester tester) async {
       await expectThemeGoldens(
         tester,
         name: 'text_input_fluid_password',
         containsText: true,
-        size: const Size(340, 200),
+        size: const Size(340, 560),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
+        afterPump: (WidgetTester tester) async {
+          final Finder icon = find.descendant(
+            of: find.byWidgetPredicate(
+              (Widget widget) =>
+                  widget is CarbonPasswordInput &&
+                  widget.labelText == 'Focused toggle',
+            ),
+            matching: find.byType(CarbonIcon),
+          );
+          Focus.of(tester.element(icon)).requestFocus();
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<CarbonFocusRing>(
+                  find
+                      .ancestor(
+                        of: icon,
+                        matching: find.byType(CarbonFocusRing),
+                      )
+                      .first,
+                )
+                .visible,
+            isTrue,
+          );
+        },
         builder: (BuildContext context) => const Center(
           child: SizedBox(
             width: 300,
@@ -311,6 +340,35 @@ void main() {
                 CarbonPasswordInput(
                   labelText: 'Password',
                   initialValue: 'secret',
+                  fluid: true,
+                ),
+                SizedBox(height: 12),
+                CarbonPasswordInput(
+                  labelText: 'Focused toggle',
+                  initialValue: 'secret',
+                  fluid: true,
+                ),
+                SizedBox(height: 12),
+                CarbonPasswordInput(
+                  labelText: 'Read only',
+                  initialValue: 'secret',
+                  fluid: true,
+                  readOnly: true,
+                ),
+                SizedBox(height: 12),
+                CarbonPasswordInput(
+                  labelText: 'Disabled',
+                  initialValue: 'secret',
+                  fluid: true,
+                  disabled: true,
+                ),
+                SizedBox(height: 12),
+                CarbonPasswordInput(
+                  labelText: 'Invalid',
+                  initialValue: 'secret',
+                  fluid: true,
+                  invalid: true,
+                  invalidText: 'Required',
                 ),
               ],
             ),

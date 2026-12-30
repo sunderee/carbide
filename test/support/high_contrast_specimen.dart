@@ -101,6 +101,12 @@ class HighContrastSpecimenState extends State<HighContrastSpecimen> {
               disabled: true,
             ),
             const SizedBox(height: 16),
+            CarbonPasswordInput(
+              labelText: 'Password ${level + 1}',
+              initialValue: 'secret',
+              fluid: true,
+            ),
+            const SizedBox(height: 16),
             Row(
               children: [
                 Expanded(

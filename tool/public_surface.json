@@ -1971,7 +1971,8 @@
     "text_input": {
       "specimens": [
         "text input",
-        "password input"
+        "password input",
+        "fluid password input"
       ],
       "coverage": "Representative composition exercises the family and its visual building blocks; component suites cover individual variants."
     },
