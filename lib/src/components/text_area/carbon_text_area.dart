@@ -23,6 +23,7 @@ import '../../utils/focus_ring.dart';
 import '../../utils/native_text_composition.dart';
 import '../../utils/owned_listenable.dart';
 import '../form/carbon_form.dart';
+import '../form/field_status_icon.dart';
 import '../form/field_validation.dart';
 import 'text_area_limit.dart';
 
@@ -43,6 +44,20 @@ enum CarbonCounterMode {
 /// shown beside the label, and the [fluid] layout (label inside the box).
 /// Disabled takes precedence over read-only, and either hides the invalid
 /// and warning feedback in favor of [helperText] (Carbon v11.123.0).
+///
+/// The default treatment draws the status icon 12px from the top and 16px
+/// from the inline end: `WarningFilled` in `support-error` when [invalid],
+/// `WarningAltFilled` in `support-warning` when [warn]. Text wraps before
+/// the icon, and an [aiLabel] moves to `spacing-08` to make room for it.
+/// The fluid treatment draws no icon, as upstream.
+///
+/// ```dart
+/// CarbonTextArea(
+///   labelText: 'Description',
+///   invalid: description.isEmpty,
+///   invalidText: 'A description is required',
+/// )
+/// ```
 class CarbonTextArea extends StatefulWidget {
   /// Creates a text area.
   const CarbonTextArea({
@@ -279,6 +294,17 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
     readOnly: widget.readOnly,
   );
 
+  /// The editor's inline-end padding, reserving room for the status icon.
+  ///
+  /// Beside an AI label this is upstream's `padding-inline-end: $spacing-10`.
+  /// Upstream reserves nothing for the icon alone, so text runs under it;
+  /// `spacing-08` keeps the 16px icon at its 16px inset with an 8px gap.
+  double _endInset({required bool showsIcon}) => !showsIcon
+      ? CarbonField.paddingInline
+      : widget.aiLabel == null
+      ? CarbonSpacing.spacing08
+      : CarbonSpacing.spacing10;
+
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
@@ -290,6 +316,10 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
     );
     final bool enabled = state.canActivate;
     final bool invalid = status == CarbonFieldStatus.invalid;
+    final bool fluid = _fluid;
+    // Upstream draws the icon only on the default treatment
+    // (`normalizedInvalid && !isFluid`, TextArea.tsx).
+    final bool showsIcon = !fluid && status != CarbonFieldStatus.none;
 
     final TextStyle style = CarbonTypeStyles.bodyCompact01.copyWith(
       color: widget.disabled ? theme.textDisabled : theme.textPrimary,
@@ -363,11 +393,13 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: CarbonTextArea.minHeight),
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: CarbonField.paddingInline,
-            vertical: 11,
+          padding: EdgeInsetsDirectional.only(
+            start: CarbonField.paddingInline,
+            end: _endInset(showsIcon: showsIcon),
+            top: 11,
+            bottom: 11,
           ),
-          child: _fluid
+          child: fluid
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -387,20 +419,29 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
         ),
       ),
     );
-    if (widget.aiLabel != null) {
-      box = Stack(
-        children: <Widget>[
-          box,
-          // inset-block-start: 12px, inset-inline-end: 16px
-          // (`_text-area.scss` --slug/--decorator placement).
+    // The Stack is unconditional and the icon comes last, so toggling the
+    // validation never remounts the editor or the AI label.
+    box = Stack(
+      children: <Widget>[
+        box,
+        // inset-block-start: 12px, inset-inline-end: 16px, or 40px beside
+        // the status icon (`_text-area.scss` --decorator placement).
+        if (widget.aiLabel case final Widget aiLabel)
           PositionedDirectional(
             top: CarbonSpacing.spacing04,
-            end: CarbonSpacing.spacing05,
-            child: widget.aiLabel!,
+            end: showsIcon ? CarbonSpacing.spacing08 : CarbonSpacing.spacing05,
+            child: aiLabel,
           ),
-        ],
-      );
-    }
+        // inset-block-start: $spacing-04, inset-inline-end: the field's
+        // padding-inline (`.cds--text-area__invalid-icon`).
+        if (showsIcon)
+          PositionedDirectional(
+            top: CarbonSpacing.spacing04,
+            end: CarbonField.paddingInline,
+            child: CarbonFieldStatusIcon(status),
+          ),
+      ],
+    );
     // Keep the editor's ancestors stable when focus or validation changes;
     // replacing this wrapper would remount EditableText and close its input.
     box = CarbonFocusRing(
@@ -428,7 +469,7 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (!_fluid && (!widget.hideLabel || widget.enableCounter))
+        if (!fluid && (!widget.hideLabel || widget.enableCounter))
           _LabelRow(
             label: widget.hideLabel ? null : widget.labelText,
             disabled: widget.disabled,
