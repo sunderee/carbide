@@ -15,6 +15,8 @@
 // `expanded`, `isHighlighted`, `isSelected`, etc. (Carbon does this with a
 // Downshift hook per consumer.)
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'lazy_option_menu.dart';
@@ -556,6 +558,28 @@ class _CarbonListBoxMenuItemState extends State<CarbonListBoxMenuItem> {
 }
 
 /// The clear (X) control inside a [CarbonListBox] field.
+///
+/// Without a [focusNode] the control responds to taps and assistive
+/// technology only, as in `CarbonComboBox`. Supplying a [focusNode] makes it
+/// the focusable clear button of Carbon's FilterableMultiSelect:
+///
+/// * a mouse press moves focus to it before activation;
+/// * it draws Carbon's 2px focus outline while focused
+///   (`_list-box.scss` `.cds--list-box__selection:focus`);
+/// * Enter and Space activate it;
+/// * it is never a Tab stop, like upstream's `tabIndex={-1}` button.
+///
+/// Touch presses leave focus where it is, so a soft keyboard attached to a
+/// neighboring editor does not close and reopen around the tap.
+///
+/// ```dart
+/// CarbonListBoxSelection(
+///   focusNode: clearFocusNode,
+///   semanticLabel: 'Clear filter',
+///   onClear: clearQuery,
+/// )
+/// ```
+///
 /// **Advanced API.** A supported low-level building block. Prefer the family
 /// widgets or generated artwork constants unless custom composition requires it.
 /// Changes follow the published compatibility policy; advanced does not mean
@@ -566,10 +590,11 @@ class CarbonListBoxSelection extends StatelessWidget {
     required this.onClear,
     this.disabled = false,
     this.semanticLabel = 'Clear selection',
+    this.focusNode,
     super.key,
   });
 
-  /// Called when the control is tapped.
+  /// Called when the control is tapped or otherwise activated.
   final VoidCallback onClear;
 
   /// Whether the host control is disabled.
@@ -578,24 +603,73 @@ class CarbonListBoxSelection extends StatelessWidget {
   /// The accessible label for the clear control.
   final String semanticLabel;
 
+  /// A caller-owned node that makes the control focusable.
+  ///
+  /// The node is never disposed here. Null keeps the control out of focus.
+  final FocusNode? focusNode;
+
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: disabled ? null : onClear,
-      child: SizedBox.square(
-        // _list-box.scss: 24x24 selection button.
-        dimension: 24,
-        child: Center(
-          child: CarbonIcon(
-            CarbonIcons.close,
-            color: disabled ? theme.iconDisabled : theme.iconPrimary,
-            semanticLabel: semanticLabel,
-          ),
+    final FocusNode? node = focusNode;
+    final Widget glyph = SizedBox.square(
+      // _list-box.scss: 24x24 selection button.
+      dimension: 24,
+      child: Center(
+        child: CarbonIcon(
+          CarbonIcons.close,
+          color: disabled ? theme.iconDisabled : theme.iconPrimary,
+          semanticLabel: node == null ? semanticLabel : null,
         ),
       ),
     );
+    final Widget control = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: node != null,
+      onTap: disabled ? null : onClear,
+      child: node == null
+          ? glyph
+          : ListenableBuilder(
+              listenable: node,
+              builder: (BuildContext context, Widget? child) =>
+                  CarbonFocusRing(visible: node.hasFocus, child: child!),
+              child: glyph,
+            ),
+    );
+    if (node == null) return control;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: !disabled,
+      label: semanticLabel,
+      onTap: disabled ? null : onClear,
+      child: Focus(
+        focusNode: node,
+        skipTraversal: true,
+        canRequestFocus: !disabled,
+        onKeyEvent: _onKey,
+        child: Listener(
+          onPointerDown: (PointerDownEvent event) {
+            if (!disabled && event.kind == PointerDeviceKind.mouse) {
+              node.requestFocus();
+            }
+          },
+          child: control,
+        ),
+      ),
+    );
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (disabled || event is! KeyDownEvent) return KeyEventResult.ignored;
+    final LogicalKeyboardKey key = event.logicalKey;
+    if (key != LogicalKeyboardKey.enter &&
+        key != LogicalKeyboardKey.numpadEnter &&
+        key != LogicalKeyboardKey.space) {
+      return KeyEventResult.ignored;
+    }
+    onClear();
+    return KeyEventResult.handled;
   }
 }
 
