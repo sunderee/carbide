@@ -3,7 +3,12 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 
+import 'dart:ui' show Tristate;
+
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsData;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -416,6 +421,174 @@ void main() {
       await tester.tap(find.byType(CarbonListBoxSelection));
       expect(clears, 1);
       handle.dispose();
+    });
+
+    testWidgets('without a focus node a mouse press never takes focus (#459)', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Focus(
+                focusNode: other,
+                child: const SizedBox.square(dimension: 8),
+              ),
+              CarbonListBoxSelection(onClear: () {}),
+            ],
+          ),
+        ),
+      );
+      other.requestFocus();
+      await tester.pump();
+      await tester.tap(
+        find.byType(CarbonListBoxSelection),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      expect(other.hasPrimaryFocus, isTrue);
+      expect(
+        find.descendant(
+          of: find.byType(CarbonListBoxSelection),
+          matching: find.byType(CarbonFocusRing),
+        ),
+        findsNothing,
+      );
+    });
+
+    group('with a focus node (FilterableMultiSelect, #459)', () {
+      CarbonFocusRing ring(WidgetTester tester) => tester.widget(
+        find.descendant(
+          of: find.byType(CarbonListBoxSelection),
+          matching: find.byType(CarbonFocusRing),
+        ),
+      );
+
+      Future<FocusNode> pump(
+        WidgetTester tester, {
+        VoidCallback? onClear,
+        bool disabled = false,
+      }) async {
+        final FocusNode node = FocusNode();
+        addTearDown(node.dispose);
+        await tester.pumpWidget(
+          _host(
+            Align(
+              child: CarbonListBoxSelection(
+                focusNode: node,
+                disabled: disabled,
+                semanticLabel: 'Clear filter',
+                onClear: onClear ?? () {},
+              ),
+            ),
+          ),
+        );
+        return node;
+      }
+
+      testWidgets('a mouse press focuses it and draws the 2px focus outline', (
+        WidgetTester tester,
+      ) async {
+        final FocusNode node = await pump(tester);
+        expect(ring(tester).visible, isFalse);
+        final TestGesture gesture = await tester.startGesture(
+          tester.getCenter(find.byType(CarbonListBoxSelection)),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        expect(node.hasPrimaryFocus, isTrue);
+        // `.cds--list-box__selection:focus { @include focus-outline('outline') }`
+        // is a 2px inset $focus outline with no inner ring.
+        expect(ring(tester).visible, isTrue);
+        expect(ring(tester).thickness, 2);
+        expect(ring(tester).inset, isFalse);
+        expect(
+          tester.getSize(find.byType(CarbonListBoxSelection)),
+          const Size(24, 24),
+        );
+        await gesture.up();
+        await tester.pump();
+      });
+
+      testWidgets('a touch press leaves focus where it is', (
+        WidgetTester tester,
+      ) async {
+        int clears = 0;
+        final FocusNode node = await pump(tester, onClear: () => clears++);
+        await tester.tap(find.byType(CarbonListBoxSelection));
+        await tester.pump();
+        expect(node.hasFocus, isFalse);
+        expect(clears, 1);
+      });
+
+      testWidgets('Enter and Space activate it; it is not a Tab stop', (
+        WidgetTester tester,
+      ) async {
+        int clears = 0;
+        final FocusNode node = await pump(tester, onClear: () => clears++);
+        expect(node.skipTraversal, isTrue);
+        node.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
+        expect(clears, 3);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        expect(clears, 3);
+      });
+
+      testWidgets('exposes one focusable button with the label', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        int clears = 0;
+        await pump(tester, onClear: () => clears++);
+        final Finder clear = find.bySemanticsLabel('Clear filter');
+        expect(clear, findsOneWidget);
+        final SemanticsData data = tester
+            .getSemantics(clear)
+            .getSemanticsData();
+        expect(data.flagsCollection.isButton, isTrue);
+        expect(data.flagsCollection.isImage, isFalse);
+        expect(data.flagsCollection.isFocused, isNot(Tristate.none));
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        tester.semantics.tap(find.semantics.byLabel('Clear filter'));
+        expect(clears, 1);
+        handle.dispose();
+      });
+
+      testWidgets('disabled: no focus, activation or tap action', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        int clears = 0;
+        final FocusNode node = await pump(
+          tester,
+          disabled: true,
+          onClear: () => clears++,
+        );
+        await tester.tap(
+          find.byType(CarbonListBoxSelection),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        node.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        expect(node.hasFocus, isFalse);
+        expect(clears, 0);
+        expect(
+          tester
+              .getSemantics(find.bySemanticsLabel('Clear filter'))
+              .getSemanticsData()
+              .hasAction(SemanticsAction.tap),
+          isFalse,
+        );
+        handle.dispose();
+      });
     });
   });
 
