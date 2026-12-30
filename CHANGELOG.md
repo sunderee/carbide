@@ -67,6 +67,24 @@
   field still draws no in-field icon. A read-only or disabled field hides its
   warning and keeps 4.875rem. Both widths are now minimums: under text scaling
   the field grows by as much as an `hh:mm` value does instead of clipping it.
+- `CarbonPasswordInput` keeps its visibility toggle in the fluid treatment, as
+  upstream's `FluidTextInput isPassword` does (#453). Before, a password inside
+  `CarbonFluidForm` was obscured with no way to reveal it. It also gains a
+  `fluid` flag. The toggle fills the field's 48px end slot for the full height,
+  so its target meets 48px, and its 32px focus ring sits 26px from the top and
+  8px from the end. Traversal, read-only reveal and disabled behavior match the
+  default treatment, and toggling never remounts the editor. The fluid
+  `CarbonTextInput` now renders `trailing` in that slot, and its in-field
+  status icon moves inside the slot when one is present.
+- The fluid text input grows with scaled text: 64px is now a minimum. Before,
+  the label and value overlapped and the value clipped at the bottom edge. At
+  1.0× nothing changes. A read-only fluid value now reads in `text-secondary`,
+  as upstream (`_fluid-text-input.scss`).
+- Clicking the password visibility button no longer blurs the editor on web
+  and desktop, so focus and any IME composition survive the reveal. This
+  applies to the default and fluid treatments.
+- The fluid text input and password input still don't render `aiLabel`;
+  #494 tracks it.
 
 ## 0.5.0
 

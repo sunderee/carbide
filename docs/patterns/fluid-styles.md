@@ -54,6 +54,11 @@ CarbonTextInput(labelText: 'Email', fluid: true)
 `CarbonFluidForm` is an `InheritedWidget` flag; a field is fluid when
 either the scope encloses it or its own `fluid` parameter is set.
 
+`CarbonPasswordInput` keeps its show/hide button in the fluid treatment.
+The button fills the field's 48px end slot and follows the editor in
+keyboard traversal. Read-only fields can still reveal their value, and
+disabled fields disable the button.
+
 ## When to use fluid
 
 - Expressive, focal moments: sign-in panels, first-run setup, a single
@@ -101,6 +106,10 @@ example the fluid `TimePicker` inside `FluidDatePicker` compositions);
 in Carbide fluidity is limited to the field family listed above.
 `CarbonSlider` and `CarbonFileUploader` have no fluid treatment, same as
 upstream.
+
+The fluid `CarbonTextInput` and `CarbonPasswordInput` don't render an
+`aiLabel` yet; [#494](https://github.com/sunderee/carbide/issues/494)
+tracks it.
 
 ## Related
 
