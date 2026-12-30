@@ -20,6 +20,11 @@
 // `enable-v12-autoalign` flagged behavior for OverflowMenu, adopted for
 // consistency with MenuButton and ComboButton, which fit the viewport
 // natively upstream (ADR 0002).
+//
+// Focus returns to the trigger however the menu opened. Upstream focuses the
+// trigger on a primary mousedown so Menu's `focusReturn` captures it
+// (react/src/internal/useAttachedMenu.ts:87-100 @ v11.123.0, Carbon PR
+// 23734); here the anchor owns a trigger focus node and restores to it.
 
 import 'package:flutter/widgets.dart';
 
@@ -89,7 +94,10 @@ class CarbonOverflowMenu extends StatelessWidget {
   /// An optional caller-owned trigger focus node used for focus restoration.
   ///
   /// A [triggerBuilder] should attach this same node to its custom button.
-  /// When omitted, keyboard dismissal returns to the focus captured on open.
+  /// When omitted, the built-in trigger uses a node the menu owns, so
+  /// dismissal returns focus to the trigger after a pointer or keyboard open.
+  /// A custom [triggerBuilder] without this node falls back to the focus
+  /// captured on open.
   final FocusNode? focusNode;
 
   /// Builds an optional custom trigger from its open state and toggle action.
@@ -102,24 +110,31 @@ class CarbonOverflowMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Widget Function(BuildContext, bool, VoidCallback)? custom =
+        triggerBuilder;
     return _AnchoredMenu(
       items: items,
       menuSize: size,
       menuAlignment: menuAlignment,
       menuSide: menuSide,
       focusNode: focusNode,
-      triggerBuilder:
-          triggerBuilder ??
-          (BuildContext context, bool open, VoidCallback toggle) =>
-              CarbonButton.iconOnly(
-                icon: CarbonIcons.overflowMenuVertical,
-                iconDescription: iconDescription,
-                kind: CarbonButtonKind.ghost,
-                size: buttonSize,
-                focusNode: focusNode,
-                isSelected: open,
-                onPressed: toggle,
-              ),
+      triggerBuilder: custom != null
+          ? (BuildContext context, bool open, VoidCallback toggle, _) =>
+                custom(context, open, toggle)
+          : (
+              BuildContext context,
+              bool open,
+              VoidCallback toggle,
+              FocusNode trigger,
+            ) => CarbonButton.iconOnly(
+              icon: CarbonIcons.overflowMenuVertical,
+              iconDescription: iconDescription,
+              kind: CarbonButtonKind.ghost,
+              size: buttonSize,
+              focusNode: trigger,
+              isSelected: open,
+              onPressed: toggle,
+            ),
     );
   }
 }
@@ -166,12 +181,18 @@ class CarbonMenuButton extends StatelessWidget {
       menuSize: menuSize,
       menuAlignment: menuAlignment,
       menuSide: menuSide,
-      triggerBuilder: (BuildContext context, bool open, VoidCallback toggle) =>
-          CarbonButton(
+      triggerBuilder:
+          (
+            BuildContext context,
+            bool open,
+            VoidCallback toggle,
+            FocusNode trigger,
+          ) => CarbonButton(
             label: label,
             icon: CarbonIcons.chevronDown,
             kind: kind,
             size: size,
+            focusNode: trigger,
             onPressed: toggle,
           ),
     );
@@ -243,22 +264,37 @@ class CarbonComboButton extends StatelessWidget {
             menuAlignment: menuAlignment,
             menuSide: menuSide,
             triggerBuilder:
-                (BuildContext context, bool open, VoidCallback toggle) =>
-                    CarbonButton.iconOnly(
-                      icon: CarbonIcons.chevronDown,
-                      iconDescription: menuLabel,
-                      kind: kind,
-                      size: size,
-                      // isSelected only applies to ghost buttons.
-                      isSelected: kind == CarbonButtonKind.ghost && open,
-                      onPressed: toggle,
-                    ),
+                (
+                  BuildContext context,
+                  bool open,
+                  VoidCallback toggle,
+                  FocusNode trigger,
+                ) => CarbonButton.iconOnly(
+                  icon: CarbonIcons.chevronDown,
+                  iconDescription: menuLabel,
+                  kind: kind,
+                  size: size,
+                  focusNode: trigger,
+                  // isSelected only applies to ghost buttons.
+                  isSelected: kind == CarbonButtonKind.ghost && open,
+                  onPressed: toggle,
+                ),
           ),
         ],
       ),
     );
   }
 }
+
+/// Builds a menu trigger from its open state, toggle action and focus node.
+///
+/// Built-in triggers attach [trigger] so dismissal can return focus to them.
+typedef _TriggerBuilder = Widget Function(
+  BuildContext context,
+  bool open,
+  VoidCallback toggle,
+  FocusNode trigger,
+);
 
 /// Shared anchoring: a trigger that opens a [CarbonMenu] in an overlay beneath
 /// it, dismissing on outside tap or the menu's own close.
@@ -279,8 +315,7 @@ class _AnchoredMenu extends StatefulWidget {
 
   /// Pins the menu to a side. Null prefers below and adapts to the viewport.
   final CarbonOverlaySide? menuSide;
-  final Widget Function(BuildContext context, bool open, VoidCallback toggle)
-  triggerBuilder;
+  final _TriggerBuilder triggerBuilder;
 
   @override
   State<_AnchoredMenu> createState() => _AnchoredMenuState();
@@ -290,14 +325,32 @@ class _AnchoredMenuState extends State<_AnchoredMenu> {
   final OverlayPortalController _overlay = OverlayPortalController();
   final LayerLink _link = LayerLink();
   final Object _group = UniqueKey();
+  FocusNode? _ownedTrigger;
   FocusNode? _launcher;
+
+  /// The caller's trigger node, or one this menu owns for built-in triggers.
+  FocusNode get _trigger =>
+      widget.focusNode ??
+      (_ownedTrigger ??= FocusNode(debugLabel: 'Carbon menu trigger'));
+
+  @override
+  void dispose() {
+    _ownedTrigger?.dispose();
+    super.dispose();
+  }
 
   void _toggle() {
     _overlay.isShowing ? _close() : _open();
   }
 
   void _open() {
-    _launcher = widget.focusNode ?? FocusManager.instance.primaryFocus;
+    // A pointer tap does not focus the trigger, so the focus captured here
+    // would be whatever was focused before. Prefer the mounted trigger node;
+    // a custom trigger without one keeps the captured focus.
+    final FocusNode trigger = _trigger;
+    _launcher = (trigger.context?.mounted ?? false)
+        ? trigger
+        : FocusManager.instance.primaryFocus;
     _overlay.show();
     setState(() {});
   }
@@ -319,7 +372,12 @@ class _AnchoredMenuState extends State<_AnchoredMenu> {
         child: OverlayPortal(
           controller: _overlay,
           overlayChildBuilder: _buildMenu,
-          child: widget.triggerBuilder(context, _overlay.isShowing, _toggle),
+          child: widget.triggerBuilder(
+            context,
+            _overlay.isShowing,
+            _toggle,
+            _trigger,
+          ),
         ),
       ),
     );

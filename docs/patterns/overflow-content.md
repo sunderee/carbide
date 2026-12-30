@@ -58,7 +58,9 @@ only produces the last one, so the first two need string preprocessing:
 
 An ellipsis button that *does* something — collapsing a set of actions
 or hidden items — is not truncation. Use `CarbonOverflowMenu`, which
-renders the standard `⋮` icon button and opens a `CarbonMenu`:
+renders the standard `⋮` icon button and opens a `CarbonMenu`. However the
+menu opens, by keyboard or pointer, Escape or choosing an item returns focus
+to the trigger:
 
 ```dart
 CarbonOverflowMenu(
