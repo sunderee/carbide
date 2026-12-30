@@ -20,11 +20,13 @@ import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
 import '../../utils/owned_listenable.dart';
 import '../form/carbon_form.dart';
 import '../form/field_status_icon.dart';
+import '../form/field_validation.dart';
 
 /// A Carbon text input.
 ///
@@ -36,7 +38,8 @@ import '../form/field_status_icon.dart';
 /// bottom border, focus ring, status icon) around an `EditableText`. Supports
 /// the full state matrix — disabled, read-only, invalid, warning — plus the
 /// [inline] (label beside the field) and [fluid] (label inside the field)
-/// layouts.
+/// layouts. Disabled takes precedence over read-only, and either hides the
+/// invalid and warning feedback in favor of [helperText].
 class CarbonTextInput extends StatefulWidget {
   /// Creates a text input.
   const CarbonTextInput({
@@ -88,13 +91,14 @@ class CarbonTextInput extends StatefulWidget {
   /// Placeholder shown when the field is empty.
   final String? placeholder;
 
-  /// Helper text beneath the field (hidden when invalid/warn).
+  /// Helper text beneath the field, replaced by the invalid or warning
+  /// message while the field is editable.
   final String? helperText;
 
   /// The field size.
   final CarbonFieldSize size;
 
-  /// Whether the field is disabled.
+  /// Whether the field is disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Whether the field is read-only.
@@ -199,16 +203,21 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
     }
   }
 
-  CarbonFieldStatus get _status => widget.invalid
-      ? CarbonFieldStatus.invalid
-      : widget.warn
-      ? CarbonFieldStatus.warning
-      : CarbonFieldStatus.none;
+  CarbonControlState get _state => CarbonControlState.resolve(
+    hasCallback: true,
+    disabled: widget.disabled,
+    readOnly: widget.readOnly,
+  );
 
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final bool enabled = !widget.disabled && !widget.readOnly;
+    final CarbonControlState state = _state;
+    final CarbonFieldStatus status = state.fieldStatus(
+      invalid: widget.invalid,
+      warn: widget.warn,
+    );
+    final bool enabled = state.canActivate;
 
     // The accessible label is merged onto the editable itself (the textField
     // node), so a trailing button (e.g. the password toggle) stays a
@@ -236,16 +245,13 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
       ),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!, disabled: widget.disabled)
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: state.isDisabled,
+    );
 
     if (_fluid) {
       return Column(
@@ -254,21 +260,21 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
         children: <Widget>[
           _FluidField(
             label: widget.labelText,
-            status: _status,
-            disabled: widget.disabled,
+            status: status,
+            disabled: state.isDisabled,
             focused: _focus.hasFocus,
             editable: editable,
           ),
-          ?message,
+          message,
         ],
       );
     }
 
     final Widget field = CarbonField(
       size: widget.size,
-      status: _status,
-      disabled: widget.disabled,
-      readOnly: widget.readOnly,
+      status: status,
+      disabled: state.isDisabled,
+      readOnly: state.isReadOnly,
       focused: _focus.hasFocus,
       trailing: widget.trailing,
       aiLabel: widget.aiLabel,
@@ -296,7 +302,7 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[field, ?message],
+                  children: <Widget>[field, message],
                 ),
               ),
             ],
@@ -307,7 +313,7 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
             children: <Widget>[
               if (label != null) ExcludeSemantics(child: label),
               field,
-              ?message,
+              message,
             ],
           );
 

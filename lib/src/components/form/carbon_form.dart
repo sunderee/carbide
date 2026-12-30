@@ -21,6 +21,7 @@ import '../../foundations/typography.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import 'field_status_icon.dart';
 
@@ -42,6 +43,10 @@ enum CarbonFieldSize {
 }
 
 /// The validation state of a field.
+///
+/// Read-only and disabled fields draw [none] whatever their `invalid` and
+/// `warn` flags say, and invalid beats warning (Carbon's
+/// `useNormalizedInputProps`).
 enum CarbonFieldStatus {
   /// No validation messaging.
   none,
@@ -85,7 +90,8 @@ class CarbonFormLabel extends StatelessWidget {
 /// Helper text shown beneath a field (`helper-text-01`, `text-helper`).
 ///
 /// Carries the spec's 4px (`spacing-02`) top margin. Replaced by
-/// [CarbonFieldRequirement] when the field is invalid or in warning.
+/// [CarbonFieldRequirement] when an editable field is invalid or in warning;
+/// read-only and disabled fields keep it.
 class CarbonHelperText extends StatelessWidget {
   /// Creates helper text.
   const CarbonHelperText(this.text, {super.key, this.disabled = false});
@@ -267,10 +273,13 @@ class CarbonFluidForm extends InheritedWidget {
 /// Per `_text-input.scss`:
 /// * enabled → `field` bg, `border-strong` bottom border, `text-primary`;
 /// * disabled → `field` bg, transparent bottom border, `text-disabled`;
+///   disabled wins when [readOnly] is also set;
 /// * read-only → transparent bg, `border-subtle` bottom border;
 /// * invalid → 2px `support-error` outline (focus wins when focused) +
 ///   `WarningFilled` in `support-error`;
 /// * warning → `WarningAltFilled` (the bottom border stays `border-strong`);
+/// * read-only or disabled → no outline or icon for [status], as upstream
+///   suppresses validation on fields the user can't edit;
 /// * with [aiLabel] → the bottom-anchored AI aura gradient and the
 ///   `ai-border-strong` bottom border, with the label rendered nearest the
 ///   end edge (the status icon shifts inward). [aiRevert] suppresses the
@@ -297,10 +306,10 @@ class CarbonField extends StatelessWidget {
   /// The field height.
   final CarbonFieldSize size;
 
-  /// The validation status.
+  /// The validation status, drawn only while the field is editable.
   final CarbonFieldStatus status;
 
-  /// Whether the field is disabled.
+  /// Whether the field is disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Whether the field is read-only.
@@ -351,24 +360,34 @@ class CarbonField extends StatelessWidget {
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool invalid = status == CarbonFieldStatus.invalid;
+    final CarbonControlState state = CarbonControlState.resolve(
+      hasCallback: true,
+      disabled: disabled,
+      readOnly: readOnly,
+    );
+    final CarbonFieldStatus shown = state.showsValidation
+        ? status
+        : CarbonFieldStatus.none;
+    final bool invalid = shown == CarbonFieldStatus.invalid;
 
     // The AI treatment: the aura gradient over the field background and
     // the ai-border-strong bottom border, unless a revert control shows.
-    final bool ai = aiLabel != null && !aiRevert && !readOnly;
+    final bool ai = aiLabel != null && !aiRevert && !state.isReadOnly;
 
-    final Color background = readOnly ? const Color(0x00000000) : layer.field;
-    final Color borderColor = disabled
+    final Color background = state.isReadOnly
         ? const Color(0x00000000)
-        : readOnly
+        : layer.field;
+    final Color borderColor = state.isDisabled
+        ? const Color(0x00000000)
+        : state.isReadOnly
         ? layer.borderSubtle
         : ai
         ? theme.aiBorderStrong
         : theme.borderStrong01;
 
-    final Widget? statusIcon = status == CarbonFieldStatus.none
+    final Widget? statusIcon = shown == CarbonFieldStatus.none
         ? null
-        : CarbonFieldStatusIcon(status, size: statusIconSize);
+        : CarbonFieldStatusIcon(shown, size: statusIconSize);
 
     Widget field = DecoratedBox(
       decoration: BoxDecoration(

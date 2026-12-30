@@ -21,12 +21,14 @@ import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
 import '../../utils/native_text_composition.dart';
 import '../../utils/native_text_value.dart';
 import '../../utils/owned_listenable.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 
 /// A Carbon number input: a numeric field with increment/decrement steppers.
 ///
@@ -43,7 +45,8 @@ import '../form/carbon_form.dart';
 /// then step the clamped draft, reporting only the final value. Repeated commits
 /// without another edit or value change do not repeat the callback.
 /// Active IME composition stays a draft; candidate-selection keys do not step
-/// or commit it.
+/// or commit it. Disabled takes precedence over read-only, and either hides
+/// the invalid and warning feedback in favor of [helperText].
 class CarbonNumberInput extends StatefulWidget {
   /// Creates a number input.
   const CarbonNumberInput({
@@ -125,13 +128,14 @@ class CarbonNumberInput extends StatefulWidget {
   /// Otherwise commit displays and reports [min], or zero clamped to [max].
   final bool allowEmpty;
 
-  /// Helper text (hidden when invalid/warn).
+  /// Helper text, replaced by the invalid or warning message while the field
+  /// is editable.
   final String? helperText;
 
   /// The field size.
   final CarbonFieldSize size;
 
-  /// Whether disabled.
+  /// Whether disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Whether read-only.
@@ -356,11 +360,11 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
 
   bool get _canDecrement => _dirty || _nextStep(-1) < _stepBase;
 
-  CarbonFieldStatus get _status => widget.invalid
-      ? CarbonFieldStatus.invalid
-      : widget.warn
-      ? CarbonFieldStatus.warning
-      : CarbonFieldStatus.none;
+  CarbonControlState get _state => CarbonControlState.resolve(
+    hasCallback: true,
+    disabled: widget.disabled,
+    readOnly: widget.readOnly,
+  );
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent || widget.disabled || widget.readOnly) {
@@ -401,7 +405,12 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
     }
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool enabled = !widget.disabled && !widget.readOnly;
+    final CarbonControlState state = _state;
+    final CarbonFieldStatus status = state.fieldStatus(
+      invalid: widget.invalid,
+      warn: widget.warn,
+    );
+    final bool enabled = state.canActivate;
 
     final Widget editable = MergeSemantics(
       child: Semantics(
@@ -465,9 +474,9 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
 
     final Widget field = _NumberField(
       size: widget.size,
-      status: _status,
-      disabled: widget.disabled,
-      readOnly: widget.readOnly,
+      status: status,
+      disabled: state.isDisabled,
+      readOnly: state.isReadOnly,
       focused: _focus.hasFocus,
       editable: editable,
       steppers: steppers,
@@ -477,16 +486,13 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
       fluid: _fluid,
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!, disabled: widget.disabled)
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: state.isDisabled,
+    );
 
     return Focus(
       canRequestFocus: false,
@@ -504,7 +510,7 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
               ),
             ),
           TextFieldTapRegion(groupId: this, child: field),
-          ?message,
+          message,
         ],
       ),
     );

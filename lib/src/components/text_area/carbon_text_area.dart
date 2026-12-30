@@ -18,10 +18,12 @@ import '../../foundations/typography.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/native_text_composition.dart';
 import '../../utils/owned_listenable.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 import 'text_area_limit.dart';
 
 /// The unit used by the text-area input limit and counter.
@@ -39,6 +41,8 @@ enum CarbonCounterMode {
 /// `border-strong` bottom border, per `_text-area.scss`. Supports the full
 /// state matrix plus an optional character/word counter ([enableCounter])
 /// shown beside the label, and the [fluid] layout (label inside the box).
+/// Disabled takes precedence over read-only, and either hides the invalid
+/// and warning feedback in favor of [helperText] (Carbon v11.123.0).
 class CarbonTextArea extends StatefulWidget {
   /// Creates a text area.
   const CarbonTextArea({
@@ -96,13 +100,14 @@ class CarbonTextArea extends StatefulWidget {
   /// Placeholder shown when empty.
   final String? placeholder;
 
-  /// Helper text (hidden when invalid/warn).
+  /// Helper text, replaced by the invalid or warning message while the field
+  /// is editable.
   final String? helperText;
 
   /// The minimum visible rows.
   final int rows;
 
-  /// Whether disabled.
+  /// Whether disabled. Takes precedence over [readOnly].
   final bool disabled;
 
   /// Whether read-only.
@@ -268,18 +273,23 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
     words: widget.counterMode == CarbonCounterMode.word,
   );
 
-  CarbonFieldStatus get _status => widget.invalid
-      ? CarbonFieldStatus.invalid
-      : widget.warn
-      ? CarbonFieldStatus.warning
-      : CarbonFieldStatus.none;
+  CarbonControlState get _state => CarbonControlState.resolve(
+    hasCallback: true,
+    disabled: widget.disabled,
+    readOnly: widget.readOnly,
+  );
 
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool enabled = !widget.disabled && !widget.readOnly;
-    final bool invalid = _status == CarbonFieldStatus.invalid;
+    final CarbonControlState state = _state;
+    final CarbonFieldStatus status = state.fieldStatus(
+      invalid: widget.invalid,
+      warn: widget.warn,
+    );
+    final bool enabled = state.canActivate;
+    final bool invalid = status == CarbonFieldStatus.invalid;
 
     final TextStyle style = CarbonTypeStyles.bodyCompact01.copyWith(
       color: widget.disabled ? theme.textDisabled : theme.textPrimary,
@@ -332,17 +342,17 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
 
     // The AI treatment: aura gradient + ai-border-strong bottom border.
     final bool ai =
-        widget.aiLabel != null && !widget.aiRevert && !widget.readOnly;
+        widget.aiLabel != null && !widget.aiRevert && !state.isReadOnly;
 
     Widget box = DecoratedBox(
       decoration: BoxDecoration(
-        color: widget.readOnly ? const Color(0x00000000) : layer.field,
+        color: state.isReadOnly ? const Color(0x00000000) : layer.field,
         gradient: ai ? CarbonField.aiFieldGradient(theme) : null,
         border: Border(
           bottom: BorderSide(
-            color: widget.disabled
+            color: state.isDisabled
                 ? const Color(0x00000000)
-                : widget.readOnly
+                : state.isReadOnly
                 ? layer.borderSubtle
                 : ai
                 ? theme.aiBorderStrong
@@ -406,16 +416,13 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
       ),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!, disabled: widget.disabled)
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: state.isDisabled,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +435,7 @@ class _CarbonTextAreaState extends State<CarbonTextArea> {
             counter: widget.enableCounter ? '$_count/${widget.maxCount}' : null,
           ),
         box,
-        ?message,
+        message,
       ],
     );
   }

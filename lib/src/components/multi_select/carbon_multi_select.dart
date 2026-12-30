@@ -37,6 +37,7 @@ import '../../utils/owned_listenable.dart';
 import '../../utils/text_control_semantics.dart';
 import '../form/carbon_form.dart';
 import '../form/field_status_icon.dart';
+import '../form/field_validation.dart';
 import '../list_box/list_box_semantics.dart';
 import '../list_box/carbon_list_box.dart';
 
@@ -463,11 +464,8 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
   }
 
   /// The validation status drawn by the field's status icon.
-  CarbonFieldStatus get _status => widget.invalid
-      ? CarbonFieldStatus.invalid
-      : widget.warn
-      ? CarbonFieldStatus.warning
-      : CarbonFieldStatus.none;
+  CarbonFieldStatus get _status =>
+      _controlState.fieldStatus(invalid: widget.invalid, warn: widget.warn);
 
   @override
   Widget build(BuildContext context) => CarbonListBoxSemantics(
@@ -503,19 +501,13 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
       ),
     );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(
-            widget.helperText!,
-            disabled: _controlState.isDisabled,
-          )
-        : null;
+    final Widget message = CarbonFieldMessage(
+      status: _status,
+      invalidText: widget.invalidText,
+      warnText: widget.warnText,
+      helperText: widget.helperText,
+      disabled: _controlState.isDisabled,
+    );
 
     final Widget? title = widget.hideLabel || _fluid
         ? null
@@ -529,7 +521,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[?title, field, ?message],
+      children: <Widget>[?title, field, message],
     );
   }
 
@@ -589,8 +581,8 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
           aiRevert: widget.aiRevert,
           fluid: _fluid,
           fluidLabel: _fluid ? widget.titleText : null,
-          invalid: widget.invalid,
-          warn: widget.warn,
+          invalid: _status == CarbonFieldStatus.invalid,
+          warn: _status == CarbonFieldStatus.warning,
           focused: _focus.hasFocus,
           onTap: _controlState.canActivate ? _toggleOpen : null,
           child: ExcludeSemantics(child: _countAndLabel(context)),
@@ -602,7 +594,6 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
   Widget _buildFilterField(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool enabled = !_controlState.isDisabled;
     final TextEditingController controller = _filter;
     final int count = widget.selectedValues.length;
     final Color background = _controlState.isReadOnly
@@ -615,7 +606,7 @@ class _CarbonMultiSelectState<T> extends State<CarbonMultiSelect<T>> {
         : _controlState.isReadOnly || _overlay.isShowing
         ? layer.borderSubtle
         : theme.borderStrong01;
-    final Border border = widget.invalid && enabled
+    final Border border = _status == CarbonFieldStatus.invalid
         ? Border.all(color: theme.supportError, width: 2)
         : Border(bottom: BorderSide(color: borderColor));
 
