@@ -255,7 +255,9 @@ class CarbonThemeData {
                : CarbonColors.orange40),
        statusOrangeOutline =
            statusOrangeOutline ??
-           (brightness == Brightness.dark ? null : CarbonColors.orange60),
+           (brightness == Brightness.dark
+               ? CarbonColors.orange40
+               : CarbonColors.orange60),
        statusYellow =
            statusYellow ??
            (brightness == Brightness.dark
@@ -263,7 +265,9 @@ class CarbonThemeData {
                : CarbonColors.yellow30),
        statusYellowOutline =
            statusYellowOutline ??
-           (brightness == Brightness.dark ? null : CarbonColors.yellow60),
+           (brightness == Brightness.dark
+               ? CarbonColors.yellow30
+               : CarbonColors.yellow60),
        statusPurple =
            statusPurple ??
            (brightness == Brightness.dark
@@ -917,7 +921,9 @@ class CarbonThemeData {
 
   /// The `statusOrangeOutline` token.
   ///
-  /// Null on the built-in dark themes, which omit this outline.
+  /// Every built-in theme defines this outline. The type stays nullable
+  /// so code written for earlier releases, when the dark themes left it
+  /// null, keeps compiling.
   final Color? statusOrangeOutline;
 
   /// The `statusYellow` token.
@@ -925,7 +931,9 @@ class CarbonThemeData {
 
   /// The `statusYellowOutline` token.
   ///
-  /// Null on the built-in dark themes, which omit this outline.
+  /// Every built-in theme defines this outline. The type stays nullable
+  /// so code written for earlier releases, when the dark themes left it
+  /// null, keeps compiling.
   final Color? statusYellowOutline;
 
   /// The `statusPurple` token.
@@ -1585,9 +1593,9 @@ class CarbonThemeData {
     statusAccessibilityBackground: CarbonColors.gray100,
     statusRed: CarbonColors.red50,
     statusOrange: CarbonColors.orange40,
-    statusOrangeOutline: null,
+    statusOrangeOutline: CarbonColors.orange40,
     statusYellow: CarbonColors.yellow30,
-    statusYellowOutline: null,
+    statusYellowOutline: CarbonColors.yellow30,
     statusPurple: CarbonColors.purple50,
     statusGreen: CarbonColors.green40,
     statusBlue: CarbonColors.blue50,
@@ -1799,9 +1807,9 @@ class CarbonThemeData {
     statusAccessibilityBackground: CarbonColors.gray100,
     statusRed: CarbonColors.red50,
     statusOrange: CarbonColors.orange40,
-    statusOrangeOutline: null,
+    statusOrangeOutline: CarbonColors.orange40,
     statusYellow: CarbonColors.yellow30,
-    statusYellowOutline: null,
+    statusYellowOutline: CarbonColors.yellow30,
     statusPurple: CarbonColors.purple50,
     statusGreen: CarbonColors.green40,
     statusBlue: CarbonColors.blue50,

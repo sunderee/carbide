@@ -7,7 +7,6 @@ on:
       - 'documentation/carbon'
       - '.gitmodules'
       - 'tool/generate_carbon_*.py'
-      - 'tool/carbon_legacy_dtcg.py'
       - 'tool/test_carbon_generation.py'
       - 'tool/generation_check.py'
       - 'tool/check_upstream_colors.py'

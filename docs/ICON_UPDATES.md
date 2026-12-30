@@ -32,9 +32,8 @@ the gitlink — no submodule checkout needed).
    dart format lib test
    ```
 
-   Carbon 11.119 and later keep color, theme, layout and motion tokens in
-   DTCG 2025.10 files under `packages/*/tokens/`; 11.118 and earlier use
-   `src/dtcg/*.json`. The generators read either format directly, preserve
+   Carbon keeps color, theme, layout and motion tokens in DTCG 2025.10 files
+   under `packages/*/tokens/`. The generators read only those files, preserve
    palette aliases and the ported theme subset, and resolve per-theme opacity
    and token references; see
    [token verification](testing/token-verification.md).

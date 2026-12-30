@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Define `statusOrangeOutline` and `statusYellowOutline` on the Gray 90 and
+  Gray 100 themes as orange 40 and yellow 30, matching Carbon v11.121.0 and
+  later (#446). They were `null`. Custom dark themes that omit them get the
+  same defaults. Both fields stay `Color?`, so this is not a breaking change.
+- The token generators read only Carbon's DTCG 2025.10 `tokens/*.tokens.json`
+  sources; the temporary `src/dtcg` reader is removed (#444).
 - Update the bundled IBM Plex Sans Light, Regular and SemiBold to v3.6
   (`@ibm/plex-sans` 2.0.0), matching Carbon v11.123.0 (#442). Sans now covers
   the currency signs U+20BC, U+20BE, U+20C0, U+20C1, U+20C3 and U+20C4,

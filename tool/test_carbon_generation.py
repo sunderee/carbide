@@ -2,9 +2,8 @@
 """Regression tests for Carbon token and artwork source formats.
 
 Every fixture is written here, so the tests run without the Carbon submodule.
-DTCG 2025.10 (`tokens/*.tokens.json`) fixtures are permanent. Fixtures marked
-legacy cover the temporary `src/dtcg` reader in carbon_legacy_dtcg.py; delete
-them with that module in #444.
+The generators read only DTCG 2025.10 (`tokens/*.tokens.json`) sources; Carbon's
+pre-v11.119 `src/dtcg` files are never read.
 """
 
 import hashlib
@@ -15,7 +14,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import carbon_legacy_dtcg
 import generate_carbon_colors as colors
 import generate_carbon_layout as layout
 import generate_carbon_motion as motion
@@ -62,21 +60,12 @@ def palette_document():
     return nest(HEX, lambda value: {"$type": "color", "$value": srgb(value)})
 
 
-def legacy_palette_document():
-    return nest(HEX, lambda value: {"$type": "color", "$value": value})
-
-
-def legacy_token(value, **extensions):
-    return {"$extensions": {"carbon.themes": {"white": value}, **extensions}}
-
-
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data))
 
 
-# One set of values, written in both formats. Dark themes omit the status
-# outline and notification action hover, exercising the shared fallbacks.
+# Every theme defines every ported token; a missing value fails generation.
 THEME_VALUES = {
     "background": dict(zip(SLUGS, ("{white}", "{gray.10}", "{gray.80}", "{gray.100}"))),
     "background-hover": {slug: ("gray.50", 0.12) for slug in SLUGS},
@@ -84,9 +73,9 @@ THEME_VALUES = {
     "ai-aura-end": dict(zip(SLUGS, (("white", 0), ("white", 0), ("black", 0), ("black", 0)))),
     "button-danger-hover": {slug: "#b81921" for slug in SLUGS},
     "button-primary": {slug: "#0f62fe" for slug in SLUGS},
-    "notification-action-hover": {"white": "{blue.60}", "g10": "{blue.60}"},
+    "notification-action-hover": dict(zip(SLUGS, ("{blue.60}", "{blue.60}", "{gray.80Hover}", "{gray.80Hover}"))),
     "status-orange": {slug: "{orange.40}" for slug in SLUGS},
-    "status-orange-outline": {"white": "{orange.60}", "g10": "{orange.60}"},
+    "status-orange-outline": dict(zip(SLUGS, ("{orange.60}", "{orange.60}", "{orange.40}", "{orange.40}"))),
 }
 PORTED = ["background", "backgroundHover", "layerHover01", "aiAuraEnd", "buttonDangerHover",
           "buttonPrimary", "notificationActionHover", "statusOrange", "statusOrangeOutline"]
@@ -136,58 +125,6 @@ def write_new_packages(root):
     return packages
 
 
-# Legacy fixture writers; #444 deletes them with carbon_legacy_dtcg.
-
-
-def legacy_theme_value(value):
-    if isinstance(value, tuple):
-        path, alpha = value
-        return {"value": "{" + {"white": "white.default", "black": "black.default"}.get(path, path) + "}", "alpha": alpha}
-    return value
-
-
-def write_legacy_packages(root):
-    packages = root / "packages"
-    write(packages / "colors/src/dtcg/colors.json", legacy_palette_document())
-    dtcg = packages / "themes/src/dtcg"
-    documents = {name: {} for name in carbon_legacy_dtcg.THEME_FILES}
-    for name, values in THEME_VALUES.items():
-        path = {"background-hover": "background.hover", "layer-hover-01": "layer.hover.01",
-                "ai-aura-end": "ai.aura.end", "button-danger-hover": "button.danger.hover",
-                "button-primary": "button.primary", "notification-action-hover": "notification.action-hover",
-                "status-orange": "status.orange", "status-orange-outline": "status.orange-outline"}.get(name, name)
-        group = FILE_OF.get(path.split(".")[0])
-        document = documents[f"components/{group}.json" if group else "themes.json"]
-        node = document
-        for part in path.split("."):
-            node = node.setdefault(part, {})
-        converted = {slug: legacy_theme_value(value) for slug, value in values.items()}
-        if name == "ai-aura-end":
-            # Carbon <= v11.118.0 also expressed opacity as alpha modifiers.
-            converted = {slug: value["value"] for slug, value in converted.items()}
-            node["$extensions"] = {"org.carbon": {"alphaModifiers": {slug: 0 for slug in SLUGS}}}
-        if name == "button-danger-hover":
-            converted = {slug: srgb(value) for slug, value in converted.items()}
-        node.setdefault("$extensions", {})["carbon.themes"] = converted
-        node["$type"] = "color"
-    for name, document in documents.items():
-        write(dtcg / name, document)
-    write(packages / "layout/src/dtcg/layout.json", {
-        "spacing": {"$description": "Spacing", "spacing-01": legacy_dimension(0.25, "miniUnits"), "spacing-05": legacy_dimension(16, "rem")},
-        "container": {"container-01": legacy_dimension(3, "miniUnits")},
-        "size": {"size-xs": legacy_dimension(24, "rem")},
-        "icon-size": {"icon-size-01": {"$type": "dimension", "$value": "1rem"}, "icon-size-02": {"$type": "dimension", "$value": "1.25rem"}},
-        "border-radius": {"border-radius-max": {"$type": "dimension", "$value": "999999px"}},
-        "fluid-spacing": {name: {"$type": "dimension", "$value": value} for name, value in zip(layout.NAMES, ("0", "2vw", "5vw", "10vw"))},
-    })
-    write(packages / "motion/src/dtcg/motion.json", {**MOTION, "$schema": "https://tr.designtokens.org/format/"})
-    return packages
-
-
-def legacy_dimension(value, converter):
-    return {"$type": "dimension", "$value": value, "$extensions": {"carbon.layout": {"converter": converter}}}
-
-
 MOTION = {
     "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
     "duration": {"fast": {"01": {"$type": "duration", "$value": {"value": 70, "unit": "ms"}}}},
@@ -216,74 +153,82 @@ class LocaleFontFixtureTest(unittest.TestCase):
                 self.assertTrue(font["codePoints"])
 
 
-class DualFormatOutputTest(unittest.TestCase):
-    """The DTCG 2025.10 and legacy readers emit byte-identical Dart.
+LEGACY_SOURCES = ("colors/src/dtcg/colors.json", "layout/src/dtcg/layout.json",
+                  "motion/src/dtcg/motion.json", "themes/src/dtcg/themes.json")
 
-    #444 keeps the DTCG 2025.10 assertions and drops the legacy comparison.
-    """
+
+class TokenSourceOutputTest(unittest.TestCase):
+    """DTCG 2025.10 sources generate the expected Dart for every family."""
 
     def setUp(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.root = directory
         self.new = write_new_packages(directory / "new")
-        self.legacy = write_legacy_packages(directory / "legacy")
         self.grid = directory / "grid.scss"
         self.grid.write_text("$grid-breakpoints: (\n) !default;")
 
-    def both(self, generate):
-        return generate(self.new), generate(self.legacy)
-
-    def test_carbon_colors_output_is_identical(self):
-        new, legacy = self.both(lambda packages: colors.parse(colors.load(packages / "colors")))
-        self.assertEqual(colors.emit_lib(new), colors.emit_lib(legacy))
-        self.assertEqual(colors.emit_test(new), colors.emit_test(legacy))
-        self.assertIn(("blue60", "0xFF0F62FE"), new)
-        self.assertIn(("white0", "0xFFFFFFFF"), new)
-
-    def test_carbon_theme_data_output_is_identical(self):
+    def build_themes(self, packages):
         with patch.object(themes, "PORTED_TOKENS", PORTED):
-            new, legacy = self.both(lambda packages: themes.build(packages / "themes"))
-        self.assertEqual(themes.emit_lib(*new), themes.emit_lib(*legacy))
-        self.assertEqual(themes.emit_test(*new), themes.emit_test(*legacy))
-        white, gray100 = new[2]["white"], new[2]["gray100"]
+            return themes.build(packages / "themes")
+
+    def read_all(self, packages):
+        return (self.build_themes(packages), colors.load(packages / "colors"),
+                layout.load(packages / "layout"), motion.load(packages / "motion"))
+
+    def test_carbon_colors_output(self):
+        palette = colors.parse(colors.load(self.new / "colors"))
+        self.assertIn(("blue60", "0xFF0F62FE"), palette)
+        self.assertIn(("white0", "0xFFFFFFFF"), palette)
+        self.assertIn("static const Color blue60 = Color(0xFF0F62FE);", colors.emit_lib(palette))
+
+    def test_carbon_theme_data_output(self):
+        built = self.build_themes(self.new)
+        white, gray100 = built[2]["white"], built[2]["gray100"]
         self.assertEqual(white["background"], "CarbonColors.white")
         self.assertEqual(white["backgroundHover"], "_alpha(CarbonColors.gray50, 0.12)")
         self.assertEqual(gray100["aiAuraEnd"], "_alpha(CarbonColors.black, 0.0)")
         self.assertEqual(white["buttonDangerHover"], "const Color(0xFFB81921)")
         self.assertEqual(white["buttonPrimary"], "CarbonColors.blue60")
         self.assertEqual(gray100["notificationActionHover"], "CarbonColors.gray80Hover")
-        self.assertEqual(gray100["statusOrangeOutline"], "null")
-        self.assertIn("final Color? statusOrangeOutline;", themes.emit_lib(*new))
+        self.assertEqual(white["statusOrangeOutline"], "CarbonColors.orange60")
+        self.assertEqual(gray100["statusOrangeOutline"], "CarbonColors.orange40")
 
-    def test_carbon_spacing_output_is_identical(self):
-        new, legacy = self.both(lambda packages: layout.load(packages / "layout"))
-        fixed = [layout.emit_fixed_layout(LAYOUT_SOURCE, data, self.grid) for data in (new, legacy)]
-        self.assertEqual(fixed[0], fixed[1])
-        self.assertIn("static const double spacing01 = 2;", fixed[0])
-        self.assertIn("static const double iconSize02 = 20;", fixed[0])
-        fluid = [layout.parse(data) for data in (new, legacy)]
-        self.assertEqual(layout.emit_lib(fluid[0]), layout.emit_lib(fluid[1]))
-        self.assertEqual(layout.emit_test(fluid[0]), layout.emit_test(fluid[1]))
-        self.assertEqual(fluid[0], {"spacing01": 0.0, "spacing02": 2.0, "spacing03": 5.0, "spacing04": 10.0})
+    def test_dark_status_outlines_stay_nullable_with_dark_defaults(self):
+        source = themes.emit_lib(*self.build_themes(self.new))
+        self.assertIn("final Color? statusOrangeOutline;", source)
+        self.assertIn("statusOrangeOutline = statusOrangeOutline ?? (brightness == Brightness.dark "
+                      "? CarbonColors.orange40 : CarbonColors.orange60)", source)
+        self.assertIn("statusOrangeOutline: Color.lerp(a.statusOrangeOutline, b.statusOrangeOutline, t),", source)
+        self.assertNotIn("statusOrangeOutline: null", source)
+        self.assertNotIn("omit this outline", source)
 
-    def test_carbon_motion_output_is_identical(self):
-        new, legacy = self.both(lambda packages: motion.emit(MOTION_SOURCE, *motion.parse(motion.load(packages / "motion"))))
-        self.assertEqual(new, legacy)
-        self.assertIn("Duration(milliseconds: 70)", new)
-        self.assertIn("Cubic(0.2, 0, 0.38, 0.9)", new)
+    def test_carbon_spacing_output(self):
+        data = layout.load(self.new / "layout")
+        fixed = layout.emit_fixed_layout(LAYOUT_SOURCE, data, self.grid)
+        self.assertIn("static const double spacing01 = 2;", fixed)
+        self.assertIn("static const double iconSize02 = 20;", fixed)
+        self.assertEqual(layout.parse(data), {"spacing01": 0.0, "spacing02": 2.0, "spacing03": 5.0, "spacing04": 10.0})
 
-    def test_new_sources_win_and_next_tokens_are_ignored(self):
-        def read():
-            with patch.object(themes, "PORTED_TOKENS", PORTED):
-                theme_data = themes.build(self.new / "themes")
-            return (theme_data, colors.load(self.new / "colors"), layout.load(self.new / "layout"),
-                    motion.load(self.new / "motion"))
+    def test_carbon_motion_output(self):
+        source = motion.emit(MOTION_SOURCE, *motion.parse(motion.load(self.new / "motion")))
+        self.assertIn("Duration(milliseconds: 70)", source)
+        self.assertIn("Cubic(0.2, 0, 0.38, 0.9)", source)
 
-        before = read()
-        # A checkout with both formats reads only tokens/.
-        for legacy in ("colors/src/dtcg/colors.json", "layout/src/dtcg/layout.json",
-                       "motion/src/dtcg/motion.json", "themes/src/dtcg/themes.json"):
+    def test_legacy_sources_and_next_tokens_are_ignored(self):
+        before = self.read_all(self.new)
+        for legacy in LEGACY_SOURCES:
             write(self.new / legacy, {"blue": {"60": {"$value": "#000000"}}})
-        self.assertEqual(read(), before)
+        self.assertEqual(self.read_all(self.new), before)
+
+    def test_legacy_only_checkout_fails_instead_of_falling_back(self):
+        packages = self.root / "legacy/packages"
+        for legacy in LEGACY_SOURCES:
+            write(packages / legacy, {"blue": {"60": {"$value": "#000000"}}})
+        readers = {"colors": colors.load, "layout": layout.load, "motion": motion.load,
+                   "themes": themes.load_documents}
+        for package, read in readers.items():
+            with self.subTest(package=package), self.assertRaises(FileNotFoundError):
+                read(packages / package)
 
 
 class PaletteShapeTest(unittest.TestCase):
@@ -300,16 +245,6 @@ class PaletteShapeTest(unittest.TestCase):
                       {"colorSpace": "srgb", "components": [0, 0, 1]}):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "unsupported color"):
                 colors.parse({"blue": {"$value": value}})
-
-    def test_legacy_hex_strings_match_color_objects(self):
-        with tempfile.TemporaryDirectory() as directory:
-            package = Path(directory)
-            write(package / "src/dtcg/colors.json", legacy_palette_document())
-            self.assertEqual(colors.parse(colors.load(package)), colors.parse(palette_document()))
-            write(package / "src/dtcg/colors.json", {"blue": {"$value": "blue"}})
-            with self.assertRaisesRegex(ValueError, "unsupported color"):
-                colors.load(package)
-
 
 class ThemeShapeTest(unittest.TestCase):
     def tokens(self, document):
@@ -364,19 +299,11 @@ class ThemeShapeTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no theme context"):
                 themes.load_documents(packages / "themes")
 
-    def test_dark_status_outlines_preserve_absence(self):
-        for name in ("statusOrangeOutline", "statusYellowOutline"):
-            for theme in ("g90", "g100"):
-                with self.subTest(name=name, theme=theme):
-                    self.assertEqual(resolve_token(name, theme, {}, {}), "null")
-        with self.assertRaisesRegex(ValueError, "missing white"):
-            resolve_token("statusOrangeOutline", "white", {}, {})
-        with self.assertRaisesRegex(ValueError, "missing g90"):
-            resolve_token("statusRed", "g90", {}, {})
-
-    def test_dark_notification_fallback_uses_layer_hover(self):
-        tokens = {"layerHover01": ThemeValue(reference="gray.80Hover")}
-        self.assertEqual(resolve_token("notificationActionHover", "g90", tokens, SWATCHES), "CarbonColors.gray80Hover")
+    def test_dark_themes_have_no_missing_value_fallbacks(self):
+        for name in ("statusOrangeOutline", "statusYellowOutline", "notificationActionHover"):
+            for theme in SLUGS:
+                with self.subTest(name=name, theme=theme), self.assertRaisesRegex(ValueError, f"missing {theme}"):
+                    resolve_token(name, theme, {"layerHover01": ThemeValue(reference="gray.80Hover")}, SWATCHES)
 
     def test_missing_values_and_cycles_fail_instead_of_silent_generation(self):
         with self.assertRaisesRegex(ValueError, "cyclic"):
@@ -404,50 +331,6 @@ class ThemeShapeTest(unittest.TestCase):
         values["gray90"]["statusBlue"] = "CarbonColors.blue50"
         with self.assertRaisesRegex(ValueError, "dark compatibility defaults differ"):
             component_defaults(values, "statusBlue")
-
-
-class LegacyThemeShapeTest(unittest.TestCase):
-    """Legacy `src/dtcg` theme shapes; delete with carbon_legacy_dtcg (#444)."""
-
-    def tokens(self, flat, theme="white"):
-        documents = carbon_legacy_dtcg.theme_documents(flat, [theme])[theme]
-        return theme_tokens(documents, palette_document())
-
-    def test_dual_role_tokens_and_default_palette_aliases(self):
-        root = {"background": {**legacy_token("{white.default}"), "hover": legacy_token("{gray.50}")}}
-        flat = carbon_legacy_dtcg.flatten_tokens(root)
-        self.assertEqual(set(flat), {"background", "background.hover"})
-        tokens = self.tokens(flat)
-        self.assertEqual(resolve_token("background", "white", tokens, SWATCHES), "CarbonColors.white")
-        self.assertEqual(resolve_token("backgroundHover", "white", tokens, SWATCHES), "CarbonColors.gray50")
-
-    def test_alpha_values_and_modifiers_become_pointer_alpha(self):
-        tokens = self.tokens({
-            "base": legacy_token({"value": "{white.default}", "alpha": 0}), "alias": legacy_token("{base}"),
-            "disabled": legacy_token("{gray.50}", **{"org.carbon": {"alphaModifiers": {"white": 0.3}}}),
-            "caret": legacy_token({"colorSpace": "srgb", "hex": "#eaf1ff", "components": [0.917647, 0.945098, 1]}),
-        })
-        self.assertEqual(tokens["base"], ThemeValue(reference="white", alpha=0))
-        self.assertEqual(resolve_token("alias", "white", tokens, SWATCHES), "_alpha(CarbonColors.white, 0.0)")
-        self.assertEqual(resolve_token("disabled", "white", tokens, SWATCHES), "_alpha(CarbonColors.gray50, 0.3)")
-        self.assertEqual(resolve_token("caret", "white", tokens, SWATCHES), "const Color(0xFFEAF1FF)")
-
-    def test_theme_token_aliases_follow_flattened_names(self):
-        tokens = self.tokens({"layer.hover.01": legacy_token("{gray.10}"), "row": legacy_token("{layer.hover.01}"),
-                              "faded": legacy_token({"value": "{layer.hover.01}", "alpha": 0.5})})
-        self.assertEqual(resolve_token("row", "white", tokens, SWATCHES), "CarbonColors.gray10")
-        self.assertEqual(resolve_token("faded", "white", tokens, SWATCHES), "_alpha(CarbonColors.gray10, 0.5)")
-
-    def test_omitted_theme_values_stay_omitted(self):
-        flat = {"status.orange-outline": legacy_token("#000000"), "status.red": legacy_token("#000000")}
-        documents = carbon_legacy_dtcg.theme_documents(flat, ["white", "g90"])
-        self.assertEqual(set(documents["white"][0]), {"status-orange-outline", "status-red"})
-        self.assertEqual(documents["g90"], [{}])
-        self.assertEqual(resolve_token("statusOrangeOutline", "g90", theme_tokens(documents["g90"], {}), {}), "null")
-
-    def test_unsupported_literals_fail(self):
-        with self.assertRaisesRegex(ValueError, "unsupported color"):
-            self.tokens({"base": legacy_token("unknown")})
 
 
 class LayoutShapeTest(unittest.TestCase):
@@ -490,36 +373,6 @@ class LayoutShapeTest(unittest.TestCase):
         del changed["fluid-spacing"][layout.NAMES[0]]
         with self.assertRaisesRegex(ValueError, "fluid spacing family changed"):
             layout.parse(changed)
-
-
-class LegacyLayoutShapeTest(unittest.TestCase):
-    """Legacy `src/dtcg` layout shapes; delete with carbon_legacy_dtcg (#444)."""
-
-    def load(self, data):
-        with tempfile.TemporaryDirectory() as directory:
-            write(Path(directory) / "src/dtcg/layout.json", data)
-            return layout.load(Path(directory))
-
-    def test_converters_and_strings_match_dimensions(self):
-        data = self.load({"spacing": {"a": legacy_dimension(0.25, "miniUnits"), "b": legacy_dimension(24, "rem"),
-                                      "c": {"$type": "dimension", "$value": "1.25rem"},
-                                      "d": {"$type": "dimension", "$value": "999999px"}}})
-        self.assertEqual({name: layout.dimension(token) for name, token in data["spacing"].items()},
-                         {"a": 2, "b": 24, "c": 20, "d": 999999})
-
-    def test_viewport_strings_match_numbers(self):
-        group = {name: {"$type": "dimension", "$value": value} for name, value in zip(layout.NAMES, ("0", "2vw", "5vw", "10vw"))}
-        self.assertEqual(layout.parse(self.load({"fluid-spacing": group})),
-                         {"spacing01": 0.0, "spacing02": 2.0, "spacing03": 5.0, "spacing04": 10.0})
-        for value in ("2px", "2%", "-1vw", "bad", None):
-            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "unsupported viewport dimension"):
-                self.load({"fluid-spacing": {**group, layout.NAMES[1]: {"$type": "dimension", "$value": value}}})
-
-    def test_unknown_conversions_and_negative_numbers_fail(self):
-        with self.assertRaisesRegex(ValueError, "Unsupported layout conversion"):
-            self.load({"spacing": {"a": {"$type": "dimension", "$value": "2em"}}})
-        with self.assertRaisesRegex(ValueError, "Unsupported layout number"):
-            layout.dimension(self.load({"spacing": {"a": legacy_dimension(-1, "miniUnits")}})["spacing"]["a"])
 
 
 class IconAliasTest(unittest.TestCase):

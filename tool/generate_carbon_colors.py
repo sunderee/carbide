@@ -3,8 +3,7 @@
 
 Reads the DTCG 2025.10 palette
 `documentation/carbon/packages/colors/tokens/colors.tokens.json` (Apache-2.0).
-Carbon v11.118.0 and earlier have no `tokens/` file; until #444 bumps the pin,
-`carbon_legacy_dtcg` converts their `src/dtcg/colors.json` instead. Emits:
+Emits:
   - lib/src/foundations/colors.dart   (the `CarbonColors` constants)
   - test/foundations/colors_test.dart (an exhaustive value lock)
 
@@ -18,7 +17,6 @@ import json
 import re
 from pathlib import Path
 
-import carbon_legacy_dtcg
 from generation_check import run_generation, write_generated
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,11 +74,7 @@ def color_hex(value) -> str:
 
 def load(package: Path = PACKAGE) -> dict:
     """Reads the palette document from a Carbon `colors` package."""
-    source = package / "tokens/colors.tokens.json"
-    if source.is_file():
-        return json.loads(source.read_text())
-    # TEMPORARY (#444): Carbon <= v11.118.0 has only src/dtcg/colors.json.
-    return carbon_legacy_dtcg.palette(package)
+    return json.loads((package / "tokens/colors.tokens.json").read_text())
 
 
 def parse(data: dict | None = None) -> list[tuple[str, str]]:

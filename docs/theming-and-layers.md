@@ -39,7 +39,7 @@ set is documented on `CarbonThemeData` in the API reference.
 
 ## Token coverage contract
 
-This contract follows the pinned Carbon **v11.118.0** source. “Complete” means
+This contract follows the pinned Carbon **v11.123.0** source. “Complete” means
 the family's token values are available and tested; component behaviors and
 CSS helpers have separate parity requirements. A missing token outside a
 complete family is a documented boundary rather than an implicit promise.
@@ -75,12 +75,9 @@ Theme colors come from Carbon's DTCG 2025.10 token files. For each theme,
 component files (`button`, `tag`, `notification`, `status`,
 `content-switcher`) under `themes/tokens/themes/<theme>/`. Fixed and responsive
 type generators read `type/src/styles.ts`; the layout generators read
-`layout/tokens/layout.tokens.json`. Carbon v11.118.0 and earlier, including the
-current review pin, keep these tokens in the older `src/dtcg` format instead:
-`themes/src/dtcg/themes.json` with `components/*.json`, and
-`layout/src/dtcg/layout.json`. The generators read that format through a
-temporary fallback until the pin moves. Each emits value locks alongside its
-Dart data. New token families are generated from the reference source, with
+`layout/tokens/layout.tokens.json`. The generators read only these
+`tokens/*.tokens.json` sources, not the `src/dtcg` files Carbon used before
+v11.119. Each emits value locks alongside its Dart data. New token families are generated from the reference source, with
 source-format regression fixtures that also run without the submodules.
 
 ### Component token overrides
@@ -95,11 +92,13 @@ final custom = CarbonThemeData.gray100.copyWith(
 );
 ```
 
-`statusOrangeOutline` and `statusYellowOutline` are `null` on the built-in dark
-themes because Carbon does not define those outlines there. The existing
-`copyWith` convention remains: a null argument retains its current value. Pass
-a transparent color to suppress a light outline. Theme interpolation preserves
-exact endpoints, including an absent outline, and blends colors in between.
+Every built-in theme defines `statusOrangeOutline` and `statusYellowOutline`.
+Since Carbon v11.121.0 the dark themes use the fill colors, orange 40 and
+yellow 30; earlier releases left them `null`. Both fields stay `Color?` through
+0.6.0, and a custom dark theme that omits them gets the same dark defaults. The
+existing `copyWith` convention remains: a null argument retains its current
+value. Pass a transparent color to suppress an outline. Theme interpolation
+preserves exact endpoints and blends colors in between.
 
 New status/content-switcher constructor parameters are optional. Existing raw
 custom-theme declarations remain valid; omitted component colors use generated
