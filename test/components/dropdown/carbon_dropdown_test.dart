@@ -280,6 +280,7 @@ void main() {
         name: 'dropdown_states',
         containsText: true,
         size: const Size(340, 360),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => const Center(
           child: SizedBox(
             width: 300,
@@ -329,6 +330,7 @@ void main() {
         name: 'dropdown_open',
         containsText: true,
         size: const Size(320, 260),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Overlay(
           initialEntries: <OverlayEntry>[
             managedOverlayEntry(

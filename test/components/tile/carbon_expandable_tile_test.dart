@@ -361,6 +361,7 @@ void main() {
         name: 'expandable_tile_collapsed',
         containsText: true,
         size: const Size(300, 140),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => specimen(false),
       );
     });

@@ -420,6 +420,7 @@ void main() {
         name: 'accordion',
         containsText: true,
         size: const Size(360, 260),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => const Center(
           child: SizedBox(
             width: 320,

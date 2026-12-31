@@ -450,6 +450,7 @@ void main() {
         name: 'pagination_nav_truncated',
         containsText: true,
         size: const Size(480, 80),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => overlaid(
           CarbonPaginationNav(
             totalItems: 20,

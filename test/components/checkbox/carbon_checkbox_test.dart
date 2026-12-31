@@ -219,6 +219,7 @@ void main() {
         name: 'checkbox_states',
         containsText: true,
         size: const Size(220, 200),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

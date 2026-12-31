@@ -411,6 +411,7 @@ void main() {
         name: 'contained_list',
         containsText: true,
         size: const Size(320, 200),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) =>
             Align(alignment: Alignment.topCenter, child: sample()),
       );

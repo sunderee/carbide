@@ -234,6 +234,7 @@ void main() {
         name: 'toggle_states',
         containsText: true,
         size: const Size(220, 260),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
