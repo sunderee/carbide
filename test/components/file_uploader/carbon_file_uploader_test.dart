@@ -645,5 +645,57 @@ void main() {
         ),
       );
     });
+
+    for (final (String, CarbonFileUploaderItem Function(CarbonFieldSize)) entry
+        in <(String, CarbonFileUploaderItem Function(CarbonFieldSize))>[
+          (
+            'uploading',
+            (CarbonFieldSize size) => CarbonFileUploaderItem(
+              name: 'draft.pdf',
+              size: size,
+              status: CarbonFileStatus.uploading,
+            ),
+          ),
+          (
+            'complete',
+            (CarbonFieldSize size) => CarbonFileUploaderItem(
+              name: 'quarter-report.pdf',
+              size: size,
+              status: CarbonFileStatus.complete,
+            ),
+          ),
+          ('invalid', _invalidItem),
+        ]) {
+      final (
+        String state,
+        CarbonFileUploaderItem Function(CarbonFieldSize) item,
+      ) = entry;
+      testWidgets('$state items across sizes and themes', (
+        WidgetTester tester,
+      ) async {
+        await expectThemeGoldens(
+          tester,
+          name: 'file_uploader_item_$state',
+          containsText: true,
+          size: Size(320, state == 'invalid' ? 380 : 190),
+          builder: (BuildContext context) => Align(
+            child: SizedBox(
+              width: 288,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: CarbonSpacing.spacing03,
+                children: <Widget>[
+                  item(CarbonFieldSize.sm),
+                  item(CarbonFieldSize.md),
+                  item(CarbonFieldSize.lg),
+                ],
+              ),
+            ),
+          ),
+          // The spinner never settles; every theme captures the same frame.
+          pumpBeforeSnapshot: const Duration(milliseconds: 200),
+        );
+      });
+    }
   });
 }

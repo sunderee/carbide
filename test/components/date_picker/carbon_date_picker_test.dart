@@ -5,6 +5,7 @@
 
 import 'package:carbide/carbide.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -464,6 +466,80 @@ void main() {
   // Field-level keyboard behavior per the same WAI-ARIA dialog pattern: the
   // opened calendar takes focus and is fully arrow-key driven; Escape
   // dismisses the dialog without committing and returns focus to the field.
+  group('calendar pointer and assistive technology', () {
+    Color dayFill(WidgetTester tester, String day) => tester
+        .widget<Container>(
+          find
+              .ancestor(of: find.text(day), matching: find.byType(Container))
+              .first,
+        )
+        .color!;
+
+    testWidgets('hover fills an enabled day and leaving clears it', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: CarbonCalendar(
+              value: DateTime(2026, 6, 10),
+              lastDate: DateTime(2026, 6, 20),
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      const Color clear = Color(0x00000000);
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      expect(dayFill(tester, '15'), clear);
+      await mouse.moveTo(tester.getCenter(find.text('15')));
+      await tester.pump();
+      expect(dayFill(tester, '15'), theme.layerHover01);
+      // A day past lastDate is disabled and ignores the pointer.
+      await mouse.moveTo(tester.getCenter(find.text('25')));
+      await tester.pump();
+      expect(dayFill(tester, '15'), clear);
+      expect(dayFill(tester, '25'), clear);
+    });
+
+    testWidgets('the semantics focus action moves the focused day', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      DateTime? picked;
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: CarbonCalendar(
+              value: DateTime(2026, 6, 10),
+              onChanged: (DateTime day) => picked = day,
+            ),
+          ),
+        ),
+      );
+      tester.binding.platformDispatcher.onSemanticsActionEvent!(
+        SemanticsActionEvent(
+          type: SemanticsAction.focus,
+          nodeId: tester.getSemantics(find.text('18')).id,
+          viewId: tester.view.viewId,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(picked, isNull);
+      // Enter acts on the day that assistive technology focused.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(picked, DateTime(2026, 6, 18));
+      handle.dispose();
+    });
+  });
+
   group('field keyboard (#231)', () {
     testWidgets('the opened calendar is keyboard-driven: arrows move, Enter '
         'picks and closes', (WidgetTester tester) async {
@@ -667,6 +743,48 @@ void main() {
         ),
       );
     });
+  });
+
+  group('field toggling', () {
+    testWidgets('Space opens the calendar and a second tap closes it', (
+      WidgetTester tester,
+    ) async {
+      final List<DateTime> picked = <DateTime>[];
+      await tester.pumpWidget(
+        _fieldHost(
+          tabTraversal(
+            CarbonDatePicker(
+              labelText: 'Date',
+              value: DateTime(2026, 6, 10),
+              onChanged: picked.add,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(find.byType(CarbonCalendar), findsOneWidget);
+      await tester.tap(find.byType(CarbonField));
+      await tester.pumpAndSettle();
+      expect(find.byType(CarbonCalendar), findsNothing);
+      expect(picked, isEmpty);
+    });
+  });
+
+  test('CarbonDateRange has value equality and a readable description', () {
+    final CarbonDateRange range = CarbonDateRange(
+      DateTime(2026, 6, 10),
+      DateTime(2026, 6, 12),
+    );
+    final CarbonDateRange same = CarbonDateRange(
+      DateTime(2026, 6, 10),
+      DateTime(2026, 6, 12),
+    );
+    expect(range, same);
+    expect(range.hashCode, same.hashCode);
+    expect(range, isNot(CarbonDateRange(DateTime(2026, 6, 10))));
+    expect(range.toString(), 'CarbonDateRange(${range.start}, ${range.end})');
   });
 
   group('range calendar (_flatpickr.scss inRange/startRange/endRange)', () {

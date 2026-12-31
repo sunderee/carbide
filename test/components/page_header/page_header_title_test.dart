@@ -160,6 +160,110 @@ void main() {
     },
   );
 
+  testWidgets('swapping titleFocusNode moves focus ownership', (
+    WidgetTester tester,
+  ) async {
+    final FocusNode first = FocusNode(debugLabel: 'first');
+    final FocusNode second = FocusNode(debugLabel: 'second');
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    late StateSetter update;
+    // Null covers the header's own node, which it must also dispose.
+    FocusNode? node;
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            update = setState;
+            return CarbonPageHeader(title: _long, titleFocusNode: node);
+          },
+        ),
+      ),
+    );
+    _enter(tester);
+    FocusNode attached() => Focus.of(tester.element(find.text(_long).first));
+    for (final FocusNode? next in <FocusNode?>[first, second, null]) {
+      final FocusNode previous = attached();
+      update(() => node = next);
+      await tester.pumpAndSettle();
+      expect(attached(), isNot(previous));
+      if (next != null) expect(attached(), next);
+      attached().requestFocus();
+      await tester.pumpAndSettle();
+      expect(attached().hasPrimaryFocus, isTrue);
+      expect(find.text(_long), findsNWidgets(2));
+    }
+    // The caller's nodes are detached from the focus tree, not disposed.
+    expect(first.parent, isNull);
+    expect(second.parent, isNull);
+  });
+
+  testWidgets('a system font change measures the title again', (
+    WidgetTester tester,
+  ) async {
+    int builds = 0;
+    await tester.pumpWidget(_host(const CarbonPageHeader(title: _long)));
+    debugOnRebuildDirtyWidget = (Element element, _) {
+      if (element.widget.runtimeType.toString() == '_PageTitle') builds++;
+    };
+    try {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        SystemChannels.system.name,
+        SystemChannels.system.codec.encodeMessage(<String, Object?>{
+          'type': 'fontsChange',
+        }),
+        (_) {},
+      );
+      await tester.pump();
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+    expect(builds, 1);
+  });
+
+  testWidgets('a focused title repaints its outline for a new theme', (
+    WidgetTester tester,
+  ) async {
+    final FocusNode node = FocusNode();
+    addTearDown(node.dispose);
+    final ValueNotifier<CarbonThemeData> theme = ValueNotifier<CarbonThemeData>(
+      CarbonThemeData.white,
+    );
+    addTearDown(theme.dispose);
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    await tester.pumpWidget(
+      _host(
+        ValueListenableBuilder<CarbonThemeData>(
+          valueListenable: theme,
+          builder: (_, CarbonThemeData data, _) => CarbonTheme(
+            data: data,
+            child: CarbonPageHeader(title: _long, titleFocusNode: node),
+          ),
+        ),
+      ),
+    );
+    _enter(tester);
+    node.requestFocus();
+    await tester.pumpAndSettle();
+    final Finder outline = find
+        .ancestor(
+          of: find.byWidgetPredicate(
+            (Widget w) => w is Semantics && w.properties.header == true,
+          ),
+          matching: find.byType(CustomPaint),
+        )
+        .first;
+    expect(outline, paints..rect(color: CarbonThemeData.white.focus));
+    theme.value = CarbonThemeData.gray100;
+    await tester.pumpAndSettle();
+    expect(outline, paints..rect(color: CarbonThemeData.gray100.focus));
+  });
+
   testWidgets('fitting title has no tooltip or extra focus stop', (
     tester,
   ) async {

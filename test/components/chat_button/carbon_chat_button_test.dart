@@ -5,11 +5,13 @@
 
 import 'package:carbide/carbide.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -442,6 +444,66 @@ void main() {
       // sm/md variants (32/40px) stay ungated by design.
       await expectA11y(tester);
       handle.dispose();
+    });
+  });
+
+  group('keyboard', () {
+    testWidgets('Enter and Space each activate the focused button once', (
+      WidgetTester tester,
+    ) async {
+      int presses = 0;
+      final FocusNode node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _host(
+          CarbonChatButton(
+            label: 'Ask',
+            focusNode: node,
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(presses, 1);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(presses, 2);
+      expect(node.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('Tab visits enabled buttons and skips a disabled one', (
+      WidgetTester tester,
+    ) async {
+      final List<String> pressed = <String>[];
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                CarbonChatButton(
+                  label: 'First',
+                  onPressed: () => pressed.add('first'),
+                ),
+                const CarbonChatButton(label: 'Disabled'),
+                CarbonChatButton(
+                  label: 'Quick',
+                  quickAction: true,
+                  onPressed: () => pressed.add('quick'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, find.text('First')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, find.text('Quick')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(pressed, <String>['quick']);
     });
   });
 

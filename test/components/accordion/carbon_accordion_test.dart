@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -209,6 +210,132 @@ void main() {
         theme.textDisabled,
       );
     });
+  });
+
+  group('keyboard', () {
+    testWidgets('Space opens and closes the focused item', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode node = FocusNode();
+      addTearDown(node.dispose);
+      final List<bool> changes = <bool>[];
+      await tester.pumpWidget(
+        _host(
+          CarbonAccordion(
+            children: <Widget>[
+              CarbonAccordionItem(
+                title: 'Section',
+                focusNode: node,
+                onOpenChanged: changes.add,
+                child: const Text('Body'),
+              ),
+            ],
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(_bodyFactor(tester, 'Body'), 1);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(_bodyFactor(tester, 'Body'), 0);
+      expect(changes, <bool>[true, false]);
+      expect(node.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('Tab skips a disabled item', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            const CarbonAccordion(
+              children: <Widget>[
+                CarbonAccordionItem(
+                  title: 'Disabled',
+                  disabled: true,
+                  child: Text('Hidden'),
+                ),
+                CarbonAccordionItem(title: 'Enabled', child: Text('Body')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(_bodyFactor(tester, 'Hidden'), 0);
+      expect(_bodyFactor(tester, 'Body'), 1);
+    });
+  });
+
+  group('size and align', () {
+    Widget accordion({
+      CarbonFieldSize size = CarbonFieldSize.md,
+      CarbonAccordionAlign align = CarbonAccordionAlign.end,
+      TextDirection direction = TextDirection.ltr,
+    }) => _host(
+      Directionality(
+        textDirection: direction,
+        child: CarbonAccordion(
+          size: size,
+          align: align,
+          children: const <Widget>[
+            CarbonAccordionItem(title: 'Section', child: Text('Body')),
+          ],
+        ),
+      ),
+    );
+
+    // `_accordion.scss` maps sm/md/lg to the 32/40/48px layout sizes.
+    for (final (CarbonFieldSize size, double height)
+        in <(CarbonFieldSize, double)>[
+          (CarbonFieldSize.sm, 32),
+          (CarbonFieldSize.md, 40),
+          (CarbonFieldSize.lg, 48),
+        ]) {
+      testWidgets('${size.name} title row is ${height.toInt()}px', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(accordion(size: size));
+        expect(tester.getSize(find.byType(AnimatedContainer)).height, height);
+      });
+    }
+
+    test('xs is rejected', () {
+      expect(
+        () => CarbonAccordion(
+          size: CarbonFieldSize.xs,
+          children: const <Widget>[],
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    for (final TextDirection direction in TextDirection.values) {
+      for (final CarbonAccordionAlign align in CarbonAccordionAlign.values) {
+        testWidgets('${align.name} places the chevron in ${direction.name}', (
+          WidgetTester tester,
+        ) async {
+          await tester.pumpWidget(
+            accordion(align: align, direction: direction),
+          );
+          final Rect row = tester.getRect(find.byType(AnimatedContainer));
+          final Rect chevron = tester.getRect(find.byType(CarbonIcon));
+          final Rect title = tester.getRect(find.text('Section'));
+          final bool left =
+              (align == CarbonAccordionAlign.start) ==
+              (direction == TextDirection.ltr);
+          // The chevron keeps the 16px row inset on its own side.
+          if (left) {
+            expect(chevron.left - row.left, CarbonSpacing.spacing05);
+            expect(title.left, greaterThanOrEqualTo(chevron.right));
+          } else {
+            expect(row.right - chevron.right, CarbonSpacing.spacing05);
+            expect(title.right, lessThanOrEqualTo(chevron.left));
+          }
+        });
+      }
+    }
   });
 
   group('controlled', () {

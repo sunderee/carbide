@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -160,6 +161,27 @@ void main() {
       expect(reported, isNull);
     });
 
+    for (final bool allowEmpty in <bool>[true, false]) {
+      testWidgets('an unparsable draft over no value falls back with '
+          'allowEmpty=$allowEmpty', (WidgetTester tester) async {
+        final List<num?> reported = <num?>[];
+        await tester.pumpWidget(
+          controlled(null, reported.add, min: 2, allowEmpty: allowEmpty),
+        );
+        await tester.enterText(find.byType(EditableText), 'abc');
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        expect(reported, <num?>[allowEmpty ? null : 2]);
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          allowEmpty ? '' : '2',
+        );
+      });
+    }
+
     testWidgets('empty coerces to min when not allowed', (
       WidgetTester tester,
     ) async {
@@ -175,6 +197,53 @@ void main() {
         tester.widget<EditableText>(find.byType(EditableText)).controller.text,
         '2',
       );
+    });
+  });
+
+  group('stepper hover', () {
+    testWidgets('fills an enabled stepper and leaves a bounded one clear', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonNumberInput(
+            labelText: 'Qty',
+            value: 3,
+            max: 3,
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      Color fill(CarbonIconData icon) =>
+          (tester
+                      .widget<DecoratedBox>(
+                        find
+                            .ancestor(
+                              of: find.byWidgetPredicate(
+                                (Widget w) => w is CarbonIcon && w.icon == icon,
+                              ),
+                              matching: find.byType(DecoratedBox),
+                            )
+                            .first,
+                      )
+                      .decoration
+                  as BoxDecoration)
+              .color!;
+      const Color clear = Color(0x00000000);
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      expect(fill(CarbonIcons.subtract), clear);
+      await mouse.moveTo(tester.getCenter(find.byType(CarbonIcon).first));
+      await tester.pump();
+      expect(fill(CarbonIcons.subtract), CarbonThemeData.white.layerHover01);
+      await mouse.moveTo(tester.getCenter(find.byType(CarbonIcon).last));
+      await tester.pump();
+      expect(fill(CarbonIcons.subtract), clear);
+      // Add is disabled at the maximum.
+      expect(fill(CarbonIcons.add), clear);
     });
   });
 

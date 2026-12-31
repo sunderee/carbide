@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 /// OverlayPortal needs an Overlay ancestor; TapRegion needs a surface + a
 /// hittable backdrop.
@@ -258,6 +259,98 @@ void main() {
       expect(find.byType(CarbonMenu), findsNothing);
       expect(trigger(tester).hasPrimaryFocus, isTrue);
     });
+  });
+
+  group('disabled items', () {
+    testWidgets('open, arrows, Home and End all skip them', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonOverflowMenu(
+            items: <Widget>[
+              const CarbonMenuItem(label: 'Locked first', disabled: true),
+              CarbonMenuItem(label: 'Edit', onPressed: () {}),
+              const CarbonMenuItem(label: 'Locked middle', disabled: true),
+              CarbonMenuItem(label: 'Rename', onPressed: () {}),
+              const CarbonMenuItem(label: 'Locked last', disabled: true),
+            ],
+          ),
+        ),
+      );
+      focusNodeOf(tester, find.byType(CarbonIcon)).requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      bool focused(String label) =>
+          focusNodeOf(tester, find.text(label)).hasPrimaryFocus;
+      expect(focused('Edit'), isTrue);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      expect(focused('Rename'), isTrue);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      expect(focused('Edit'), isTrue);
+      await pressKey(tester, LogicalKeyboardKey.arrowUp);
+      expect(focused('Rename'), isTrue);
+      await pressKey(tester, LogicalKeyboardKey.home);
+      expect(focused('Edit'), isTrue);
+      await pressKey(tester, LogicalKeyboardKey.end);
+      expect(focused('Rename'), isTrue);
+    });
+  });
+
+  group('CarbonComboButton keyboard', () {
+    Finder chevron() => find.byWidgetPredicate(
+      (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.chevronDown,
+    );
+
+    Widget combo(List<String> ran) => _host(
+      tabTraversal(
+        CarbonComboButton(
+          label: 'Save',
+          onPressed: () => ran.add('save'),
+          items: items(ran.add),
+        ),
+      ),
+    );
+
+    testWidgets('Tab visits both halves; each has its own action', (
+      WidgetTester tester,
+    ) async {
+      final List<String> ran = <String>[];
+      await tester.pumpWidget(combo(ran));
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, find.text('Save')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(ran, <String>['save']);
+      expect(find.byType(CarbonMenu), findsNothing);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, chevron()).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(find.byType(CarbonMenu), findsOneWidget);
+      expect(focusNodeOf(tester, find.text('Edit')).hasPrimaryFocus, isTrue);
+      expect(ran, <String>['save']);
+    });
+
+    for (final bool select in <bool>[true, false]) {
+      testWidgets(
+        '${select ? 'an item' : 'Escape'} returns focus to the chevron',
+        (WidgetTester tester) async {
+          final List<String> ran = <String>[];
+          await tester.pumpWidget(combo(ran));
+          focusNodeOf(tester, chevron()).requestFocus();
+          await tester.pumpAndSettle();
+          await pressKey(tester, LogicalKeyboardKey.enter);
+          await pressKey(tester, LogicalKeyboardKey.arrowDown);
+          await pressKey(
+            tester,
+            select ? LogicalKeyboardKey.enter : LogicalKeyboardKey.escape,
+          );
+          expect(ran, select ? <String>['dup'] : isEmpty);
+          expect(find.byType(CarbonMenu), findsNothing);
+          expect(focusNodeOf(tester, chevron()).hasPrimaryFocus, isTrue);
+        },
+      );
+    }
   });
 
   group('a11y (#226)', () {

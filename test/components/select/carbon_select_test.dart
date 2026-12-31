@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 /// OverlayPortal needs an Overlay ancestor.
 Widget _host(Widget child) => Directionality(
@@ -132,6 +133,30 @@ void main() {
       await tester.tap(find.byType(CarbonField));
       await tester.pumpAndSettle();
       expect(find.text('Banana'), findsNothing);
+    });
+  });
+
+  group('outside tap', () {
+    testWidgets('closes the menu without choosing a value', (
+      WidgetTester tester,
+    ) async {
+      final List<String> chosen = <String>[];
+      await tester.pumpWidget(
+        // The surface only sees taps that hit something, so paint a page.
+        TapRegionSurface(
+          child: ColoredBox(
+            color: const Color(0xFFFFFFFF),
+            child: select(onChanged: chosen.add),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(CarbonField));
+      await tester.pumpAndSettle();
+      expect(find.text('Banana'), findsOneWidget);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Banana'), findsNothing);
+      expect(chosen, isEmpty);
     });
   });
 
@@ -525,6 +550,45 @@ void main() {
             ),
           ],
         ),
+      );
+    });
+
+    testWidgets('open menu across themes', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'select_open',
+        containsText: true,
+        size: const Size(340, 280),
+        builder: (BuildContext context) => TapRegionSurface(
+          child: Overlay(
+            initialEntries: <OverlayEntry>[
+              managedOverlayEntry(
+                builder: (BuildContext context) => const Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: SizedBox(
+                      width: 300,
+                      child: CarbonSelect<String>(
+                        labelText: 'Fruit',
+                        items: _items,
+                        value: 'b',
+                        onChanged: _noop,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Down opens the menu on the selection, then highlights the next row.
+        afterPump: (WidgetTester tester) async {
+          await tester.tap(find.byType(CarbonField));
+          await tester.pumpAndSettle();
+          await pressKey(tester, LogicalKeyboardKey.arrowDown);
+          expect(find.text('Date'), findsOneWidget);
+        },
       );
     });
 
