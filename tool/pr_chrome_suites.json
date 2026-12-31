@@ -1,6 +1,7 @@
 {
   "suites": [
     "test/lifecycle/form_ownership_test.dart",
+    "test/utils/pointer_focus_test.dart",
     "test/components/button/carbon_button_test.dart",
     "test/components/dropdown/carbon_dropdown_test.dart",
     "test/components/date_picker/carbon_picker_open_focus_test.dart",

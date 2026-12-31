@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -740,6 +741,35 @@ void main() {
 
       expect(controller.offset, greaterThan(0));
       _expectFullyVisible(tester, 0);
+    });
+
+    testWidgets('clicking a partially visible standalone tile reveals it', (
+      WidgetTester tester,
+    ) async {
+      final ScrollController controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _scrollHost(belowTheFold(), controller: controller),
+      );
+      final Rect viewport = tester.getRect(find.byType(SingleChildScrollView));
+      // Leave the tile's top 20px showing at the bottom of the viewport.
+      controller.jumpTo(tester.getRect(_tile(0)).top - viewport.bottom + 20);
+      await tester.pump();
+      final double before = controller.offset;
+      expect(_isFullyVisible(tester, 0), isFalse);
+
+      await tester.tapAt(
+        tester.getRect(_tile(0)).topCenter + const Offset(0, 10),
+        kind: PointerDeviceKind.mouse,
+      );
+      await _pumpReveal(tester);
+
+      expect(controller.offset, greaterThan(before));
+      _expectFullyVisible(tester, 0);
+      expect(
+        tester.widget<CarbonFocusRing>(find.byType(CarbonFocusRing)).visible,
+        isFalse,
+      );
     });
 
     testWidgets('reveals along a horizontal scroll view in RTL', (
