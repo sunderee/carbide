@@ -299,5 +299,6 @@ tokens), which is `minLevel` when there is no `CarbonLayer` ancestor.
 ## See also
 
 - [Getting started](getting-started.md)
+- [Charts](charts.md): theme a third-party chart library with these tokens.
 - [Architecture](ARCHITECTURE.md) — how foundations, theme, and components layer
   up internally.
