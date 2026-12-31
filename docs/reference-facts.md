@@ -7,7 +7,7 @@
 | Carbon review pin | `v11.123.0` (`472442bb88ab79334bf413b51665615cb06d44bd`) |
 | Public icon constants | 2,788 |
 | Public pictogram constants | 1,584 |
-| Barrel declarations | 279 |
+| Barrel declarations | 280 |
 | Minimum Flutter / Dart | 3.50.4 / 3.14.4 |
 | Bundled font files | 7 |
 | IBM Plex font pin | `@ibm/plex-sans@2.0.0` (`2e90fe366fdc27c12682db13e5aa20ded3d90908`) |

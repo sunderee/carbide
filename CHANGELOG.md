@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Add `CarbonTableRow.aiLabel`, Carbon's `TableDecoratorRow` (#433). The table
+  draws the label at `mini` size in a leading column, before the expansion and
+  selection controls, and gives the row and its expanded detail the AI aura.
+  The column shows while any row has a label; set
+  `CarbonDataTable.showAiLabelColumn` to keep it when filtering or paging can
+  remove the last one. Tables without row labels look the same as before.
+- Add `CarbonInlineCheckbox`, a checkbox with an accessible name and no visible
+  label, for boolean table columns (#433). Its target is at least 24px on each
+  side. `CarbonDataTable` now uses it for row selection and select-all. As on
+  the web, activating select-all moves keyboard focus to it. The
+  [target-size policy](docs/accessibility.md#data-tables) covers each row size.
 - Hide the invalid and warning text of a disabled or read-only
   `CarbonRadioButtonGroup`, as upstream does (#490). The group shows its helper
   text instead, and that text now uses `textDisabled` whenever the group is

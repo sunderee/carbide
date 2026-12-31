@@ -718,15 +718,15 @@
       "note": "Use the danger button kinds."
     },
     "DataTable": {
-      "state": "Partial",
+      "state": "Present",
       "apis": [
         "CarbonDataTable",
+        "CarbonInlineCheckbox",
         "CarbonTableToolbar"
       ],
       "tier": "curated story",
-      "note": "Stable-ID sorting/selection/expansion, the opt-in expand-all header toggle (`showExpandAll`, ported in #475), batch actions, sticky and virtual viewports are implemented; dedicated decorator-row and compact inline-checkbox patterns remain separate follow-up.",
-      "story": "data-table",
-      "issue": 433
+      "note": "Stable-ID sorting/selection/expansion, the opt-in expand-all header toggle (`showExpandAll`, ported in #475), batch actions, sticky and virtual viewports are implemented. `TableDecoratorRow` is `CarbonTableRow.aiLabel` (#433): as upstream it accepts only an AI label, draws it at `mini` size before the expand and select controls, and gives the row the AI aura. The deprecated `TableSlugRow` maps to the same option. Differences: the aura spans the row instead of the viewport and mirrors in RTL, hovering a row does not tint its expanded detail, and selection cells stay 48px wide for touch where Carbon's checkbox cells are 40px or less.",
+      "story": "data-table"
     },
     "DataTableSkeleton": {
       "state": "Present",
@@ -1008,13 +1008,12 @@
       "note": "React DOM ID-prefix provider is not a Flutter consumer API."
     },
     "InlineCheckbox": {
-      "state": "Partial",
+      "state": "Present",
       "apis": [
-        "CarbonCheckbox"
+        "CarbonInlineCheckbox"
       ],
       "tier": "golden-locked",
-      "note": "Full checkbox is implemented; the dedicated compact table-inline pattern remains follow-up.",
-      "issue": 433
+      "note": "`CarbonInlineCheckbox` is the labelless table checkbox, used by `CarbonDataTable` for row selection and select-all and usable in boolean columns (#433). The target is at least 24px on each side. Compose `CarbonTooltip` instead of the native `title`."
     },
     "InlineLoading": {
       "state": "Present",

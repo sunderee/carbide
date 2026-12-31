@@ -607,6 +607,35 @@ final List<_Pair> _highContrastPairs = [
     bg: (t) => t.backgroundInverse,
     floor: _nonText,
   ),
+  // AI table rows (data-table/_data-table.scss `ai-table-gradient`), at the
+  // strongest point of each aura.
+  (
+    name: 'textSecondary on aiAuraStartSm over layer01',
+    fg: (CarbonThemeData t) => t.textSecondary,
+    bg: _over(
+      (CarbonThemeData t) => t.aiAuraStartSm,
+      (CarbonThemeData t) => t.layer01,
+    ),
+    floor: _text,
+  ),
+  (
+    name: 'textPrimary on aiAuraStartSm over layerSelected01',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: _over(
+      (CarbonThemeData t) => t.aiAuraStartSm,
+      (CarbonThemeData t) => t.layerSelected01,
+    ),
+    floor: _text,
+  ),
+  (
+    name: 'textPrimary on aiAuraHoverStart over aiAuraHoverBackground',
+    fg: (CarbonThemeData t) => t.textPrimary,
+    bg: _over(
+      (CarbonThemeData t) => t.aiAuraHoverStart,
+      (CarbonThemeData t) => t.aiAuraHoverBackground,
+    ),
+    floor: _text,
+  ),
   (
     name: 'dual focus strokes',
     fg: (t) => t.focusInset,

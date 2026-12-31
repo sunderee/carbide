@@ -74,6 +74,40 @@ Select and Dropdown also retain their existing support for a multi-character
 single-character cycling. Editable ComboBox and MultiSelect use their text
 query filters; this navigation policy does not change those filters.
 
+## Data tables
+
+Selection checkboxes and radio buttons fill their 48px cell and the row's
+height. The size of the table therefore decides the size of the target:
+
+| `CarbonTableSize` | Selection target | 48px touch guideline |
+|---|---|---|
+| `xs` | 48 × 24px | No |
+| `sm` | 48 × 32px | No |
+| `md` | 48 × 40px | No |
+| `lg` (default) | 48 × 48px | Yes |
+| `xl` | 48 × 64px | Yes |
+
+Every size meets the 24px minimum of
+[WCAG 2.2 SC 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html).
+Use `lg` or `xl` for touch, and keep the smaller sizes for dense layouts used
+with a pointer or keyboard. Carbon v11.123.0 draws checkbox cells at 40px or
+less; Carbide keeps the wider cell so that `lg` rows remain usable by touch.
+
+Row AI labels and expansion chevrons keep a 24px target at every row size, as
+Carbon does for the `mini` AI label. The expand-all header toggle fills its
+cell. Targets do not grow with text, except where a scaled AI label is larger
+than 24px.
+
+`CarbonInlineCheckbox` in a boolean column has a 24 × 24px target by default.
+Pass `targetSize: Size.square(48)` for touch. Its `semanticsLabel` should name
+the record as well as the setting ("Back up Load balancer 1"), because
+assistive technology does not add the column header to the name. For the same
+reason, set `CarbonAILabel.label` on each `CarbonTableRow.aiLabel`; the default
+gives every row a button named "AI Show information".
+
+Reading and Tab order within a row is AI label, expansion, selection, then the
+cells, in LTR and RTL.
+
 ## Tree views
 
 A `CarbonTreeView` row always exposes its full label as its accessible name,

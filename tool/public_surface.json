@@ -716,6 +716,12 @@
       "base": "",
       "visual": false
     },
+    "CarbonInlineCheckbox": {
+      "source": "lib/src/components/checkbox/carbon_inline_checkbox.dart",
+      "kind": "class",
+      "base": "StatefulWidget",
+      "visual": true
+    },
     "CarbonInlineLoading": {
       "source": "lib/src/components/loading/carbon_inline_loading.dart",
       "kind": "class",
@@ -1655,7 +1661,8 @@
     },
     "checkbox": {
       "specimens": [
-        "checkbox"
+        "checkbox",
+        "inline checkbox"
       ],
       "coverage": "Representative composition exercises the family and its visual building blocks; component suites cover individual variants."
     },
@@ -1705,7 +1712,8 @@
     "data_table": {
       "specimens": [
         "data table",
-        "table toolbar"
+        "table toolbar",
+        "data table ai rows"
       ],
       "coverage": "Representative composition exercises the family and its visual building blocks; component suites cover individual variants."
     },

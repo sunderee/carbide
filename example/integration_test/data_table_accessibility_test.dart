@@ -139,6 +139,88 @@ void main() {
       );
     }
   }
+  for (final direction in TextDirection.values) {
+    testWidgets('native AI rows and inline checkboxes $direction (#433)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final key = GlobalKey<TableAccessibilityFixtureState>();
+      try {
+        await tester.pumpWidget(
+          tableAccessibilityHost(
+            TableAccessibilityFixture(key: key, aiRows: true),
+            direction: direction,
+          ),
+        );
+        await _settle(tester);
+        final state = key.currentState!;
+        final rows = _named(
+          'table',
+          'Scheduled jobs',
+        ).querySelectorAll('[role="row"]');
+        // Blank or not, every row keeps the label, expand and select columns.
+        for (int i = 0; i < rows.length; i++) {
+          final cells = rows
+              .item(i)!
+              .querySelectorAll('[role="cell"], [role="columnheader"]');
+          expect(cells.length, 6, reason: 'row $i');
+        }
+        final beta = rows.item(2)!.querySelectorAll('[role="cell"]');
+        for (final (int column, String role, String name)
+            in <(int, String, String)>[
+              (0, 'button', 'AI Show information for Beta'),
+              (1, 'button', 'Expand row Beta'),
+              (2, 'checkbox', 'Select row Beta'),
+              (5, 'checkbox', 'Back up Beta'),
+            ]) {
+          final controls = beta
+              .item(column)!
+              .querySelectorAll('[role="$role"]');
+          expect(controls.length, 1, reason: name);
+          expect(_name(controls.item(0)!), name);
+        }
+
+        final label = _named('button', 'AI Show information for Beta');
+        expect(label.getAttribute('aria-expanded'), 'false');
+        label.focus();
+        await _settle(tester);
+        await _key(tester, 'Enter');
+        expect(label.getAttribute('aria-expanded'), 'true');
+        expect(find.text('Beta was generated'), findsOneWidget);
+        await _key(tester, 'Escape');
+        expect(label.getAttribute('aria-expanded'), 'false');
+        expect(state.selected, isEmpty);
+
+        final all = _named('checkbox', 'Select all rows');
+        expect(all.getAttribute('aria-checked'), 'false');
+        final selector = _named('checkbox', 'Select row Beta');
+        selector.focus();
+        await _settle(tester);
+        selector.click();
+        await _settle(tester);
+        expect(state.selected, <Object>{'Beta'});
+        expect(selector.getAttribute('aria-checked'), 'true');
+        // The engine has no mixed aria-checked, so the value says it.
+        expect(_name(all), contains('Partially selected'));
+        await _key(tester, 'F2');
+        expect(_named('checkbox', 'Select row Beta'), same(selector));
+        expect(_document.activeElement, same(selector));
+
+        final backup = _named('checkbox', 'Back up Beta');
+        backup.focus();
+        await _settle(tester);
+        await _key(tester, ' ');
+        expect(state.backups, <String>{'Beta'});
+        expect(backup.getAttribute('aria-checked'), 'true');
+        expect(_document.activeElement, same(backup));
+        expect(state.selected, <Object>{'Beta'});
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester);
+        semantics.dispose();
+      }
+    });
+  }
 }
 
 String _name(_Element node) =>

@@ -14,6 +14,7 @@ void main() {
     tableAccessibilityHost(
       TableAccessibilityFixture(
         sticky: query['sticky'] == 'true',
+        aiRows: query['ai'] == 'true',
         size: CarbonTableSize.values.firstWhere(
           (value) => value.name == query['size'],
           orElse: () => CarbonTableSize.lg,
@@ -58,10 +59,14 @@ class TableAccessibilityFixture extends StatefulWidget {
   const TableAccessibilityFixture({
     super.key,
     this.sticky = false,
+    this.aiRows = false,
     this.size = CarbonTableSize.lg,
   });
 
   final bool sticky;
+
+  /// Labels every record but Alpha as AI-generated and adds a boolean column.
+  final bool aiRows;
   final CarbonTableSize size;
 
   @override
@@ -75,6 +80,7 @@ class TableAccessibilityFixtureState extends State<TableAccessibilityFixture> {
   List<String> records = <String>['Alpha', 'Beta', 'Charlie'];
   Set<Object> selected = <Object>{};
   Set<Object> expanded = <Object>{};
+  Set<String> backups = <String>{};
   CarbonSortDirection direction = CarbonSortDirection.none;
   int sorts = 0;
   bool enabled = true;
@@ -184,6 +190,7 @@ class TableAccessibilityFixtureState extends State<TableAccessibilityFixture> {
                     title: 'Status',
                     aiLabel: CarbonAILabel(content: Text('Generated status')),
                   ),
+                  if (widget.aiRows) const CarbonTableColumn(title: 'Backups'),
                 ],
                 rows: <CarbonTableRow>[
                   for (final record in records)
@@ -193,7 +200,24 @@ class TableAccessibilityFixtureState extends State<TableAccessibilityFixture> {
                       cells: <Widget>[
                         Text(record),
                         Text(record == 'Beta' ? 'Stopped' : 'Ready'),
+                        if (widget.aiRows)
+                          CarbonInlineCheckbox(
+                            semanticsLabel: 'Back up $record',
+                            value: backups.contains(record),
+                            onChanged: (bool value) => setState(
+                              () => value
+                                  ? backups.add(record)
+                                  : backups.remove(record),
+                            ),
+                          ),
                       ],
+                      aiLabel: widget.aiRows && record != 'Alpha'
+                          ? CarbonAILabel(
+                              label: 'Show information for $record',
+                              align: CarbonPopoverAlignment.bottomStart,
+                              content: Text('$record was generated'),
+                            )
+                          : null,
                       expandedContent: Text('Details for $record'),
                     ),
                 ],

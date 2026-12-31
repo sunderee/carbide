@@ -32,13 +32,15 @@ export 'src/foundations/typography.dart';
 
 // Components.
 export 'src/components/accordion/carbon_accordion.dart';
-export 'src/components/ai_label/carbon_ai_label.dart';
+export 'src/components/ai_label/carbon_ai_label.dart'
+    hide CarbonAILabelTableRow;
 export 'src/components/aspect_ratio/carbon_aspect_ratio.dart';
 export 'src/components/breadcrumb/carbon_breadcrumb.dart';
 export 'src/components/button/carbon_button.dart';
 export 'src/components/button/carbon_button_set.dart';
 export 'src/components/chat_button/carbon_chat_button.dart';
 export 'src/components/checkbox/carbon_checkbox.dart';
+export 'src/components/checkbox/carbon_inline_checkbox.dart';
 export 'src/components/code_snippet/carbon_code_snippet.dart';
 export 'src/components/combo_box/carbon_combo_box.dart';
 export 'src/components/contained_list/carbon_contained_list.dart';

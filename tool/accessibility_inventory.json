@@ -41,7 +41,8 @@
     ],
     "matrix": true,
     "additional_suites": [
-      "test/components/checkbox/carbon_checkbox_test.dart"
+      "test/components/checkbox/carbon_checkbox_test.dart",
+      "test/components/checkbox/carbon_inline_checkbox_test.dart"
     ]
   },
   "code_snippet": {
@@ -90,6 +91,7 @@
   "data_table": {
     "suites": [
       "test/components/data_table/carbon_data_table_accessibility_test.dart",
+      "test/components/data_table/carbon_data_table_ai_row_test.dart",
       "test/components/data_table/carbon_data_table_expand_all_test.dart",
       "test/components/data_table/carbon_data_table_test.dart",
       "test/components/data_table/carbon_data_table_semantics_test.dart"

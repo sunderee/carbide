@@ -178,6 +178,8 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
     child: CarbonExpandableSearch(placeholder: 'Find'),
   ),
   'checkbox': (_) => const CarbonCheckbox(label: 'Subscribe', value: true),
+  'inline checkbox': (_) =>
+      const CarbonInlineCheckbox(semanticsLabel: 'Subscribe', value: true),
   'radio group': (_) => CarbonRadioButtonGroup<int>(
     legend: 'Plan',
     value: 1,
@@ -329,6 +331,24 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
       ],
       rows: <CarbonTableRow>[
         CarbonTableRow(cells: <Widget>[Text('Ada'), Text('Admin')]),
+        CarbonTableRow(cells: <Widget>[Text('Grace'), Text('Editor')]),
+      ],
+    ),
+  ),
+  'data table ai rows': (_) => const SizedBox(
+    width: 760,
+    child: CarbonDataTable(
+      expandable: true,
+      selection: CarbonTableSelection.single,
+      columns: <CarbonTableColumn>[
+        CarbonTableColumn(title: 'Name'),
+        CarbonTableColumn(title: 'Role'),
+      ],
+      rows: <CarbonTableRow>[
+        CarbonTableRow(
+          aiLabel: CarbonAILabel(content: Text('Suggested')),
+          cells: <Widget>[Text('Ada'), Text('Admin')],
+        ),
         CarbonTableRow(cells: <Widget>[Text('Grace'), Text('Editor')]),
       ],
     ),
