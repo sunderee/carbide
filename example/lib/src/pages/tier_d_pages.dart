@@ -68,6 +68,9 @@ class _DataTablePageState extends State<_DataTablePage> {
   bool _selectionEnabled = true;
   bool _sticky = false;
   bool _empty = false;
+  bool _aiLabels = false;
+  bool _backupsColumn = false;
+  Set<String> _backups = <String>{'Load balancer 1'};
   int _exports = 0;
 
   static const List<List<String>> _data = <List<String>>[
@@ -147,10 +150,12 @@ class _DataTablePageState extends State<_DataTablePage> {
                 };
               }
             }),
-            columns: const <CarbonTableColumn>[
-              CarbonTableColumn(title: 'Name', sortable: true),
-              CarbonTableColumn(title: 'Protocol', sortable: true),
-              CarbonTableColumn(title: 'Status'),
+            showAiLabelColumn: _aiLabels,
+            columns: <CarbonTableColumn>[
+              const CarbonTableColumn(title: 'Name', sortable: true),
+              const CarbonTableColumn(title: 'Protocol', sortable: true),
+              const CarbonTableColumn(title: 'Status'),
+              if (_backupsColumn) const CarbonTableColumn(title: 'Backups'),
             ],
             rows: <CarbonTableRow>[
               for (final List<String> row in displayed)
@@ -158,7 +163,30 @@ class _DataTablePageState extends State<_DataTablePage> {
                   id: row[0],
                   label: row[0],
                   expandedContent: CarbonText('Details for ${row[0]}'),
-                  cells: <Widget>[cell(row[0]), cell(row[1]), cell(row[2])],
+                  aiLabel: _aiLabels && row[2] == 'Active'
+                      ? CarbonAILabel(
+                          label: 'Show information for ${row[0]}',
+                          align: CarbonPopoverAlignment.bottomStart,
+                          content: const Text(
+                            'AI suggested this configuration.',
+                          ),
+                        )
+                      : null,
+                  cells: <Widget>[
+                    cell(row[0]),
+                    cell(row[1]),
+                    cell(row[2]),
+                    if (_backupsColumn)
+                      CarbonInlineCheckbox(
+                        semanticsLabel: 'Back up ${row[0]}',
+                        value: _backups.contains(row[0]),
+                        onChanged: (bool value) => setState(
+                          () => _backups = value
+                              ? <String>{..._backups, row[0]}
+                              : _backups.difference(<String>{row[0]}),
+                        ),
+                      ),
+                  ],
                 ),
             ],
           ),
@@ -198,6 +226,16 @@ class _DataTablePageState extends State<_DataTablePage> {
           label: 'Expand all toggle',
           value: _expandAll,
           onChanged: (bool value) => setState(() => _expandAll = value),
+        ),
+        boolKnob(
+          label: 'AI labels',
+          value: _aiLabels,
+          onChanged: (bool value) => setState(() => _aiLabels = value),
+        ),
+        boolKnob(
+          label: 'Backups column',
+          value: _backupsColumn,
+          onChanged: (bool value) => setState(() => _backupsColumn = value),
         ),
         boolKnob(
           label: 'Selection enabled',

@@ -831,6 +831,12 @@
         "icons"
       ]
     },
+    "CarbonInlineCheckbox": {
+      "mode": "demonstrated",
+      "routes": [
+        "data-table"
+      ]
+    },
     "CarbonInlineLoading": {
       "mode": "demonstrated",
       "routes": [

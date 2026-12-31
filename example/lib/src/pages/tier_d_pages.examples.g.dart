@@ -18,6 +18,9 @@ extension _DataTablePageStateSource on _DataTablePageState {
         '_selectionEnabled': sourceValue(_selectionEnabled),
         '_sticky': sourceValue(_sticky),
         '_empty': sourceValue(_empty),
+        '_aiLabels': sourceValue(_aiLabels),
+        '_backupsColumn': sourceValue(_backupsColumn),
+        '_backups': sourceSet(_backups, 'String'),
         '_exports': sourceValue(_exports),
       },
     );
@@ -41,6 +44,9 @@ class _DataTableExampleState extends State<DataTableExample> {
   bool _selectionEnabled = @@_selectionEnabled@@;
   bool _sticky = @@_sticky@@;
   bool _empty = @@_empty@@;
+  bool _aiLabels = @@_aiLabels@@;
+  bool _backupsColumn = @@_backupsColumn@@;
+  Set<String> _backups = @@_backups@@;
   int _exports = @@_exports@@;
 
   static const List<List<String>> _data = <List<String>>[
@@ -114,10 +120,12 @@ class _DataTableExampleState extends State<DataTableExample> {
               };
             }
           }),
-          columns: const <CarbonTableColumn>[
-            CarbonTableColumn(title: 'Name', sortable: true),
-            CarbonTableColumn(title: 'Protocol', sortable: true),
-            CarbonTableColumn(title: 'Status'),
+          showAiLabelColumn: _aiLabels,
+          columns: <CarbonTableColumn>[
+            const CarbonTableColumn(title: 'Name', sortable: true),
+            const CarbonTableColumn(title: 'Protocol', sortable: true),
+            const CarbonTableColumn(title: 'Status'),
+            if (_backupsColumn) const CarbonTableColumn(title: 'Backups'),
           ],
           rows: <CarbonTableRow>[
             for (final List<String> row in displayed)
@@ -125,7 +133,28 @@ class _DataTableExampleState extends State<DataTableExample> {
                 id: row[0],
                 label: row[0],
                 expandedContent: CarbonText('Details for ${row[0]}'),
-                cells: <Widget>[cell(row[0]), cell(row[1]), cell(row[2])],
+                aiLabel: _aiLabels && row[2] == 'Active'
+                    ? CarbonAILabel(
+                        label: 'Show information for ${row[0]}',
+                        align: CarbonPopoverAlignment.bottomStart,
+                        content: const Text('AI suggested this configuration.'),
+                      )
+                    : null,
+                cells: <Widget>[
+                  cell(row[0]),
+                  cell(row[1]),
+                  cell(row[2]),
+                  if (_backupsColumn)
+                    CarbonInlineCheckbox(
+                      semanticsLabel: 'Back up ${row[0]}',
+                      value: _backups.contains(row[0]),
+                      onChanged: (bool value) => setState(
+                        () => _backups = value
+                            ? <String>{..._backups, row[0]}
+                            : _backups.difference(<String>{row[0]}),
+                      ),
+                    ),
+                ],
               ),
           ],
         ),
