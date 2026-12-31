@@ -15,19 +15,20 @@ import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
 
 /// OverlayPortal (submenus) needs an Overlay ancestor.
-Widget _host(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: CarbonTheme(
-    data: CarbonThemeData.white,
-    child: Overlay(
-      initialEntries: <OverlayEntry>[
-        managedOverlayEntry(
-          builder: (BuildContext context) => Center(child: child),
+Widget _host(Widget child, {TextDirection textDirection = TextDirection.ltr}) =>
+    Directionality(
+      textDirection: textDirection,
+      child: CarbonTheme(
+        data: CarbonThemeData.white,
+        child: Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => Center(child: child),
+            ),
+          ],
         ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
 
 AnimatedContainer _row(WidgetTester tester, String label) =>
     tester.widget<AnimatedContainer>(
@@ -682,7 +683,41 @@ void main() {
   });
 
   group('submenu', () {
-    testWidgets('chevron item opens a nested menu; Left closes it', (
+    // MenuItem.tsx:356 @ v11.123.0 (472442bb88ab):
+    // `{rtl ? <CaretLeft /> : <CaretRight />}`.
+    for (final (TextDirection direction, CarbonIconData caret)
+        in <(TextDirection, CarbonIconData)>[
+          (TextDirection.ltr, CarbonIcons.caretRight),
+          (TextDirection.rtl, CarbonIcons.caretLeft),
+        ]) {
+      testWidgets('indicator is the caret toward the submenu in '
+          '${direction.name}', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonMenu(
+              autofocus: false,
+              children: <Widget>[
+                CarbonMenuItem(
+                  label: 'Share',
+                  submenu: <Widget>[
+                    CarbonMenuItem(label: 'Email', onPressed: () {}),
+                  ],
+                ),
+                CarbonMenuItem(label: 'Rename', onPressed: () {}),
+              ],
+            ),
+            textDirection: direction,
+          ),
+        );
+        // The only icon in the menu: rows without a submenu have none.
+        final CarbonIcon icon = tester.widget<CarbonIcon>(
+          find.byType(CarbonIcon),
+        );
+        expect(icon.icon, caret);
+      });
+    }
+
+    testWidgets('caret item opens a nested menu; Left closes it', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -842,6 +877,34 @@ void main() {
                 disabled: true,
                 onPressed: () {},
               ),
+            ],
+          ),
+        ),
+      );
+    });
+
+    testWidgets('submenu indicator across themes', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'menu_submenu',
+        // The indicator flips with the direction (MenuItem.tsx:356).
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
+        containsText: true,
+        size: const Size(240, 140),
+        builder: (BuildContext context) => Center(
+          child: CarbonMenu(
+            autofocus: false,
+            children: <Widget>[
+              const CarbonMenuItem(
+                label: 'Share',
+                submenu: <Widget>[CarbonMenuItem(label: 'Email')],
+              ),
+              const CarbonMenuItem(
+                label: 'Export',
+                disabled: true,
+                submenu: <Widget>[CarbonMenuItem(label: 'PDF')],
+              ),
+              CarbonMenuItem(label: 'Rename', onPressed: () {}),
             ],
           ),
         ),
