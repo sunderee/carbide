@@ -197,6 +197,15 @@
 - `CarbonMenuItem` marks a submenu with a caret, as Carbon v11.123.0 does
   (#467): `caretRight`, or `caretLeft` in RTL. Before, it used a chevron. Tests
   that look for the chevron icon need updating.
+- `CarbonTreeView` shows the full text of a truncated node label in a tooltip,
+  as Carbon v11.123.0 does (#468). It opens below the label on hover, and when
+  the row gains keyboard focus; a click does not open it. Moving focus to
+  another row or pressing Escape hides it. Labels that fit have no tooltip, and
+  the check follows width and text-scale changes. Screen readers still hear the
+  label once. Like any tooltip trigger, a tree with a truncated label now needs
+  an `Overlay` ancestor, which `WidgetsApp` provides. The new
+  `CarbonTooltip.triggerFocused` lets a larger focusable control open a tooltip
+  that wraps only part of it.
 
 ## 0.5.0
 
