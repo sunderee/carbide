@@ -4,7 +4,9 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
-import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
+import 'package:carbide/src/utils/dialog_semantics.dart';
+import 'package:flutter/semantics.dart'
+    show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,6 +39,17 @@ List<Widget> _slots({VoidCallback? onClose, Widget? body}) => <Widget>[
   ),
   CarbonDialogBody(child: body ?? const Text('Body content.')),
 ];
+
+void _a11yTest(String name, WidgetTesterCallback body) =>
+    testWidgets(name, (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      try {
+        await body(tester);
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        handle.dispose();
+      }
+    });
 
 void main() {
   setUp(() {
@@ -429,6 +442,123 @@ void main() {
       // buttons all clear the 48dp guideline; the backdrop is inert.
       await expectA11y(tester);
       handle.dispose();
+    });
+  });
+
+  group('accessible name and description (#464)', () {
+    // Dialog.tsx:235-288 at v11.123.0: aria-label, else the title, plus
+    // aria-describedby.
+    SemanticsNode surface(WidgetTester tester) =>
+        tester.getSemantics(find.byType(CarbonDialogSemantics));
+
+    for (final bool modal in <bool>[true, false]) {
+      final String kind = modal ? 'modal' : 'non-modal';
+
+      _a11yTest('$kind: the title names the surface', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonDialog(
+              open: true,
+              modal: modal,
+              semanticDescription: 'Applies to every invoice.',
+              children: _slots(onClose: () {}),
+            ),
+          ),
+        );
+        // The first frame already carries the name, for route announcements.
+        final SemanticsNode node = surface(tester);
+        expect(
+          node,
+          isSemantics(
+            label: 'Dialog title',
+            hint: 'Applies to every invoice.',
+            scopesRoute: modal,
+            namesRoute: modal,
+          ),
+        );
+        // The dialog role would break web announcements; see
+        // CarbonDialogSemantics.
+        expect(node.role, SemanticsRole.none);
+        await tester.pumpAndSettle();
+        await expectA11y(tester);
+      });
+
+      _a11yTest('$kind: an explicit label wins; no default description', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonDialog(
+              open: true,
+              modal: modal,
+              semanticLabel: 'Billing contact',
+              children: _slots(onClose: () {}),
+            ),
+          ),
+        );
+        expect(
+          surface(tester),
+          isSemantics(
+            label: 'Billing contact',
+            hint: '',
+            scopesRoute: modal,
+            namesRoute: modal,
+          ),
+        );
+      });
+    }
+
+    _a11yTest('a blank label falls back to the title', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(CarbonDialog(open: true, semanticLabel: ' ', children: _slots())),
+      );
+      expect(surface(tester).label, 'Dialog title');
+    });
+
+    _a11yTest('an unnamed dialog does not claim to name its route', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const CarbonDialog(
+            open: true,
+            children: <Widget>[CarbonDialogBody(child: Text('Body'))],
+          ),
+        ),
+      );
+      expect(
+        surface(tester),
+        isSemantics(label: '', scopesRoute: true, namesRoute: false),
+      );
+    });
+
+    _a11yTest('a wrapped title that rebuilds alone renames the dialog', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<String> title = ValueNotifier<String>('Step one');
+      addTearDown(title.dispose);
+      await tester.pumpWidget(
+        _host(
+          CarbonDialog(
+            open: true,
+            children: <Widget>[
+              ValueListenableBuilder<String>(
+                valueListenable: title,
+                builder: (BuildContext context, String value, Widget? child) =>
+                    CarbonDialogTitle(value),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(surface(tester).label, 'Step one');
+      title.value = 'Step two';
+      await tester.pumpAndSettle();
+      expect(surface(tester).label, 'Step two');
     });
   });
 

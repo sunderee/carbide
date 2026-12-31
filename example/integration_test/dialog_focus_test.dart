@@ -166,6 +166,57 @@ void main() {
     }
   }
 
+  for (final DialogKind kind in DialogKind.values) {
+    _test('native ${kind.name}: name and description reach the DOM (#464)', (
+      WidgetTester tester,
+    ) async {
+      final DialogFixtureState state = await _mount(
+        tester,
+        kind,
+        description: 'Three files will change.',
+      );
+      final _Element surface = _surface(
+        modal: kind != DialogKind.nonModalDialog,
+      );
+      expect(surface.getAttribute('aria-label'), 'Review changes');
+      expect(
+        surface.getAttribute('aria-description'),
+        'Three files will change.',
+      );
+      // aria-modal makes the engine strand its live region in the dialog.
+      expect(_document.querySelectorAll('[aria-modal]').length, 0);
+      if (kind != DialogKind.modal) {
+        // The engine rebuilds the element when the role changes.
+        final bool modal = kind == DialogKind.nonModalDialog;
+        state.setModal(modal);
+        await _settle(tester);
+        final _Element changed = _surface(modal: modal);
+        expect(changed.getAttribute('aria-label'), 'Review changes');
+        expect(
+          changed.getAttribute('aria-description'),
+          'Three files will change.',
+        );
+      }
+    });
+  }
+
+  _test('native danger modal is described by its body (#464)', (
+    WidgetTester tester,
+  ) async {
+    await _mount(tester, DialogKind.modal, danger: true);
+    expect(
+      _surface(modal: true).getAttribute('aria-description'),
+      'Read the details before continuing. First inside Second inside',
+    );
+  });
+
+  _test('native modal without a description has none (#464)', (
+    WidgetTester tester,
+  ) async {
+    await _mount(tester, DialogKind.modal);
+    expect(_surface(modal: true).getAttribute('aria-description'), isNull);
+  });
+
   _test('native non-modal close preserves a new page focus target', (
     WidgetTester tester,
   ) async {
@@ -201,6 +252,7 @@ Future<DialogFixtureState> _mount(
   DialogKind kind, {
   bool danger = false,
   bool passive = false,
+  String? description,
 }) async {
   final GlobalKey<DialogFixtureState> key = GlobalKey<DialogFixtureState>();
   await tester.pumpWidget(
@@ -209,6 +261,7 @@ Future<DialogFixtureState> _mount(
       kind: kind,
       danger: danger,
       passive: passive,
+      description: description,
     ),
   );
   await _settle(tester);
@@ -256,6 +309,16 @@ Future<void> _key(
     );
   }
   await _settle(tester);
+}
+
+/// The single named dialog surface: a route region, or a non-modal group.
+_Element _surface({required bool modal}) {
+  final _NodeList nodes = _document.querySelectorAll(
+    'flt-semantics[role="${modal ? 'region' : 'group'}"]'
+    '[flt-semantics-identifier^="carbide-dialog-"]',
+  );
+  expect(nodes.length, 1);
+  return nodes.item(0)!;
 }
 
 _Element _button(String name) {

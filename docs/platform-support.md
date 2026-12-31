@@ -11,7 +11,7 @@ platform file adapter was exercised.
 | Platform | PR verification | Additional canary | Native application/device evidence |
 | --- | --- | --- | --- |
 | Linux | Full VM suite, coverage and strict authoritative goldens on ubuntu-latest | Native web contracts also run on Ubuntu | Headless test engine; gallery has no Linux desktop runner |
-| Web | 43 explicitly selected Chrome widget suites; 12 native contracts covering all 7 web bridges in 3 shards; real-browser sweep of 67 gallery routes; native copy/popover/font contracts; WASM build | All 60 component test directories and foundations under Chrome; 24 further native contracts in 6 browser groups | Actual Chromium browser; no Safari/Firefox execution claim |
+| Web | 43 explicitly selected Chrome widget suites; 12 native contracts covering all 8 web bridges in 3 shards; real-browser sweep of 67 gallery routes; native copy/popover/font contracts; WASM build | All 60 component test directories and foundations under Chrome; 24 further native contracts in 6 browser groups | Actual Chromium browser; no Safari/Firefox execution claim |
 | macOS | Shared contracts execute on the Linux/Chrome PR gates | Full VM suite on macos-latest | Host widget engine, not a built macOS application |
 | Windows | Shared contracts execute on the Linux/Chrome PR gates | Full VM suite on windows-latest | Host widget engine, not a built Windows application |
 | Android | Shared contracts and touch/target policies execute through VM/browser tests | No native Android device job | No Android device/emulator execution claim |
@@ -36,6 +36,7 @@ debug/release mode:
 | Bridge | PR and release contracts |
 | --- | --- |
 | `native_control_focus` | `dialog_focus_test`, `data_table_accessibility_test`, `picker_keyboard_contract_test`, `high_contrast_test` |
+| `native_dialog_description` | `dialog_focus_test` |
 | `native_link_semantics` | `breadcrumb_overflow_test` |
 | `native_range_semantics` | `slider_state_test` |
 | `native_shell_content_focus` | `responsive_shell_test` |

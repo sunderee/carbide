@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:carbide/carbide.dart';
+import 'package:carbide/src/utils/dialog_semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,10 +19,7 @@ Size fidelityControlSize(
   Widget fixture,
 ) {
   final Finder target = component == 'modal'
-      ? find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics && widget.properties.scopesRoute == true,
-        )
+      ? find.byType(CarbonDialogSemantics)
       : component == 'tooltip'
       ? find.byType(FidelityTooltipTrigger)
       : find.byWidget(fixture);

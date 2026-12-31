@@ -94,6 +94,11 @@ CarbonModal(
   attached and focusable. A descendant autofocus request wins; otherwise the
   first control (normally Close) receives focus. For a destructive action,
   focus Cancel. Non-modal dialogs preserve page focus.
+- **Name and description.** `CarbonModal.title` names the modal. The first
+  `CarbonDialogTitle` names a `CarbonDialog`; set `semanticLabel` when there is
+  no title or it needs more context. Both accept `semanticDescription` for the
+  text a user needs before answering. A `danger` modal is described by its body
+  text by default: keep that body short, or set a shorter description.
 - **Scrolling.** `CarbonModal` sizes come from `CarbonModalSize`; when
   content exceeds the max height the body scrolls while header and
   footer stay fixed. In `CarbonDialog`, the `CarbonDialogBody` slot owns

@@ -85,7 +85,7 @@
       "shard": "focus",
       "target": "integration_test/dialog_focus_test.dart",
       "mode": "release",
-      "bridges": ["native_control_focus"]
+      "bridges": ["native_control_focus", "native_dialog_description"]
     },
     {
       "shard": "focus",
