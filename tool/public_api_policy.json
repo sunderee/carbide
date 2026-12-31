@@ -370,6 +370,9 @@
     "CarbonIcons": {
       "stability": "stable"
     },
+    "CarbonInlineCheckbox": {
+      "stability": "stable"
+    },
     "CarbonInlineLoading": {
       "stability": "stable"
     },

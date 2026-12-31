@@ -159,6 +159,29 @@ class CarbonAILabel extends StatefulWidget {
   State<CarbonAILabel> createState() => _CarbonAILabelState();
 }
 
+/// Package-internal: the form `CarbonDataTable` gives a row's label.
+extension CarbonAILabelTableRow on CarbonAILabel {
+  /// Copies this label as a `mini` square, as `TableDecoratorRow` does.
+  ///
+  /// Keep this in step with the [CarbonAILabel] constructor.
+  CarbonAILabel forTableRow() => CarbonAILabel(
+    key: key,
+    content: content,
+    actions: actions,
+    aiText: aiText,
+    textLabel: textLabel,
+    size: CarbonAILabelSize.mini,
+    align: align,
+    autoAlign: autoAlign,
+    label: label,
+    revertActive: revertActive,
+    onRevert: onRevert,
+    revertLabel: revertLabel,
+    defaultOpen: defaultOpen,
+    focusNode: focusNode,
+  );
+}
+
 class _CarbonAILabelState extends State<CarbonAILabel> {
   late bool _open = widget.defaultOpen;
   FocusNode? _ownFocus;

@@ -6,13 +6,16 @@
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/data-table/{_data-table,_vars,_mixins}.scss
 //   react/src/components/DataTable/{DataTable,Table,TableContainer,TableHead,
-//     TableHeader,TableBody,TableRow,TableCell,TableExpandHeader}.tsx
+//     TableHeader,TableBody,TableRow,TableCell,TableExpandHeader,
+//     TableDecoratorRow,TableSlugRow,TableSelectAll,TableSelectRow}.tsx
+//   styles/scss/utilities/_ai-gradient.scss (`ai-table-gradient`)
 //
 // The core DataTable: a semantic, token-driven table that the sort / selection
 // / expansion / toolbar features build on. No Material DataTable — equal-flex
 // columns shared between the header and body rows.
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/rendering.dart'
@@ -37,8 +40,9 @@ import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/native_control_focus.dart';
+import '../ai_label/carbon_ai_label.dart';
 import '../button/carbon_button.dart';
-import '../checkbox/carbon_checkbox.dart';
+import '../checkbox/carbon_inline_checkbox.dart';
 import '../radio_button/carbon_radio_button.dart';
 
 /// The row height of a [CarbonDataTable] (`_data-table.scss` size variants).
@@ -124,6 +128,7 @@ class CarbonTableRow {
     this.id,
     this.label,
     this.expandedContent,
+    this.aiLabel,
   });
 
   /// Stable record identity, required by the ID-based selection/expansion APIs.
@@ -143,6 +148,17 @@ class CarbonTableRow {
   /// Detail content revealed below the row when expanded (requires the table's
   /// `expandable` flag).
   final Widget? expandedContent;
+
+  /// Marks this record as AI-generated (upstream's `TableDecoratorRow`).
+  ///
+  /// The label leads the row, before the expansion and selection controls, and
+  /// the row and its expanded detail take Carbon's AI aura. As upstream, the
+  /// row accepts only an AI label and always draws it as a
+  /// [CarbonAILabelSize.mini] square; its own `size` and `inline` are ignored.
+  ///
+  /// Set [CarbonAILabel.label] to name the record, so that several rows do not
+  /// expose identically named buttons.
+  final CarbonAILabel? aiLabel;
 }
 
 /// How a [CarbonDataTable]'s rows may be selected.
@@ -193,6 +209,18 @@ class CarbonTableBatchAction {
 /// closes every row that has [CarbonTableRow.expandedContent]. Its state always
 /// follows the rows, so it collapses all once the last closed row is opened.
 ///
+/// Set [CarbonTableRow.aiLabel] to mark individual records as AI-generated. The
+/// table adds a leading column for the labels while any row has one; set
+/// [showAiLabelColumn] to keep that column when filtering or paging can leave
+/// no labelled row.
+///
+/// Multi-selection uses [CarbonInlineCheckbox]. Each selection target fills its
+/// 48px cell and the row height, so it meets the 48px touch guideline at
+/// [CarbonTableSize.lg] and [CarbonTableSize.xl]. At `xs`, `sm` and `md` the
+/// target is only as high as the row (24, 32 and 40px), which still meets WCAG
+/// 2.2 SC 2.5.8. Row AI labels and expansion chevrons keep Carbon's 24px target
+/// at every size.
+///
 /// The deprecated index APIs remain functional for at least one minor release.
 /// To migrate, add an ID to every row and replace `selectedRows` /
 /// `onSelectionChanged` with `selectedRowIds` / `onSelectedRowIdsChanged`, and
@@ -234,6 +262,7 @@ class CarbonDataTable extends StatelessWidget {
     this.description,
     this.semanticsLabel,
     this.aiLabel,
+    this.showAiLabelColumn = false,
     this.sortColumnIndex,
     this.sortDirection = CarbonSortDirection.none,
     this.sortDirectionFormatter = carbonTableSortDirectionLabel,
@@ -311,6 +340,12 @@ class CarbonDataTable extends StatelessWidget {
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered after
   /// the table title per the upstream `ai-label-with-*` stories.
   final Widget? aiLabel;
+
+  /// Whether to keep the row AI label column when no current row has a label.
+  ///
+  /// The column always shows while a row has a [CarbonTableRow.aiLabel]. Set
+  /// this when labels can come and go, so that the other columns do not move.
+  final bool showAiLabelColumn;
 
   /// An optional table description.
   final String? description;
@@ -485,6 +520,9 @@ class _TableBodyState extends State<_TableBody> {
   ValueChanged<Set<int>>? get onExpandedChanged =>
       widget.table.onExpandedChanged;
 
+  bool get _hasAiLabelColumn =>
+      widget.table.showAiLabelColumn ||
+      rows.any((CarbonTableRow row) => row.aiLabel != null);
   bool get _selectable => selection != CarbonTableSelection.none;
   bool get _idSelection =>
       widget.table.selectedRowIds != null ||
@@ -639,36 +677,12 @@ class _TableBodyState extends State<_TableBody> {
     final bool allSelected = rows.isNotEmpty && _selectedCount == rows.length;
     final bool partlySelected = _selectedCount > 0 && !allSelected;
     final Widget? selectAll = selection == CarbonTableSelection.multi
-        ? MergeSemantics(
-            child: Semantics(
-              label: 'Select all rows',
-              checked: partlySelected ? null : allSelected,
-              mixed: partlySelected,
-              // Flutter 3.47's web SemanticCheckable maps mixed to aria-checked
-              // false. Keep the native flag and announce the state in the same
-              // node's value until the engine preserves mixed in the DOM.
-              value: kIsWeb && partlySelected ? 'Partially selected' : null,
-              enabled: _allSelectionEnabled,
-              onTap: _allSelectionEnabled ? _toggleAll : null,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _allSelectionEnabled ? _toggleAll : null,
-                child: SizedBox(
-                  width: CarbonSpacing.spacing09,
-                  height: size.height,
-                  child: Center(
-                    child: CarbonCheckbox(
-                      label: '',
-                      value: allSelected,
-                      indeterminate: partlySelected,
-                      onChanged: _allSelectionEnabled
-                          ? (_) => _toggleAll()
-                          : null,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        ? CarbonInlineCheckbox(
+            semanticsLabel: 'Select all rows',
+            value: allSelected,
+            indeterminate: partlySelected,
+            targetSize: Size(CarbonSpacing.spacing09, size.height),
+            onChanged: _allSelectionEnabled ? (_) => _toggleAll() : null,
           )
         : null;
 
@@ -690,16 +704,27 @@ class _TableBodyState extends State<_TableBody> {
       );
     }
 
-    // A leading row of fixed-width control cells: an expand chevron and/or a
-    // selector. Header and body share the same column layout.
+    // A leading row of fixed-width cells: an AI label, an expand chevron
+    // and/or a selector, in `TableExpandRow`'s order. Header and body share the
+    // same column layout. Keys keep control state and focus when the AI label
+    // column comes or goes.
+    final bool aiLabelColumn = _hasAiLabelColumn;
     Widget? leadingRow({required int? rowIndex}) {
-      if (!expandable && !_selectable) return null;
+      if (!aiLabelColumn && !expandable && !_selectable) return null;
       final CarbonTableRow? row = rowIndex == null ? null : rows[rowIndex];
       return Row(
+        key: const ValueKey<String>('leading'),
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          if (aiLabelColumn)
+            _AiLabelCell(
+              key: const ValueKey<String>('ai-label'),
+              header: rowIndex == null,
+              aiLabel: row?.aiLabel,
+            ),
           if (expandable)
             _LeadingCell(
+              key: const ValueKey<String>('expand'),
               header: rowIndex == null,
               semanticsOrder: 0,
               child: rowIndex == null
@@ -718,6 +743,7 @@ class _TableBodyState extends State<_TableBody> {
             ),
           if (_selectable)
             _LeadingCell(
+              key: const ValueKey<String>('select'),
               header: rowIndex == null,
               semanticsOrder: 1,
               child: rowIndex == null
@@ -767,6 +793,8 @@ class _TableBodyState extends State<_TableBody> {
           expanded: _expanded(i),
           semanticsOrder: i * 2 + 2,
           isLast: i == rows.length - 1,
+          selected: _selected(i),
+          aiGenerated: rows[i].aiLabel != null,
           child: rows[i].expandedContent!,
         ),
     ];
@@ -975,6 +1003,7 @@ class _HeaderRow extends StatelessWidget {
                 ?leading,
                 for (int i = 0; i < columns.length; i++)
                   Expanded(
+                    key: ValueKey<int>(i),
                     flex: columns[i].flex,
                     child: Semantics(
                       container: true,
@@ -1220,6 +1249,7 @@ class _BodyRowState extends State<_BodyRow> {
         : widget.tinted
         ? layer.layerAccent
         : layer.layer;
+    final bool aiGenerated = widget.row.aiLabel != null;
     final Color textColor = _hovered || widget.selected
         ? theme.textPrimary
         : theme.textSecondary;
@@ -1232,8 +1262,26 @@ class _BodyRowState extends State<_BodyRow> {
       child: AnimatedContainer(
         duration: carbonDuration(context, CarbonDuration.fast01),
         curve: CarbonEasing.entranceProductive,
+        // `--ai-label-row`: box-shadow inset 1px 0 $ai-border-strong. Always
+        // set, because Container drops a widget without it, which would reset
+        // the row's state and focus when a label comes or goes.
+        foregroundDecoration: BoxDecoration(
+          border: aiGenerated
+              ? BorderDirectional(
+                  start: BorderSide(color: theme.aiBorderStrong),
+                )
+              : null,
+        ),
         decoration: BoxDecoration(
-          color: background,
+          color: aiGenerated ? null : background,
+          gradient: aiGenerated
+              ? _aiRowGradient(
+                  theme,
+                  layer,
+                  hovered: _hovered,
+                  selected: widget.selected,
+                )
+              : null,
           // 1px border-subtle row divider (suppressed on the last row when the
           // table footer/border takes over).
           border: Border(
@@ -1253,6 +1301,7 @@ class _BodyRowState extends State<_BodyRow> {
                 ?widget.leading,
                 for (int i = 0; i < widget.columns.length; i++)
                   Expanded(
+                    key: ValueKey<int>(i),
                     flex: widget.columns[i].flex,
                     child: Semantics(
                       container: true,
@@ -1303,17 +1352,80 @@ class _BodyRowState extends State<_BodyRow> {
   }
 }
 
+/// The AI row fill (`ai-table-gradient`), blended over the state's base color.
+///
+/// The aura runs from the label's edge to the middle of the row. CSS gradients
+/// have no logical direction, so upstream keeps `to right` in RTL; here the
+/// aura mirrors with the label it belongs to.
+Gradient _aiRowGradient(
+  CarbonThemeData theme,
+  CarbonLayerTokens layer, {
+  required bool selected,
+  bool hovered = false,
+}) {
+  final Color base = hovered
+      ? theme.aiAuraHoverBackground
+      : selected
+      ? layer.layerSelected
+      : layer.layer;
+  final Color start = Color.alphaBlend(
+    hovered ? theme.aiAuraHoverStart : theme.aiAuraStartSm,
+    base,
+  );
+  final Color end = Color.alphaBlend(
+    hovered ? theme.aiAuraHoverEnd : theme.aiAuraEnd,
+    base,
+  );
+  return LinearGradient(
+    begin: AlignmentDirectional.centerStart,
+    end: AlignmentDirectional.centerEnd,
+    colors: <Color>[start, Color.lerp(start, end, 0.5)!, end],
+    // The hover aura's 15% interpolation hint is its midpoint color stop.
+    stops: <double>[0, hovered ? 0.15 : 0.25, 0.5],
+  );
+}
+
+/// The leading cell of the AI label column, blank for unlabelled rows.
+///
+/// Upstream's 16px label starts 16px from the row edge. Centering its 24px
+/// target 24px from the edge keeps that position.
+class _AiLabelCell extends StatelessWidget {
+  const _AiLabelCell({super.key, required this.header, required this.aiLabel});
+
+  final bool header;
+  final CarbonAILabel? aiLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    // The label's 12px text line plus its border; it outgrows the cell above
+    // 2.5x text, so every cell in the column widens by the same amount.
+    final double label = MediaQuery.textScalerOf(context).scale(12) + 2;
+    return _LeadingCell(
+      header: header,
+      semanticsOrder: -1,
+      width: CarbonSpacing.spacing03 + math.max(CarbonSpacing.spacing07, label),
+      padding: const EdgeInsetsDirectional.only(start: CarbonSpacing.spacing03),
+      child: aiLabel?.forTableRow() ?? const SizedBox.shrink(),
+    );
+  }
+}
+
 /// A fixed-width leading cell holding an expand chevron or a selector.
 class _LeadingCell extends StatelessWidget {
   const _LeadingCell({
+    super.key,
     required this.child,
     required this.header,
     required this.semanticsOrder,
+    this.width = CarbonSpacing.spacing09,
+    this.padding = EdgeInsets.zero,
   });
 
   final Widget child;
   final bool header;
   final double semanticsOrder;
+  final double width;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -1322,8 +1434,11 @@ class _LeadingCell extends StatelessWidget {
     role: header ? SemanticsRole.columnHeader : SemanticsRole.cell,
     sortKey: OrdinalSortKey(semanticsOrder),
     child: SizedBox(
-      width: CarbonSpacing.spacing09,
-      child: Align(child: child),
+      width: width,
+      child: Padding(
+        padding: padding,
+        child: Align(child: child),
+      ),
     ),
   );
 }
@@ -1474,12 +1589,16 @@ class _ExpandedDetail extends StatelessWidget {
     required this.expanded,
     required this.semanticsOrder,
     required this.isLast,
+    required this.selected,
+    required this.aiGenerated,
     required this.child,
   });
 
   final bool expanded;
   final int semanticsOrder;
   final bool isLast;
+  final bool selected;
+  final bool aiGenerated;
   final Widget child;
 
   @override
@@ -1515,7 +1634,10 @@ class _ExpandedDetail extends StatelessWidget {
                   ),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: layer.layerHover,
+                  color: aiGenerated ? null : layer.layerHover,
+                  gradient: aiGenerated
+                      ? _aiRowGradient(theme, layer, selected: selected)
+                      : null,
                   border: Border(
                     bottom: BorderSide(
                       color: isLast
@@ -1530,7 +1652,11 @@ class _ExpandedDetail extends StatelessWidget {
                     style: CarbonTypeStyles.bodyCompact01.copyWith(
                       color: theme.textPrimary,
                     ),
-                    child: child,
+                    // The aura continues the row's, so it needs its width.
+                    child: SizedBox(
+                      width: aiGenerated ? double.infinity : null,
+                      child: child,
+                    ),
                   ),
                 ),
               ),
@@ -1621,40 +1747,49 @@ class _RowSelectorState extends State<_RowSelector> {
         });
       });
     }
-    final bool enabled = widget.onChanged != null;
     return MergeSemantics(
       // Replace the engine's checkable role when the selection mode changes.
       key: ValueKey<bool>(widget.multi),
       child: Semantics(
         identifier: _semanticsIdentifier,
-        label: widget.label,
-        checked: widget.selected,
-        inMutuallyExclusiveGroup: !widget.multi,
-        enabled: enabled,
-        focusable: enabled,
-        focused: enabled && _focusNode.hasPrimaryFocus,
-        onFocus: enabled ? _requestFocus : null,
+        child: widget.multi
+            ? CarbonInlineCheckbox(
+                semanticsLabel: widget.label,
+                value: widget.selected,
+                focusNode: _focusNode,
+                targetSize: Size(CarbonSpacing.spacing09, widget.height),
+                onChanged: widget.onChanged == null
+                    ? null
+                    : (_) => widget.onChanged!(),
+              )
+            : _buildRadio(),
+      ),
+    );
+  }
+
+  Widget _buildRadio() {
+    final bool enabled = widget.onChanged != null;
+    return Semantics(
+      label: widget.label,
+      checked: widget.selected,
+      inMutuallyExclusiveGroup: true,
+      enabled: enabled,
+      focusable: enabled,
+      focused: enabled && _focusNode.hasPrimaryFocus,
+      onFocus: enabled ? _requestFocus : null,
+      onTap: enabled ? _activate : null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: enabled ? _activate : null,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: enabled ? _activate : null,
-          child: SizedBox(
-            width: CarbonSpacing.spacing09,
-            height: widget.height,
-            child: Center(
-              child: widget.multi
-                  ? CarbonCheckbox(
-                      label: '',
-                      focusNode: _focusNode,
-                      value: widget.selected,
-                      onChanged: enabled ? (_) => _activate() : null,
-                    )
-                  : CarbonRadioButton(
-                      label: '',
-                      focusNode: _focusNode,
-                      selected: widget.selected,
-                      onSelected: enabled ? _activate : null,
-                    ),
+        child: SizedBox(
+          width: CarbonSpacing.spacing09,
+          height: widget.height,
+          child: Center(
+            child: CarbonRadioButton(
+              label: '',
+              focusNode: _focusNode,
+              selected: widget.selected,
+              onSelected: enabled ? _activate : null,
             ),
           ),
         ),

@@ -155,11 +155,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Details 0').hitTestable(), findsOneWidget);
       expect(
-        tester
-            .widget<Semantics>(find.bySemanticsLabel('Select row Record 0'))
-            .properties
-            .checked,
-        isTrue,
+        tester.getSemantics(find.bySemanticsLabel('Select row Record 0')),
+        isSemantics(isChecked: true),
       );
       expect(tester.takeException(), isNull);
     },
