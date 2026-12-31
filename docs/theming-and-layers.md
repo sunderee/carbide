@@ -55,7 +55,7 @@ complete family is a documented boundary rather than an implicit promise.
 | Notification | Complete | All 10 component color tokens. |
 | AI aura, border, overlay, popover and skeleton | Complete | All 21 theme tokens used by the shipped AI decorators. |
 | Status indicators | Complete | All 10 DTCG tokens, including accessibility background and optional outlines. |
-| Content switcher | Complete | All three low-contrast component tokens. The low-contrast widget variant is [separate follow-up work](https://github.com/sunderee/carbide/issues/384); token availability does not imply variant support. |
+| Content switcher | Complete | All three low-contrast component tokens, used by `CarbonContentSwitcher(lowContrast: true)`. See its [surface requirements](#low-contrast-content-switcher). |
 | Chat | Partial | Six chat-button tokens are generated. The 15 avatar, bubble, header, prompt and shell tokens await chat components that consume them. |
 | Syntax highlighting | Out of scope | The 88 syntax tokens are not exposed. Code snippets currently render plain text; highlighted-code support needs its own scope. |
 | Font families | Partial | Sans, mono and serif descriptors are available. `sansCondensed` and `sansHebrew` need their own font bundling and typography scope. Bundled fonts cover the weights used by ported styles rather than the entire Plex catalog. |
@@ -111,6 +111,30 @@ New status/content-switcher constructor parameters are optional. Existing raw
 custom-theme declarations remain valid; omitted component colors use generated
 light/dark defaults based on `brightness`. Built-in themes supply all their
 values explicitly. Custom themes must still verify their own contrast pairs.
+
+### Low-contrast content switcher
+
+`CarbonContentSwitcher(lowContrast: true)` marks the selection with an outline
+and semibold text instead of an inverse fill, so its contrast depends on the
+surface behind it:
+
+- Place it on the theme's `background`, or on the `layer` surface of the
+  enclosing `CarbonLayer`. The group border uses that layer's `borderStrong`
+  step, which keeps 3:1 against the matching surface.
+- White and Gray 10 paint an opaque gray 20 container. In Gray 90 and Gray 100
+  the container is transparent, and the hover and selected fills are gray 50 at
+  12% and 24%. Whatever is behind the control shows through them.
+- Do not use it on Gray 90's third layer. `textSecondary` reaches 2.9:1 there,
+  and labels on the hover and selected fills stay below 4.5:1, even under high
+  contrast. Use the default variant instead.
+- Do not use it on `backgroundInverse`, brand-colored surfaces or images. The
+  tokens have no inverse counterpart.
+
+On every other built-in theme and layer, enabled labels meet 4.5:1 and the
+group border and focus ring meet 3:1. Custom themes and surfaces need their own
+check. Under high contrast the group border, dividers and selected outline use
+the boundary ink described in
+[Increased-contrast accessibility](#increased-contrast-accessibility).
 
 ### Viewport spacing
 

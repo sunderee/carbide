@@ -103,7 +103,8 @@ New components join the sweep by adding a specimen to
 leak sweep all draw from that registry.
 
 Content switchers preserve equal widths in bounded text compositions. A segment
-reserves the larger of 32 scaled pixels and the measured `M…` label width,
+reserves the larger of 32 scaled pixels and the measured `M…` label width
+(in semibold for the low-contrast variant, whose selected label is semibold),
 plus 32 px horizontal padding, its divider, and 24 px when an icon accompanies
 text. If the host cannot fit that minimum for every segment, the same group
 scrolls horizontally. Complete accessible names remain available, and keyboard

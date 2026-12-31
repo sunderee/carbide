@@ -28,6 +28,7 @@ const List<String> highContrastFamilies = <String>[
   'time picker',
   'tabs (contained)',
   'content switcher',
+  'content switcher (low contrast)',
   'ai label',
   'tag',
   'dismissible tag',

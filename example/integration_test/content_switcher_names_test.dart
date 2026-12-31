@@ -4,21 +4,33 @@
 // Apache License, Version 2.0. See the LICENSE file in the project root.
 
 import 'dart:js_interop';
+import 'dart:ui' as ui;
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final IntegrationTestWidgetsFlutterBinding binding =
+      IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   for (final TextDirection direction in TextDirection.values) {
-    for (final bool iconOnly in <bool>[false, true]) {
-      testWidgets('native switcher names, $direction iconOnly=$iconOnly', (
-        WidgetTester tester,
-      ) async {
+    testWidgets(
+      'low-contrast native pointer and keyboard, $direction',
+      (WidgetTester tester) =>
+          _drivePointerAndKeyboard(tester, binding, direction),
+    );
+    for (final (bool iconOnly, bool lowContrast) in <(bool, bool)>[
+      (false, false),
+      (true, false),
+      (false, true),
+      (true, true),
+    ]) {
+      testWidgets('native switcher names, $direction iconOnly=$iconOnly '
+          'lowContrast=$lowContrast', (WidgetTester tester) async {
         final SemanticsHandle semantics = tester.ensureSemantics();
         final GlobalKey<_FixtureState> key = GlobalKey<_FixtureState>();
         try {
@@ -29,7 +41,11 @@ void main() {
                 textDirection: direction,
                 child: CarbonTheme(
                   data: CarbonThemeData.white,
-                  child: _Fixture(key: key, iconOnly: iconOnly),
+                  child: _Fixture(
+                    key: key,
+                    iconOnly: iconOnly,
+                    lowContrast: lowContrast,
+                  ),
                 ),
               ),
             ),
@@ -108,9 +124,161 @@ void main() {
   }
 }
 
+/// Hovers, clicks and roves with DOM events on the page itself, and reads the
+/// fills back from the browser's own rendering.
+Future<void> _drivePointerAndKeyboard(
+  WidgetTester tester,
+  IntegrationTestWidgetsFlutterBinding binding,
+  TextDirection direction,
+) async {
+  binding.shouldPropagateDevicePointerEvents = true;
+  final CarbonThemeData theme = CarbonThemeData.gray100;
+  final GlobalKey<_FixtureState> key = GlobalKey<_FixtureState>();
+  final GlobalKey boundary = GlobalKey();
+  try {
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: theme.background,
+        builder: (_, _) => Directionality(
+          textDirection: direction,
+          child: CarbonTheme(
+            data: theme,
+            child: RepaintBoundary(
+              key: boundary,
+              child: ColoredBox(
+                color: theme.background,
+                child: _Fixture(key: key, iconOnly: true, lowContrast: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final _FixtureState state = key.currentState!;
+    final _Element view = _document.querySelectorAll('flutter-view').item(0)!;
+    Offset center(int index) =>
+        tester.getCenter(find.byType(MouseRegion).at(index));
+    // Between the 40px group's border and its 16px icon.
+    Future<Color> fill(int index) =>
+        _pixel(boundary, center(index) - const Offset(0, 14));
+    final Color selected = Color.alphaBlend(
+      theme.contentSwitcherSelected,
+      theme.background,
+    );
+    final Color hovered = Color.alphaBlend(
+      theme.contentSwitcherBackgroundHover,
+      theme.background,
+    );
+    expect(await fill(0), _closeTo(selected));
+    expect(await fill(1), _closeTo(theme.background));
+
+    _pointer(view, 'pointermove', center(1));
+    await _settle(tester);
+    expect(await fill(1), _closeTo(hovered));
+    _pointer(view, 'pointerdown', center(1));
+    _pointer(view, 'pointerup', center(1));
+    await _settle(tester);
+    expect(state.selected, 1);
+    expect(state.changes, 1);
+    expect(await fill(1), _closeTo(selected));
+    expect(await fill(0), _closeTo(theme.background));
+
+    // The disabled segment neither fills nor selects.
+    for (final String type in <String>[
+      'pointermove',
+      'pointerdown',
+      'pointerup',
+    ]) {
+      _pointer(view, type, center(2));
+    }
+    await _settle(tester);
+    expect(await fill(2), _closeTo(theme.background));
+    expect(state.changes, 1);
+
+    // The click moved focus to the group, so the keys rove from there.
+    final String previous = direction == TextDirection.ltr
+        ? 'ArrowLeft'
+        : 'ArrowRight';
+    for (final (String name, int expected) in <(String, int)>[
+      (previous, 0),
+      ('End', 1),
+      ('Home', 0),
+    ]) {
+      _key(name);
+      await _settle(tester);
+      expect(state.selected, expected, reason: name);
+      expect(await fill(expected), _closeTo(selected), reason: name);
+    }
+    expect(state.changes, 4);
+    expect(tester.takeException(), isNull);
+  } finally {
+    binding.shouldPropagateDevicePointerEvents = false;
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _settle(tester);
+  }
+}
+
+Future<Color> _pixel(GlobalKey boundary, Offset position) async {
+  final ui.Image image =
+      await (boundary.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary)
+          .toImage();
+  final ByteData bytes = (await image.toByteData())!;
+  final int offset =
+      (position.dy.floor() * image.width + position.dx.floor()) * 4;
+  image.dispose();
+  return Color.fromARGB(
+    bytes.getUint8(offset + 3),
+    bytes.getUint8(offset),
+    bytes.getUint8(offset + 1),
+    bytes.getUint8(offset + 2),
+  );
+}
+
+/// Matches [expected] within one 8-bit step of blending error per channel.
+Matcher _closeTo(Color expected) => isA<Color>()
+    .having((Color c) => c.r, 'red', closeTo(expected.r, 1.5 / 255))
+    .having((Color c) => c.g, 'green', closeTo(expected.g, 1.5 / 255))
+    .having((Color c) => c.b, 'blue', closeTo(expected.b, 1.5 / 255));
+
+void _pointer(_Element target, String type, Offset position) {
+  target.dispatchEvent(
+    _PointerEvent(
+      type,
+      _PointerOptions(
+        clientX: position.dx,
+        clientY: position.dy,
+        pointerId: 1,
+        pointerType: 'mouse',
+        button: type == 'pointermove' ? -1 : 0,
+        buttons: type == 'pointerdown' ? 1 : 0,
+        bubbles: true,
+        cancelable: true,
+      ),
+    ),
+  );
+}
+
+void _key(String key) {
+  for (final String type in <String>['keydown', 'keyup']) {
+    _document.activeElement!.dispatchEvent(
+      _KeyboardEvent(
+        type,
+        _KeyboardOptions(key: key, code: key, bubbles: true, cancelable: true),
+      ),
+    );
+  }
+}
+
 class _Fixture extends StatefulWidget {
-  const _Fixture({required this.iconOnly, super.key});
+  const _Fixture({
+    required this.iconOnly,
+    required this.lowContrast,
+    super.key,
+  });
   final bool iconOnly;
+  final bool lowContrast;
   @override
   State<_Fixture> createState() => _FixtureState();
 }
@@ -127,6 +295,7 @@ class _FixtureState extends State<_Fixture> {
   @override
   Widget build(BuildContext context) => Center(
     child: CarbonContentSwitcher(
+      lowContrast: widget.lowContrast,
       selectedIndex: selected,
       onChanged: (int index) => setState(() {
         selected = index;
@@ -174,6 +343,7 @@ external _Document get _document;
 
 extension type _Document(JSObject _) implements JSObject {
   external _NodeList querySelectorAll(String selector);
+  external _Element? get activeElement;
 }
 
 extension type _NodeList(JSObject _) implements JSObject {
@@ -187,4 +357,41 @@ extension type _Element(JSObject _) implements JSObject {
   external _NodeList querySelectorAll(String selector);
   external void click();
   external void focus();
+  external bool dispatchEvent(JSObject event);
+}
+
+@JS('PointerEvent')
+extension type _PointerEvent._(JSObject _) implements JSObject {
+  external factory _PointerEvent(String type, _PointerOptions options);
+}
+
+@JS()
+@anonymous
+extension type _PointerOptions._(JSObject _) implements JSObject {
+  external factory _PointerOptions({
+    required double clientX,
+    required double clientY,
+    required int pointerId,
+    required String pointerType,
+    required int button,
+    required int buttons,
+    required bool bubbles,
+    required bool cancelable,
+  });
+}
+
+@JS('KeyboardEvent')
+extension type _KeyboardEvent._(JSObject _) implements JSObject {
+  external factory _KeyboardEvent(String type, _KeyboardOptions options);
+}
+
+@JS()
+@anonymous
+extension type _KeyboardOptions._(JSObject _) implements JSObject {
+  external factory _KeyboardOptions({
+    required String key,
+    required String code,
+    required bool bubbles,
+    required bool cancelable,
+  });
 }

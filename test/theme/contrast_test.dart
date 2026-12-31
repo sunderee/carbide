@@ -275,6 +275,18 @@ final List<_Pair> _componentPairs = <_Pair>[
     floor: _text,
   ),
   (
+    name: 'iconSecondary on contentSwitcherBackground',
+    fg: (CarbonThemeData t) => t.iconSecondary,
+    bg: _switcherTrack,
+    floor: _nonText,
+  ),
+  (
+    name: 'focus on contentSwitcherBackground',
+    fg: (CarbonThemeData t) => t.focus,
+    bg: _switcherTrack,
+    floor: _nonText,
+  ),
+  (
     name: 'textPrimary on contentSwitcherBackgroundHover',
     fg: (CarbonThemeData t) => t.textPrimary,
     bg: _over(

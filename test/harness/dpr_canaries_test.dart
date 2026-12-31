@@ -253,6 +253,35 @@ void main() {
     );
   });
 
+  testWidgets('low-contrast content switcher hairlines at 1.5x DPR', (
+    WidgetTester tester,
+  ) async {
+    await expectThemeGoldens(
+      tester,
+      name: 'dpr15_content_switcher_low_contrast',
+      strict: true,
+      containsText: true,
+      devicePixelRatio: 1.5,
+      directions: TextDirection.values.toSet(),
+      size: const Size(320, 70),
+      builder: (BuildContext context) => Center(
+        child: SizedBox(
+          width: 280,
+          child: CarbonContentSwitcher(
+            lowContrast: true,
+            selectedIndex: 0,
+            onChanged: (int _) {},
+            switches: const <CarbonSwitch>[
+              CarbonSwitch(text: 'Day'),
+              CarbonSwitch(text: 'Week'),
+              CarbonSwitch(text: 'Month'),
+            ],
+          ),
+        ),
+      ),
+    );
+  });
+
   testWidgets('popover caret and menu dividers at 1.5x DPR', (
     WidgetTester tester,
   ) async {

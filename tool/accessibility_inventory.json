@@ -71,7 +71,8 @@
     ],
     "matrix": true,
     "additional_suites": [
-      "test/components/content_switcher/carbon_content_switcher_test.dart"
+      "test/components/content_switcher/carbon_content_switcher_test.dart",
+      "test/components/content_switcher/content_switcher_low_contrast_test.dart"
     ]
   },
   "context_menu": {
