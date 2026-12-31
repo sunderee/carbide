@@ -63,6 +63,7 @@ class _DataTablePageState extends State<_DataTablePage> {
   Set<Object> _selected = <Object>{};
   Set<Object> _expanded = <Object>{};
   bool _expandable = false;
+  bool _expandAll = false;
   bool _multi = true;
   bool _selectionEnabled = true;
   bool _sticky = false;
@@ -124,6 +125,7 @@ class _DataTablePageState extends State<_DataTablePage> {
                 : CarbonTableSelection.single,
             selectedRowIds: _selected,
             expandable: _expandable,
+            showExpandAll: _expandAll,
             expandedRowIds: _expanded,
             onExpansionChanged: (Set<Object> ids) =>
                 setState(() => _expanded = ids),
@@ -191,6 +193,11 @@ class _DataTablePageState extends State<_DataTablePage> {
           label: 'Expandable',
           value: _expandable,
           onChanged: (bool value) => setState(() => _expandable = value),
+        ),
+        boolKnob(
+          label: 'Expand all toggle',
+          value: _expandAll,
+          onChanged: (bool value) => setState(() => _expandAll = value),
         ),
         boolKnob(
           label: 'Selection enabled',

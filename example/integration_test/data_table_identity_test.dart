@@ -83,6 +83,33 @@ void main() {
       'true',
     );
   });
+  _test('native expand-all flips its name and state and keeps focus', (
+    tester,
+  ) async {
+    final state = await _mount(tester);
+    state.expandAll = true;
+    state.refresh();
+    await _settle(tester);
+    final id = _node('button', 'Expand all rows').getAttribute('id');
+    _node('button', 'Expand all rows').focus();
+    await _settle(tester);
+    for (final (key, physical, open) in [
+      (LogicalKeyboardKey.enter, PhysicalKeyboardKey.enter, true),
+      (LogicalKeyboardKey.space, PhysicalKeyboardKey.space, false),
+    ]) {
+      await tester.sendKeyEvent(key, physicalKey: physical);
+      await _settle(tester);
+      final name = open ? 'Collapse all rows' : 'Expand all rows';
+      expect(state.expanded, open ? <Object>{'a', 'b', 'g'} : <Object>{});
+      expect(_activeName, name);
+      expect(_node('button', name).getAttribute('id'), id);
+      expect(_node('button', name).getAttribute('aria-expanded'), '$open');
+    }
+    _node('button', 'Expand all rows').click();
+    await _settle(tester);
+    expect(state.expansions, hasLength(3));
+    expect(state.expanded, <Object>{'a', 'b', 'g'});
+  });
   _test('native selection toggles retain control focus and cell state', (
     tester,
   ) async {
@@ -474,7 +501,7 @@ class _FixtureState extends State<_Fixture> {
       expandable = true,
       details = true,
       renamed = false;
-  bool sticky = false;
+  bool sticky = false, expandAll = false;
   TextDirection direction = TextDirection.ltr;
   final FocusNode outside = FocusNode(debugLabel: 'table-outside');
   @override
@@ -500,6 +527,7 @@ class _FixtureState extends State<_Fixture> {
           selectedRowIds: selected,
           expandedRowIds: expanded,
           expandable: expandable,
+          showExpandAll: expandAll,
           onSort: (_) => replace(ids.reversed.toList()),
           onSelectedRowIdsChanged: enabled
               ? (value) {

@@ -13,6 +13,7 @@ extension _DataTablePageStateSource on _DataTablePageState {
         '_selected': sourceSet(_selected, 'Object'),
         '_expanded': sourceSet(_expanded, 'Object'),
         '_expandable': sourceValue(_expandable),
+        '_expandAll': sourceValue(_expandAll),
         '_multi': sourceValue(_multi),
         '_selectionEnabled': sourceValue(_selectionEnabled),
         '_sticky': sourceValue(_sticky),
@@ -35,6 +36,7 @@ class _DataTableExampleState extends State<DataTableExample> {
   Set<Object> _selected = @@_selected@@;
   Set<Object> _expanded = @@_expanded@@;
   bool _expandable = @@_expandable@@;
+  bool _expandAll = @@_expandAll@@;
   bool _multi = @@_multi@@;
   bool _selectionEnabled = @@_selectionEnabled@@;
   bool _sticky = @@_sticky@@;
@@ -91,6 +93,7 @@ class _DataTableExampleState extends State<DataTableExample> {
               : CarbonTableSelection.single,
           selectedRowIds: _selected,
           expandable: _expandable,
+          showExpandAll: _expandAll,
           expandedRowIds: _expanded,
           onExpansionChanged: (Set<Object> ids) =>
               setState(() => _expanded = ids),
