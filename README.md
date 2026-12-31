@@ -135,6 +135,15 @@ A widget can map to several categories; these per-category counts are not additi
 
 ![The Carbon data table on the White theme](https://raw.githubusercontent.com/sunderee/carbide/master/docs/images/data_table.png)
 
+### Charts
+
+Carbon Charts are out of scope for `package:carbide`. Upstream they are a
+separate package with its own release cadence and a surface area comparable to
+the entire component library. A later milestone remains open for a charts port.
+
+Until then, use a Flutter chart library and theme it with Carbon tokens. The
+[charts guide](docs/charts.md) maps the tokens and lists Carbon's series colors.
+
 ## Accessibility & testing
 
 The [checked platform support matrix](docs/platform-support.md) distinguishes
@@ -178,6 +187,7 @@ code snippets and application-supplied context.
 
 - [Getting started](docs/getting-started.md)
 - [Theming & layers](docs/theming-and-layers.md)
+- [Charts: scope and theming](docs/charts.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - Patterns: [Forms](docs/patterns/forms.md) ·
   [Page headers](docs/patterns/page-header.md) ·
