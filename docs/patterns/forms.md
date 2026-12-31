@@ -61,7 +61,7 @@ Read-only and disabled fields hide validation feedback, as Carbon does. With
 text, and show `helperText` instead (in `text-disabled` when disabled). The
 full precedence is disabled > read-only > invalid > warning. It applies to the
 text-entry fields, the pickers and the `CarbonSlider` value box, default and
-fluid. Making the field editable again restores the feedback without
+fluid, and to `CarbonRadioButtonGroup`. Making the field editable again restores the feedback without
 remounting the editor, so focus and composition survive. The time picker keeps
 its compact width while its feedback is hidden.
 
