@@ -14,8 +14,12 @@ import '../support/golden.dart';
 import '../support/overlay_entries.dart';
 import '../support/scaled_fields.dart';
 
-Widget _host(double scale, Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
+Widget _host(
+  double scale,
+  Widget child, {
+  TextDirection direction = TextDirection.ltr,
+}) => Directionality(
+  textDirection: direction,
   child: MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(scale)),
     child: CarbonTheme(
@@ -35,163 +39,190 @@ Widget _host(double scale, Widget child) => Directionality(
 );
 
 void main() {
-  testWidgets('scaled focused field keeps its line inside the inset outline', (
-    tester,
-  ) async {
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-    await tester.pumpWidget(
-      _host(2, Builder(builder: scaledFieldSpecimens()['combo box']!)),
-    );
-    await tester.tap(find.byType(EditableText));
-    await tester.pumpAndSettle();
-    final Finder outline = find
-        .ancestor(
-          of: find.byType(EditableText),
-          matching: find.byType(CarbonFocusRing),
-        )
-        .first;
-    expect(tester.widget<CarbonFocusRing>(outline).visible, isTrue);
-    final Rect field = tester.getRect(outline);
-    final Rect line = tester.getRect(find.text('gypy'));
-    expect(line.top, greaterThanOrEqualTo(field.top + 2));
-    expect(line.bottom, lessThanOrEqualTo(field.bottom - 2));
-  });
-  testWidgets('a fluid filterable multi-select retains its inside title', (
-    tester,
-  ) async {
-    addTearDown(() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-    await tester.pumpWidget(
-      _host(
-        1,
-        Builder(
-          builder: scaledFieldSpecimens(
-            fluid: true,
-          )['filterable multi select']!,
-        ),
-      ),
-    );
-    expect(find.text('Cities'), findsOneWidget);
-    expect(
-      tester.getSize(find.byType(CarbonMultiSelect<int>)).height,
-      greaterThanOrEqualTo(64),
-    );
-  });
-  for (final double scale in <double>[1.3, 2]) {
-    for (final bool fluid in <bool>[false, true]) {
-      for (final MapEntry<String, WidgetBuilder> entry in scaledFieldSpecimens(
-        fluid: fluid,
-      ).entries) {
-        testWidgets('${entry.key} small/fluid=$fluid at $scale', (
-          tester,
-        ) async {
-          // Test failures must still remove overlays/editors before leak checks.
-          addTearDown(() async {
-            await tester.pumpWidget(const SizedBox.shrink());
-          });
-          await tester.pumpWidget(_host(scale, Builder(builder: entry.value)));
-          await tester.pump();
-          expect(tester.takeException(), isNull);
-          expectNoClippedTextAtScale(tester, scale);
-          for (final CarbonIcon icon in tester.widgetList<CarbonIcon>(
-            find.byType(CarbonIcon),
-          )) {
-            expect(icon.size, isIn(<double>[12, 16, 20]));
-            expect(tester.getSize(find.byWidget(icon)), Size.square(icon.size));
-          }
+  for (final TextDirection direction in TextDirection.values) {
+    testWidgets(
+      'scaled focused field keeps its line inside the inset outline $direction',
+      (tester) async {
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
         });
-      }
-      for (final String name in <String>[
-        'dropdown',
-        'select',
-        'combo box',
-        'multi select',
-        'filterable multi select',
-        'time picker',
-      ]) {
-        testWidgets('$name open/fluid=$fluid at $scale', (tester) async {
-          addTearDown(() async {
-            await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          _host(
+            2,
+            Builder(builder: scaledFieldSpecimens()['combo box']!),
+            direction: direction,
+          ),
+        );
+        await tester.tap(find.byType(EditableText));
+        await tester.pumpAndSettle();
+        final Finder outline = find
+            .ancestor(
+              of: find.byType(EditableText),
+              matching: find.byType(CarbonFocusRing),
+            )
+            .first;
+        expect(tester.widget<CarbonFocusRing>(outline).visible, isTrue);
+        final Rect field = tester.getRect(outline);
+        final Rect line = tester.getRect(find.text('gypy'));
+        expect(line.top, greaterThanOrEqualTo(field.top + 2));
+        expect(line.bottom, lessThanOrEqualTo(field.bottom - 2));
+      },
+    );
+    testWidgets(
+      'a fluid filterable multi-select retains its inside title $direction',
+      (tester) async {
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+        });
+        await tester.pumpWidget(
+          _host(
+            1,
+            Builder(
+              builder: scaledFieldSpecimens(
+                fluid: true,
+              )['filterable multi select']!,
+            ),
+            direction: direction,
+          ),
+        );
+        expect(find.text('Cities'), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(CarbonMultiSelect<int>)).height,
+          greaterThanOrEqualTo(64),
+        );
+      },
+    );
+    for (final double scale in <double>[1.3, 2]) {
+      for (final bool fluid in <bool>[false, true]) {
+        for (final MapEntry<String, WidgetBuilder> entry
+            in scaledFieldSpecimens(fluid: fluid).entries) {
+          testWidgets('${entry.key} small/fluid=$fluid at $scale $direction', (
+            tester,
+          ) async {
+            // Test failures must still remove overlays/editors before leak checks.
+            addTearDown(() async {
+              await tester.pumpWidget(const SizedBox.shrink());
+            });
+            await tester.pumpWidget(
+              _host(scale, Builder(builder: entry.value), direction: direction),
+            );
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expectNoClippedTextAtScale(tester, scale);
+            for (final CarbonIcon icon in tester.widgetList<CarbonIcon>(
+              find.byType(CarbonIcon),
+            )) {
+              expect(icon.size, isIn(<double>[12, 16, 20]));
+              expect(
+                tester.getSize(find.byWidget(icon)),
+                Size.square(icon.size),
+              );
+            }
           });
+        }
+        for (final String name in <String>[
+          'dropdown',
+          'select',
+          'combo box',
+          'multi select',
+          'filterable multi select',
+          'time picker',
+        ]) {
+          testWidgets('$name open/fluid=$fluid at $scale $direction', (
+            tester,
+          ) async {
+            addTearDown(() async {
+              await tester.pumpWidget(const SizedBox.shrink());
+            });
+            await tester.pumpWidget(
+              _host(
+                scale,
+                Builder(builder: scaledFieldSpecimens(fluid: fluid)[name]!),
+                direction: direction,
+              ),
+            );
+            await tester.pump();
+            if (name == 'combo box' || name == 'filterable multi select') {
+              await tester.tap(find.byType(EditableText).first);
+              await tester.pump();
+              await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+            } else if (name == 'select') {
+              await tester.tap(find.text('gypy 0'));
+            } else if (name == 'time picker') {
+              await tester.tap(find.text('AM'));
+            } else {
+              await tester.tap(find.byType(CarbonListBox));
+            }
+            await tester.pumpAndSettle();
+            final Finder popupFinder = name == 'select' || name == 'time picker'
+                ? find.byType(SingleChildScrollView)
+                : find.byType(CarbonListBoxMenu);
+            expect(popupFinder, findsOneWidget);
+            expect(tester.takeException(), isNull);
+            expectNoClippedTextAtScale(tester, scale);
+            final Rect popup = tester.getRect(popupFinder);
+            expect(popup.top, greaterThanOrEqualTo(0));
+            expect(popup.left, greaterThanOrEqualTo(0));
+            expect(
+              popup.right,
+              lessThanOrEqualTo(tester.view.physicalSize.width),
+            );
+            expect(
+              popup.bottom,
+              lessThanOrEqualTo(tester.view.physicalSize.height),
+            );
+            // Reach options beyond the original 5.5-row fold after rows grow.
+            // Their presence in an eager tree alone does not prove visibility.
+            for (int step = 0; step < 10; step++) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+              await tester.pumpAndSettle();
+              final Finder active = find.byWidgetPredicate(
+                (Widget widget) => widget is ScrollIntoView && widget.active,
+              );
+              expect(active, findsOneWidget);
+              final Rect row = tester.getRect(active);
+              expect(row.top, greaterThanOrEqualTo(popup.top - 0.5));
+              expect(row.bottom, lessThanOrEqualTo(popup.bottom + 0.5));
+            }
+            await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+            await tester.pumpAndSettle();
+            expect(popupFinder, findsNothing);
+          });
+        }
+      }
+    }
+    testWidgets(
+      'long fluid search labels stay bounded with the complete name $direction',
+      (tester) async {
+        const String label =
+            'Search for people, projects and archived documents';
+        final SemanticsHandle handle = tester.ensureSemantics();
+        try {
           await tester.pumpWidget(
             _host(
-              scale,
-              Builder(builder: scaledFieldSpecimens(fluid: fluid)[name]!),
+              2,
+              const CarbonSearch(
+                labelText: label,
+                initialValue: 'gypy',
+                fluid: true,
+                size: CarbonFieldSize.sm,
+              ),
+              direction: direction,
             ),
           );
-          await tester.pump();
-          if (name == 'combo box' || name == 'filterable multi select') {
-            await tester.tap(find.byType(EditableText).first);
-            await tester.pump();
-            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-          } else if (name == 'select') {
-            await tester.tap(find.text('gypy 0'));
-          } else if (name == 'time picker') {
-            await tester.tap(find.text('AM'));
-          } else {
-            await tester.tap(find.byType(CarbonListBox));
-          }
-          await tester.pumpAndSettle();
-          final Finder popupFinder = name == 'select' || name == 'time picker'
-              ? find.byType(SingleChildScrollView)
-              : find.byType(CarbonListBoxMenu);
-          expect(popupFinder, findsOneWidget);
-          expect(tester.takeException(), isNull);
-          expectNoClippedTextAtScale(tester, scale);
-          final Rect popup = tester.getRect(popupFinder);
-          expect(popup.top, greaterThanOrEqualTo(0));
+          expectNoClippedTextAtScale(tester, 2);
           expect(
-            popup.bottom,
-            lessThanOrEqualTo(tester.view.physicalSize.height),
+            tester.getSize(find.text(label)).width,
+            lessThanOrEqualTo(288),
           );
-          // Reach options beyond the original 5.5-row fold after rows grow.
-          // Their presence in an eager tree alone does not prove visibility.
-          for (int step = 0; step < 10; step++) {
-            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-            await tester.pumpAndSettle();
-            final Finder active = find.byWidgetPredicate(
-              (Widget widget) => widget is ScrollIntoView && widget.active,
-            );
-            expect(active, findsOneWidget);
-            final Rect row = tester.getRect(active);
-            expect(row.top, greaterThanOrEqualTo(popup.top - 0.5));
-            expect(row.bottom, lessThanOrEqualTo(popup.bottom + 0.5));
-          }
-          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-          await tester.pumpAndSettle();
-          expect(popupFinder, findsNothing);
-        });
-      }
-    }
+          expect(find.bySemanticsLabel(label), findsOneWidget);
+        } finally {
+          await tester.pumpWidget(const SizedBox.shrink());
+          handle.dispose();
+        }
+      },
+    );
   }
-  testWidgets('long fluid search labels stay bounded with the complete name', (
-    tester,
-  ) async {
-    const String label = 'Search for people, projects and archived documents';
-    final SemanticsHandle handle = tester.ensureSemantics();
-    try {
-      await tester.pumpWidget(
-        _host(
-          2,
-          const CarbonSearch(
-            labelText: label,
-            initialValue: 'gypy',
-            fluid: true,
-            size: CarbonFieldSize.sm,
-          ),
-        ),
-      );
-      expectNoClippedTextAtScale(tester, 2);
-      expect(tester.getSize(find.text(label)).width, lessThanOrEqualTo(288));
-      expect(find.bySemanticsLabel(label), findsOneWidget);
-    } finally {
-      await tester.pumpWidget(const SizedBox.shrink());
-      handle.dispose();
-    }
-  });
   for (final (double scale, bool fluid) state in <(double, bool)>[
     (1, false),
     (2, false),
