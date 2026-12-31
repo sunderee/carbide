@@ -144,7 +144,7 @@ Fidelity tiers identify the strongest reviewed evidence for the named family: cu
 
 - CSS subgrid/FlexGrid internals are outside the Wrap-based grid architecture; CarbonGrid/CarbonColumn provide breakpoints, margins, gutters, spans and column hang in Flutter composition.
 - Next-major tile defaults and structured-list visible icons are deferred together under [ADR 0002](adr/0002-carbon-v12-feature-flag-posture.md). Current v11 controls remain implemented.
-- Carbon Charts is a separate package/scope decision tracked in [M19 / #357](https://github.com/sunderee/carbide/issues/357). The 0.5.0 pass makes no Charts implementation or fidelity claim.
+- Carbon Charts (`@carbon/charts`) are **out of scope** for `package:carbide`: upstream they are a separate package with their own release cadence and a surface area comparable to the entire component library. A later milestone remains open for a charts port ([#357](https://github.com/sunderee/carbide/issues/357)). This matrix makes no charts implementation or fidelity claim. See [the charts guide](charts.md) for theming a third-party chart library with Carbon tokens.
 
 ## Bump review checklist
 
