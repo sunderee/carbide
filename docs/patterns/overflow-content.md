@@ -40,8 +40,9 @@ CarbonTooltip(
 )
 ```
 
-`CarbonTreeView` does this for its own node labels: a truncated label gets a
-tooltip, and one that fits does not.
+`CarbonTreeView` does this for its own node labels, and
+`CarbonFileUploaderItem` for its file name: a truncated label gets a tooltip,
+and one that fits does not.
 
 ### Variations
 

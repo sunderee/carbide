@@ -91,6 +91,19 @@ again to reach that button. Carbide rows have one focus stop, so row focus opens
 the tooltip, as in Carbon's
 [web component](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/web-components/src/components/tree-view/tree-node.ts#L108-L119).
 
+## File uploader rows
+
+A `CarbonFileUploaderItem` always exposes its full file name to assistive
+technology. While the name is truncated it is also a Tab stop, placed before the
+remove control. Hovering or focusing it shows the full name in a tooltip, and
+Escape hides that tooltip without reaching an enclosing dialog. A name that fits
+adds no Tab stop. The tooltip is excluded from semantics, so the name is read
+once.
+
+[Carbon v11.123.0](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/react/src/components/FileUploader/FileUploaderItem.tsx#L148-L176)
+(`472442bb88ab`) makes the truncated name a button that does nothing when
+pressed. Carbide keeps the focus stop but not the button role.
+
 ## Page headers
 
 `CarbonPageHeader` exposes its full title as a heading even when the visible
