@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Keep the content switcher, AI label and unselected `CarbonSelectableTag`
+  outlines visible under high contrast (#486). They were white on light themes
+  and black on dark ones; they now use the boundary ink on every layer, and the
+  hovered AI label keeps its text readable. `CarbonThemeData.highContrast` now
+  derives `borderInverse` as gray 50, which meets 3:1 on `background`,
+  `layer01` and `backgroundInverse`. The four built-in themes are unchanged.
 - Review the Carbon reference at v11.123.0 (#444). The parity matrix records
   Coachmark, the compound PageHeader and Tearsheet as deferred until #478, #476
   and #477 land. ADR 0002 records `enable-v12-autoalign`: the pickers and

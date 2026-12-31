@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -292,6 +293,131 @@ void main() {
     await tester.pump();
     expect(resolved.background, CarbonThemeData.gray100.background);
     expect(resolved.focus, CarbonThemeData.gray100.focus);
+  });
+
+  group('border-inverse outlines', () {
+    Iterable<BoxDecoration> decorations(WidgetTester tester, Type component) =>
+        tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byType(component),
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => box.decoration)
+            .whereType<BoxDecoration>();
+
+    Color outlineColor(BoxBorder border) => switch (border) {
+      Border(:final top) => top.color,
+      BorderDirectional(:final start) => start.color,
+      _ => fail('Unexpected border $border'),
+    };
+
+    for (final entry in themes.entries) {
+      for (
+        int level = CarbonLayer.minLevel;
+        level <= CarbonLayer.maxLevel;
+        level++
+      ) {
+        testWidgets('stay visible on ${entry.key} at layer level $level', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            highContrastHost(
+              theme: entry.value,
+              child: CarbonLayer(
+                level: level,
+                child: const BorderInverseOutlines(),
+              ),
+            ),
+          );
+
+          final theme = CarbonTheme.of(
+            tester.element(find.byType(BorderInverseOutlines)),
+          );
+          final layer = CarbonLayerTokens.resolve(theme, level);
+          // The group outline and two dividers, the label box, the tag pill.
+          for (final (component, count) in [
+            (CarbonContentSwitcher, 3),
+            (CarbonAILabel, 1),
+            (CarbonSelectableTag, 1),
+          ]) {
+            final outlines = [
+              for (final decoration in decorations(tester, component))
+                if (decoration.border case final border?) outlineColor(border),
+            ];
+            expect(outlines, hasLength(count), reason: '$component');
+            for (final outline in outlines) {
+              for (final surface in [
+                theme.background,
+                layer.layer,
+                layer.layerHover,
+              ]) {
+                expect(
+                  wcagContrastRatio(outline, surface),
+                  greaterThanOrEqualTo(3),
+                  reason: '$component outline $outline on $surface',
+                );
+              }
+            }
+          }
+        });
+      }
+
+      testWidgets('hovered AI label stays legible on ${entry.key}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          highContrastHost(
+            theme: entry.value,
+            child: const BorderInverseOutlines(),
+          ),
+        );
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getCenter(find.text('AI')));
+        await tester.pumpAndSettle();
+
+        final fill = decorations(tester, CarbonAILabel).single.color!;
+        expect(
+          wcagContrastRatio(fill, entry.value.background),
+          greaterThanOrEqualTo(3),
+        );
+        expect(
+          wcagContrastRatio(
+            tester.widget<Text>(find.text('AI')).style!.color!,
+            fill,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+      });
+    }
+
+    testWidgets('keep borderInverse without high contrast', (tester) async {
+      await tester.pumpWidget(
+        highContrastHost(
+          theme: CarbonThemeData.white.copyWith(
+            borderInverse: CarbonColors.purple60,
+          ),
+          highContrast: false,
+          child: const BorderInverseOutlines(),
+        ),
+      );
+      for (final component in [
+        CarbonContentSwitcher,
+        CarbonAILabel,
+        CarbonSelectableTag,
+      ]) {
+        expect(
+          [
+            for (final decoration in decorations(tester, component))
+              if (decoration.border case final border?) outlineColor(border),
+          ],
+          everyElement(CarbonColors.purple60),
+          reason: '$component',
+        );
+      }
+    });
   });
 
   group('interactive families', () {

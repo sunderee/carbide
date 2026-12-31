@@ -170,8 +170,12 @@ to decide whether to consult it. Derivation is cached by base instance and is
 idempotent, so repeated lookup does not allocate a new token set.
 
 The adaptation uses opaque black or white boundaries and focus indicators,
-including selected and disabled tile outlines. Inverse surfaces receive the
-opposite ink, and inset focus rings retain two contrasting strokes. Inactive
+including selected and disabled tile outlines. Focus indicators on inverse
+surfaces receive the opposite ink, and inset focus rings retain two contrasting
+strokes. `borderInverse` becomes gray 50, which meets 3:1 on `background`,
+`layer01` and `backgroundInverse`. No single color also reaches 3:1 on the
+deeper dark layers, so the content switcher, AI label and selectable tag draw
+their outlines in the boundary ink instead. Inactive
 labels and icons become opaque; dark disabled-button fills become darker so
 those labels remain readable. Secondary text, helpers and placeholders become
 opaque too, including the dark third layer where upstream secondary inks fall

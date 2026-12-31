@@ -26,6 +26,7 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
+import '../../utils/surface_outline.dart';
 import '../form/carbon_form.dart' show CarbonFieldSize;
 
 /// A single segment of a [CarbonContentSwitcher].
@@ -250,7 +251,7 @@ class _CarbonContentSwitcherState extends State<CarbonContentSwitcher> {
           // 4px radius).
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: theme.borderInverse),
+            border: Border.all(color: surfaceOutlineColor(theme)),
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(4),
@@ -457,7 +458,9 @@ class _SwitchSegmentState extends State<_SwitchSegment> {
                     border: widget.isFirst
                         ? null
                         : BorderDirectional(
-                            start: BorderSide(color: theme.borderInverse),
+                            start: BorderSide(
+                              color: surfaceOutlineColor(theme),
+                            ),
                           ),
                   ),
                   // `_content-switcher.scss` cites no transition tokens;

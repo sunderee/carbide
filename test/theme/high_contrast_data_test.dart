@@ -60,6 +60,21 @@ void main() {
     );
   }
 
+  for (final (name, base, upstream) in [
+    ('white', CarbonThemeData.white, CarbonColors.gray100),
+    ('g10', CarbonThemeData.gray10, CarbonColors.gray100),
+    ('g90', CarbonThemeData.gray90, CarbonColors.gray10),
+    ('g100', CarbonThemeData.gray100, CarbonColors.gray10),
+  ]) {
+    test('$name borderInverse is locked with and without high contrast', () {
+      expect(base.borderInverse, upstream);
+      expect(
+        CarbonThemeData.highContrast(base).borderInverse,
+        CarbonColors.gray50,
+      );
+    });
+  }
+
   test('custom surfaces and brand colors survive derivation without sharing a cache entry', () {
     final base = CarbonThemeData.white.copyWith(
       background: CarbonColors.gray10,

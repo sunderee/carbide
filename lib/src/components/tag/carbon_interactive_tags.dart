@@ -16,6 +16,7 @@ import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/interaction.dart';
+import '../../utils/surface_outline.dart';
 import 'carbon_tag.dart';
 
 /// The interactive-tag focus indicator: a 2px `focus` ring offset 1px
@@ -210,7 +211,7 @@ class CarbonSelectableTag extends StatelessWidget {
           } else {
             background = hovered ? layer.layerHover : layer.layer;
             text = theme.textPrimary;
-            border = theme.borderInverse;
+            border = surfaceOutlineColor(theme);
           }
 
           return Container(

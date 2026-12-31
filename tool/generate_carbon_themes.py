@@ -680,9 +680,11 @@ HIGH_CONTRAST_FACTORY = """
   /// those of [base]. Neutral secondary text and placeholders become opaque.
   /// Disabled controls retain their disabled semantics and neutral fill; their
   /// labels become readable. The dark disabled-button fill is deepened for that
-  /// contrast. An opposite inset focus stroke remains available on filled
-  /// controls. Custom themes must keep surfaces consistent with [brightness]
-  /// and verify their own contrast pairings.
+  /// contrast. [borderInverse] becomes a mid-gray that stays visible on
+  /// [background], [layer01] and [backgroundInverse]. An opposite inset focus
+  /// stroke remains available on filled controls. Custom themes must keep
+  /// surfaces consistent with [brightness] and verify their own contrast
+  /// pairings.
   ///
   /// Derivation is cached by base instance and is idempotent. The original
   /// [base] is never changed.
@@ -709,7 +711,8 @@ HIGH_CONTRAST_FACTORY = """
       borderTile03: ink,
       borderInteractive: ink,
       borderDisabled: ink,
-      borderInverse: opposite,
+      // Between the extremes, to contrast with normal and inverse surfaces.
+      borderInverse: CarbonColors.gray50,
       layerSelectedDisabled: ink,
       focus: ink,
       focusInset: opposite,
