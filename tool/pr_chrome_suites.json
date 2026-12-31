@@ -8,6 +8,7 @@
     "test/components/text_input/fluid_password_test.dart",
     "test/components/text_input/password_visibility_test.dart",
     "test/components/content_switcher/content_switcher_readability_test.dart",
+    "test/components/content_switcher/content_switcher_low_contrast_test.dart",
     "test/components/data_table/carbon_data_table_identity_test.dart",
     "test/components/data_table/carbon_data_table_accessibility_test.dart",
     "test/components/data_table/carbon_data_table_expand_all_test.dart",

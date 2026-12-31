@@ -236,6 +236,16 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
       CarbonSwitch(text: 'Week'),
     ],
   ),
+  'content switcher (low contrast)': (_) => CarbonContentSwitcher(
+    lowContrast: true,
+    selectedIndex: 1,
+    onChanged: (int _) {},
+    switches: const <CarbonSwitch>[
+      CarbonSwitch(text: 'Day'),
+      CarbonSwitch(text: 'Week'),
+      CarbonSwitch(text: 'Month'),
+    ],
+  ),
   'content switcher (icon-only)': (_) => CarbonContentSwitcher(
     selectedIndex: 1,
     onChanged: (int _) {},
