@@ -14,6 +14,9 @@
 // picker and platform drag-and-drop are app-provided via callbacks; the
 // widgets are pure presentation. Reuses Button (#43), Loading and the form
 // primitives (#66).
+//
+// A truncated file name shows in full in a tooltip (#469), as
+// FileUploaderItem.tsx `isEllipsisApplied` does at v11.123.0 (472442bb88ab).
 
 import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
@@ -29,9 +32,12 @@ import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
+import '../../utils/truncation_observer.dart';
 import '../button/carbon_button.dart';
 import '../form/carbon_form.dart';
 import '../loading/carbon_loading.dart';
+import '../popover/carbon_popover.dart';
+import '../tooltip/carbon_tooltip.dart';
 
 /// The upload status of a [CarbonFileUploaderItem].
 enum CarbonFileStatus {
@@ -256,6 +262,12 @@ extension _FileRowSpacing on CarbonFieldSize {
 /// A selected-file row: the filename, a status icon, and (when [invalid]) an
 /// error message.
 ///
+/// A name too long for the row ends in an ellipsis. It then becomes a Tab stop,
+/// and hovering or focusing it shows the full name in a tooltip placed by
+/// [align] and [autoAlign]. Escape hides the tooltip. A name that fits has
+/// neither. The tooltip needs an [Overlay] ancestor, such as the one in a
+/// [Navigator].
+///
 /// ```dart
 /// CarbonFileUploaderItem(
 ///   name: 'report.exe',
@@ -278,6 +290,8 @@ class CarbonFileUploaderItem extends StatefulWidget {
     this.errorBody,
     this.onDelete,
     this.disabled = false,
+    this.align = CarbonPopoverAlignment.bottom,
+    this.autoAlign = false,
   });
 
   /// The file name.
@@ -308,7 +322,17 @@ class CarbonFileUploaderItem extends StatefulWidget {
   final VoidCallback? onDelete;
 
   /// Whether the row is disabled.
+  ///
+  /// A truncated [name] keeps its tooltip and its Tab stop.
   final bool disabled;
+
+  /// Where the tooltip of a truncated [name] sits relative to the name.
+  final CarbonPopoverAlignment align;
+
+  /// Whether that tooltip flips and clamps within the available viewport.
+  ///
+  /// Defaults to false, as in Carbon v11.
+  final bool autoAlign;
 
   @override
   State<CarbonFileUploaderItem> createState() => _CarbonFileUploaderItemState();
@@ -335,15 +359,17 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
         children: <Widget>[
           Expanded(
             child: Padding(
+              // Upstream caps the name at 280px of a 320px row, which leaves
+              // 4px before the 36px status cell for the focus outline.
               padding: const EdgeInsetsDirectional.only(
                 start: CarbonSpacing.spacing05,
+                end: CarbonSpacing.spacing02,
               ),
-              child: Text(
-                widget.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: CarbonTypeStyles.bodyCompact01.copyWith(color: text),
+              child: _FileName(
+                name: widget.name,
+                color: text,
+                align: widget.align,
+                autoAlign: widget.autoAlign,
               ),
             ),
           ),
@@ -393,6 +419,96 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
     // filename and the remove control stay separately discoverable.
     return Semantics(container: true, explicitChildNodes: true, child: box);
   }
+}
+
+/// The file name, which gains a tooltip and a Tab stop while it is truncated.
+class _FileName extends StatefulWidget {
+  const _FileName({
+    required this.name,
+    required this.color,
+    required this.align,
+    required this.autoAlign,
+  });
+
+  final String name;
+  final Color color;
+  final CarbonPopoverAlignment align;
+  final bool autoAlign;
+
+  @override
+  State<_FileName> createState() => _FileNameState();
+}
+
+class _FileNameState extends State<_FileName> {
+  bool _truncated = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget text = Text(
+      widget.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      softWrap: false,
+      style: CarbonTypeStyles.bodyCompact01.copyWith(color: widget.color),
+    );
+    return CarbonTruncationObserver(
+      onChanged: (bool value) => setState(() => _truncated = value),
+      child: _truncated
+          ? CarbonTooltip(
+              label: widget.name,
+              align: widget.align,
+              autoAlign: widget.autoAlign,
+              // The text already carries the full name.
+              excludeFromSemantics: true,
+              child: _FileNameTrigger(child: text),
+            )
+          : text,
+    );
+  }
+}
+
+/// The focusable name (`.cds--file-filename-button`).
+///
+/// Upstream uses a button with no action. This one has no button role, so
+/// assistive technology does not offer an activation that does nothing.
+class _FileNameTrigger extends StatefulWidget {
+  const _FileNameTrigger({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FileNameTrigger> createState() => _FileNameTriggerState();
+}
+
+class _FileNameTriggerState extends State<_FileNameTrigger> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.click,
+    child: Focus(
+      onFocusChange: (bool focused) => setState(() => _focused = focused),
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
+        children: <Widget>[
+          widget.child,
+          // `:focus { outline: revert }` draws outside the text, so the ring
+          // must not cover the first and last glyphs.
+          if (_focused)
+            const Positioned.fill(
+              left: -2,
+              top: -2,
+              right: -2,
+              bottom: -2,
+              child: IgnorePointer(
+                child: CarbonFocusRing(visible: true, child: SizedBox.expand()),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// The trailing status cell: spinner, checkmark, or remove control, with a

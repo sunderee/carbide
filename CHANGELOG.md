@@ -207,6 +207,14 @@
   a `builder`, wrap the content in `Overlay.wrap`. The new
   `CarbonTooltip.triggerFocused` lets a larger focusable control open a tooltip
   that wraps only part of it.
+- `CarbonFileUploaderItem` shows the full file name in a tooltip when the name
+  is truncated, as Carbon v11.123.0 does (#469). The truncated name becomes a
+  Tab stop before the remove control, and hovering or focusing it opens the
+  tooltip. A name that fits has neither. The new `align` and `autoAlign`
+  parameters place the tooltip; they default to `bottom` and `false`. Screen
+  readers still hear the name once. The name now ends at least 4px before the
+  status icons, which leaves room for its focus outline. A row with a truncated
+  name needs an `Overlay` ancestor, as described for `CarbonTreeView` above.
 
 ## 0.5.0
 
