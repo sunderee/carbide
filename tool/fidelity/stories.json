@@ -1491,6 +1491,398 @@
         "sizeTolerance": 3,
         "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
       }
+    },
+    {
+      "component": "dialog",
+      "storyId": "preview-preview-dialog--modal",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Dialog/Dialog.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "clip": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720
+        },
+        "target": "dialog[open]",
+        "finding": "Match the open modal story in the full viewport: launcher, header, both fields, eight 16px/24px paragraphs, footer and focused Close. Known differences: Carbide does not raise the fields to the next layer, shows no Close tooltip, and lets body copy run to the footer where upstream keeps 48px of bottom padding."
+      },
+      "structural": {
+        "size": [
+          768,
+          604.8
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Dialog surface bounds, excluding the backdrop and launcher. A 3px allowance covers fractional layout rounding; surface size changes fail."
+      }
+    },
+    {
+      "component": "ui-shell",
+      "storyId": "components-ui-shell-header--header-w-navigation-and-actions",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/UIShell/UIShell.HeaderBase.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 838
+        },
+        "clip": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 48
+        },
+        "target": "header.cds--header",
+        "finding": "Capture the fixed 48px header bar, which paints outside the story root; the page copy is not part of the component. Known differences: Carbide draws no navigation divider or menu chevron, uses text-primary for links and 16px instead of 20px action icons."
+      },
+      "structural": {
+        "size": [
+          1280,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Header bar bounds across the full viewport. A 3px allowance covers fractional layout rounding; bar height changes fail."
+      }
+    },
+    {
+      "component": "time-picker",
+      "storyId": "components-timepicker--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/TimePicker/TimePicker.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 64
+        },
+        "finding": "Match the empty hh:mm field and the AM and Time zone 1 selects at their upstream 85px and 143px widths."
+      },
+      "structural": {
+        "size": [
+          310,
+          64
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "text-area",
+      "storyId": "components-textarea--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/TextArea/TextArea.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 143.9219
+        },
+        "finding": "Match the full-width four-row field with its 0/500 counter and helper. Known difference: the Carbide field is 94px tall and upstream is 100px, and Carbide draws no resize handle."
+      },
+      "structural": {
+        "size": [
+          1196,
+          138
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "file-uploader",
+      "storyId": "components-fileuploader--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/FileUploader/FileUploader.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 116
+        },
+        "finding": "Match the title, description and medium primary button, including the empty file list's 16px margin. Known difference: Carbide adds an add icon to the button."
+      },
+      "structural": {
+        "size": [
+          320.609955,
+          116
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "menu",
+      "storyId": "components-menu--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Menu/Menu.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 0
+        },
+        "clip": {
+          "x": 0,
+          "y": 0,
+          "width": 216,
+          "height": 420
+        },
+        "target": ".cds--menu--open",
+        "finding": "Capture the open menu, which paints outside its 0px story root, with focus on Share with and its submenu closed. Known differences: Carbide shares one column between checkmarks and icons, fills the focused row, and gives selectable items no icon or shortcut. The test font has no command or delete symbols, and test shadows are solid."
+      },
+      "structural": {
+        "size": [
+          192,
+          396
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Menu surface bounds, excluding its shadow and viewport inset. A 3px allowance covers glyph metrics and rounding; row height or padding changes fail."
+      }
+    },
+    {
+      "component": "popover",
+      "storyId": "components-popover--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Popover/Popover.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 96
+        },
+        "clip": {
+          "x": 440,
+          "y": 90,
+          "width": 400,
+          "height": 144
+        },
+        "target": ".cds--popover-content",
+        "finding": "Capture the open popover, which paints below its story root: 32px trigger, caret, title and one-line detail. Test shadows are solid."
+      },
+      "structural": {
+        "size": [
+          358.597961,
+          70
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Popover surface bounds, excluding the trigger, caret and shadow. A 3px allowance covers intrinsic Plex glyph metrics; padding changes fail."
+      }
+    },
+    {
+      "component": "toggletip",
+      "storyId": "components-toggletip--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Toggletip/Toggletip.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 16
+        },
+        "finding": "Match the closed toggletip beside its 12px label. Known difference: Carbide pads the 16px icon to a 24px target, so the row is 8px taller than upstream."
+      },
+      "structural": {
+        "size": [
+          115.640045,
+          24
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "ai-label",
+      "storyId": "components-ailabel--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/AILabel/AILabel.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 136
+        },
+        "finding": "Match the closed 40px label at its 32px inset, with the 96px example margin below it."
+      },
+      "structural": {
+        "size": [
+          40,
+          40
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Label bounds, excluding the story's inset and margin. A 3px allowance covers fractional layout rounding; size changes fail."
+      }
+    },
+    {
+      "component": "contained-list",
+      "storyId": "components-containedlist--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/ContainedList/ContainedList.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 1748
+        },
+        "finding": "Match four large on-page lists of eight items with 16px between lists. The root is taller than the viewport and is captured whole. Known difference: Carbide stacks dividers between rows where upstream overlaps them, so the story is 1804px tall instead of 1748px."
+      },
+      "structural": {
+        "size": [
+          1196,
+          1804.00064
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "pagination-nav",
+      "storyId": "components-paginationnav--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/PaginationNav/PaginationNav.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "finding": "Match page 1 of 25 with ten items shown in an 800px container. Known differences: Carbide underlines the whole 48px page button where upstream centers a 16px bar, and its ellipsis is vertical."
+      },
+      "structural": {
+        "size": [
+          800,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "icon-button",
+      "storyId": "components-iconbutton--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/IconButton/IconButton.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 0,
+          "y": 272,
+          "width": 1280,
+          "height": 176
+        },
+        "finding": "Match the large primary Edit button with its tooltip open and the button not hovered. Known difference: Carbide uses the 16px standard tooltip padding where upstream uses 2px for icon tooltips, so the bubble is 50px tall instead of 22px."
+      },
+      "structural": {
+        "size": [
+          48,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Button bounds, excluding the tooltip. A 3px allowance covers fractional layout rounding; button size changes fail."
+      }
+    },
+    {
+      "component": "password-input",
+      "storyId": "components-passwordinput--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/TextInput/PasswordInput.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 83.9844
+        },
+        "finding": "Match the empty 300px password field with its visibility toggle, placeholder and helper."
+      },
+      "structural": {
+        "size": [
+          300,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     }
   ]
 }
