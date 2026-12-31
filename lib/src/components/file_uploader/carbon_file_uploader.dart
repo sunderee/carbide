@@ -15,6 +15,7 @@
 // widgets are pure presentation. Reuses Button (#43), Loading and the form
 // primitives (#66).
 
+import 'dart:math' as math;
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/services.dart';
@@ -224,8 +225,47 @@ class _DashedBorderPainter extends CustomPainter {
   bool shouldRepaint(_DashedBorderPainter old) => old.color != color;
 }
 
+/// The invalid-row spacing Carbon derives from the row height
+/// (`_file-uploader.scss`, v11.123.0).
+extension _FileRowSpacing on CarbonFieldSize {
+  /// The gap between the filename row and the error message, and the block
+  /// padding around both: 0, 4, 8 and 12px from `xs` to `lg`.
+  ///
+  /// `$-file-row-gap: clamp(0px, (height - $spacing-06) / 2, $spacing-04)`.
+  double get rowGap => ((height - CarbonSpacing.spacing06) / 2).clamp(
+    0,
+    CarbonSpacing.spacing04,
+  );
+
+  /// The padding between the error message and its 1px divider: 3, 7, 11 and
+  /// 16px from `xs` to `lg`.
+  ///
+  /// `max((height - $spacing-05) / 2 - 1px, height - $spacing-07)`.
+  double get requirementPaddingTop => math.max(
+    (height - CarbonSpacing.spacing05) / 2 - 1,
+    height - CarbonSpacing.spacing07,
+  );
+
+  /// The padding below the error message: 4px at `xs`, otherwise 0.
+  ///
+  /// `max(0px, ($spacing-07 - height) / 2)`.
+  double get requirementPaddingBottom =>
+      math.max(0, (CarbonSpacing.spacing07 - height) / 2);
+}
+
 /// A selected-file row: the filename, a status icon, and (when [invalid]) an
 /// error message.
+///
+/// ```dart
+/// CarbonFileUploaderItem(
+///   name: 'report.exe',
+///   size: CarbonFieldSize.sm,
+///   invalid: true,
+///   errorSubject: 'File type not supported',
+///   errorBody: 'Choose a PDF file.',
+///   onDelete: removeFile,
+/// )
+/// ```
 class CarbonFileUploaderItem extends StatefulWidget {
   /// Creates a selected-file row.
   const CarbonFileUploaderItem({
@@ -246,7 +286,13 @@ class CarbonFileUploaderItem extends StatefulWidget {
   /// The upload status.
   final CarbonFileStatus status;
 
-  /// The row height band (sm 32 / md 40 / lg 48).
+  /// The minimum row height: 24, 32, 40 or 48px from [CarbonFieldSize.xs] to
+  /// [CarbonFieldSize.lg].
+  ///
+  /// The row grows with scaled text. When [invalid], the spacing around the
+  /// error message follows this size too. Defaults to [CarbonFieldSize.md],
+  /// like Carbide's other fields; Carbon's own default is `lg`. The remove
+  /// control is 24px at every size, below the 48px touch-target guideline.
   final CarbonFieldSize size;
 
   /// Whether the file failed validation.
@@ -277,9 +323,14 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
     final CarbonLayerTokens layer = CarbonLayer.of(context);
     final Color text = widget.disabled ? theme.textDisabled : theme.textPrimary;
 
-    final Widget row = SizedBox(
-      // Base min height; the invalid wrapper adds its own padding.
-      height: widget.invalid ? null : widget.size.height,
+    final Widget row = ConstrainedBox(
+      // `min-block-size: layout.size('height')`. An invalid row reaches it
+      // with its block padding around `grid-template-rows: minmax(24px, auto)`.
+      constraints: BoxConstraints(
+        minHeight: widget.invalid
+            ? CarbonSpacing.spacing06
+            : widget.size.height,
+      ),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -316,6 +367,7 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
               row,
               if (widget.errorSubject != null || widget.errorBody != null)
                 _ErrorRequirement(
+                  size: widget.size,
                   subject: widget.errorSubject,
                   body: widget.errorBody,
                 ),
@@ -331,10 +383,7 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
       ),
       child: widget.invalid
           ? Padding(
-              // `padding: spacing-03 0` for the md invalid row.
-              padding: const EdgeInsets.symmetric(
-                vertical: CarbonSpacing.spacing03,
-              ),
+              padding: EdgeInsets.symmetric(vertical: widget.size.rowGap),
               child: content,
             )
           : content,
@@ -472,8 +521,13 @@ class _DeleteButton extends StatelessWidget {
 
 /// The invalid-item error block: a top divider then the error subject/body.
 class _ErrorRequirement extends StatelessWidget {
-  const _ErrorRequirement({required this.subject, required this.body});
+  const _ErrorRequirement({
+    required this.size,
+    required this.subject,
+    required this.body,
+  });
 
+  final CarbonFieldSize size;
   final String? subject;
   final String? body;
 
@@ -483,33 +537,35 @@ class _ErrorRequirement extends StatelessWidget {
     final CarbonLayerTokens layer = CarbonLayer.of(context);
 
     return Container(
-      margin: const EdgeInsets.only(top: CarbonSpacing.spacing05),
-      padding: const EdgeInsets.symmetric(horizontal: CarbonSpacing.spacing05),
+      margin: EdgeInsets.only(top: size.rowGap),
+      padding: EdgeInsets.fromLTRB(
+        CarbonSpacing.spacing05,
+        size.requirementPaddingTop,
+        CarbonSpacing.spacing05,
+        size.requirementPaddingBottom,
+      ),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: layer.borderSubtle)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.only(top: CarbonSpacing.spacing05),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (subject != null)
-              Text(
-                subject!,
-                style: CarbonTypeStyles.helperText01.copyWith(
-                  color: theme.textError,
-                ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (subject != null)
+            Text(
+              subject!,
+              style: CarbonTypeStyles.helperText01.copyWith(
+                color: theme.textError,
               ),
-            if (body != null)
-              Text(
-                body!,
-                style: CarbonTypeStyles.helperText01.copyWith(
-                  color: theme.textPrimary,
-                ),
+            ),
+          if (body != null)
+            Text(
+              body!,
+              style: CarbonTypeStyles.helperText01.copyWith(
+                color: theme.textPrimary,
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

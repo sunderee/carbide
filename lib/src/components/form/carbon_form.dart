@@ -34,11 +34,11 @@ import 'field_status_icon.dart';
 enum CarbonFieldSize {
   /// 24px, for the densest layouts.
   ///
-  /// Supported by text, password and number inputs, search and select, as in
-  /// Carbon (`layout.use('size', $min: 'xs')`). Date and time pickers,
-  /// accordions, content switchers and tabs start at [sm] in Carbon and assert
-  /// against it. So do the list-box pickers (dropdown, combo box and
-  /// multi-select), whose 24px size is not implemented yet.
+  /// Supported by text, password and number inputs, search, select and file
+  /// uploader items, as in Carbon (`layout.use('size', $min: 'xs')`). Date and
+  /// time pickers, accordions, content switchers and tabs start at [sm] in
+  /// Carbon and assert against it. So do the list-box pickers (dropdown, combo
+  /// box and multi-select), whose 24px size is not implemented yet.
   xs(CarbonSize.xSmall),
 
   /// 32px.
