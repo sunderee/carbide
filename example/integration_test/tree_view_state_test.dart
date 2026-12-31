@@ -297,10 +297,12 @@ Future<_FixtureState> _mount(WidgetTester tester, {bool second = false}) async {
       color: const Color(0xffffffff),
       builder: (_, _) => CarbonTheme(
         data: CarbonThemeData.white,
-        child: Center(
-          child: SizedBox(
-            width: 400,
-            child: _Fixture(key: key, second: second),
+        child: Overlay.wrap(
+          child: Center(
+            child: SizedBox(
+              width: 400,
+              child: _Fixture(key: key, second: second),
+            ),
           ),
         ),
       ),
