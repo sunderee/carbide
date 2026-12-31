@@ -14,6 +14,7 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../../foundations/colors.dart';
 import '../../foundations/layout.dart';
 import '../../foundations/typography.dart';
 import '../../icons/carbon_icon.dart';
@@ -112,16 +113,57 @@ class CarbonBadgeIndicator extends StatelessWidget {
   }
 }
 
+/// The exclamation mark of `warning--alt-inverted--filled` (32px artwork).
+///
+/// The generated icons leave out this `fill: none` path. Carbon v11.123.0
+/// (`472442bb88ab`) `_icon-indicator.scss:45-59` fills it with `$black`.
+const CarbonIconArtwork _cautionMajorMark = CarbonIconArtwork(
+  size: 32,
+  viewBoxWidth: 32,
+  viewBoxHeight: 32,
+  shapes: <CarbonIconShape>[
+    CarbonIconShape(
+      d:
+          'M16,20a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,16,20Z'
+          'm-1.125-5h2.25V6h-2.25Z',
+    ),
+  ],
+);
+
+/// The exclamation mark of `warning--alt--filled` (32px artwork).
+///
+/// Filled like [_cautionMajorMark].
+const CarbonIconArtwork _cautionMinorMark = CarbonIconArtwork(
+  size: 32,
+  viewBoxWidth: 32,
+  viewBoxHeight: 32,
+  shapes: <CarbonIconShape>[
+    CarbonIconShape(
+      d:
+          'M16,26a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,16,26Z'
+          'm-1.125-5h2.25V12h-2.25Z',
+    ),
+  ],
+);
+
 /// The kind of a [CarbonIconIndicator]: an icon and a status colour.
 enum CarbonIconIndicatorKind {
   /// A failure.
   failed(CarbonIcons.errorFilled, _Status.red),
 
   /// A major caution.
-  cautionMajor(CarbonIcons.warningAltInvertedFilled, _Status.orange),
+  cautionMajor(
+    CarbonIcons.warningAltInvertedFilled,
+    _Status.orange,
+    mark: _cautionMajorMark,
+  ),
 
   /// A minor caution.
-  cautionMinor(CarbonIcons.warningAltFilled, _Status.yellow),
+  cautionMinor(
+    CarbonIcons.warningAltFilled,
+    _Status.yellow,
+    mark: _cautionMinorMark,
+  ),
 
   /// An undefined state.
   undefined(CarbonIcons.undefinedFilled, _Status.purple),
@@ -150,13 +192,16 @@ enum CarbonIconIndicatorKind {
   /// Informative.
   informative(CarbonIcons.warningSquareFilled, _Status.blue);
 
-  const CarbonIconIndicatorKind(this.icon, this._status);
+  const CarbonIconIndicatorKind(this.icon, this._status, {this._mark});
 
   /// The icon shown for this kind.
   final CarbonIconData icon;
 
   /// The status colour group for this kind.
   final _Status _status;
+
+  /// The part of the icon that stays black whatever the status color, if any.
+  final CarbonIconArtwork? _mark;
 }
 
 /// A status indicator: a coloured status icon followed by a [label].
@@ -184,7 +229,7 @@ class CarbonIconIndicator extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        CarbonIcon(kind.icon, size: size, color: kind._status.resolve(theme)),
+        _StatusIcon(kind, size: size),
         const SizedBox(width: CarbonSpacing.spacing03),
         Text(
           label,
@@ -195,6 +240,37 @@ class CarbonIconIndicator extends StatelessWidget {
                   .copyWith(color: theme.textPrimary),
         ),
       ],
+    );
+  }
+}
+
+/// The icon of a [CarbonIconIndicator], with its black mark where it has one.
+///
+/// The mark goes on top, as in the notification icons. Under the icon, the
+/// surface would show through its antialiased edges and wash out the 16px mark.
+class _StatusIcon extends StatelessWidget {
+  const _StatusIcon(this.kind, {required this.size});
+
+  final CarbonIconIndicatorKind kind;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget icon = CarbonIcon(
+      kind.icon,
+      size: size,
+      color: kind._status.resolve(CarbonTheme.of(context)),
+    );
+    final CarbonIconArtwork? mark = kind._mark;
+    if (mark == null) {
+      return icon;
+    }
+    return CustomPaint(
+      foregroundPainter: CarbonIconPainter(
+        artwork: mark,
+        color: CarbonColors.black,
+      ),
+      child: icon,
     );
   }
 }
