@@ -12,6 +12,7 @@ import '../../support/a11y.dart';
 
 import '../../support/golden.dart';
 import '../../support/specimens.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -314,6 +315,219 @@ void main() {
         isSemantics(isInMutuallyExclusiveGroup: true, isChecked: true),
       );
       handle.dispose();
+    });
+  });
+
+  // TileGroup.tsx @ v11.123.0 gives every radio input one `name`, which makes
+  // the group a single tab stop in browsers.
+  group('single tab stop (#501)', () {
+    const List<String> labels = <String>['Small', 'Medium', 'Large'];
+    final Finder before = find.text('Before');
+    final Finder after = find.text('After');
+
+    Widget button(String label) => CarbonButton(onPressed: () {}, label: label);
+
+    /// Pumps a tile group between two buttons.
+    ///
+    /// With [accepts] false the owner ignores every requested change.
+    Future<ValueNotifier<String?>> pumpGroup(
+      WidgetTester tester,
+      String? initial, {
+      bool enabled = true,
+      bool accepts = true,
+    }) async {
+      final ValueNotifier<String?> value = ValueNotifier<String?>(initial);
+      addTearDown(value.dispose);
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                button('Before'),
+                ValueListenableBuilder<String?>(
+                  valueListenable: value,
+                  builder: (BuildContext context, String? current, Widget? _) =>
+                      CarbonTileGroup<String>(
+                        legend: 'Storage',
+                        value: current,
+                        onChanged: enabled
+                            ? (String next) {
+                                if (accepts) value.value = next;
+                              }
+                            : null,
+                        options: <(String, Widget)>[
+                          for (final String label in labels)
+                            (label, Text(label)),
+                        ],
+                      ),
+                ),
+                button('After'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return value;
+    }
+
+    void expectFocused(WidgetTester tester, Finder finder) =>
+        expect(focusNodeOf(tester, finder).hasPrimaryFocus, isTrue);
+
+    Future<void> tab(WidgetTester tester) =>
+        pressKey(tester, LogicalKeyboardKey.tab);
+
+    Future<void> shiftTab(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tab(tester);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    }
+
+    for (final (String? selected, String stop) in <(String?, String)>[
+      ('Small', 'Small'),
+      ('Medium', 'Medium'),
+      ('Large', 'Large'),
+      (null, 'Small'),
+      ('Unknown', 'Small'),
+    ]) {
+      testWidgets('with $selected selected, Tab stops once, on $stop', (
+        WidgetTester tester,
+      ) async {
+        await pumpGroup(tester, selected);
+        await tab(tester);
+        expectFocused(tester, before);
+        await tab(tester);
+        expectFocused(tester, find.text(stop));
+        await tab(tester);
+        expectFocused(tester, after);
+        await shiftTab(tester);
+        expectFocused(tester, find.text(stop));
+        await shiftTab(tester);
+        expectFocused(tester, before);
+      });
+    }
+
+    testWidgets('arrow keys move the tab stop with the selection', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<String?> value = await pumpGroup(tester, 'Small');
+      await tab(tester);
+      await tab(tester);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      expect(value.value, 'Medium');
+      expectFocused(tester, find.text('Medium'));
+      await tab(tester);
+      expectFocused(tester, after);
+      await shiftTab(tester);
+      expectFocused(tester, find.text('Medium'));
+      await pressKey(tester, LogicalKeyboardKey.arrowUp);
+      await pressKey(tester, LogicalKeyboardKey.arrowUp);
+      expect(value.value, 'Large');
+      expectFocused(tester, find.text('Large'));
+      await shiftTab(tester);
+      expectFocused(tester, before);
+    });
+
+    testWidgets('Tab leaves from a focused tile that is not selected', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<String?> value = await pumpGroup(
+        tester,
+        'Large',
+        accepts: false,
+      );
+      await tab(tester);
+      await tab(tester);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      expect(value.value, 'Large');
+      expectFocused(tester, find.text('Small'));
+
+      await tab(tester);
+      expectFocused(tester, after);
+      await shiftTab(tester);
+      expectFocused(tester, find.text('Large'));
+    });
+
+    testWidgets('a selection change from outside moves the tab stop', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<String?> value = await pumpGroup(tester, 'Small');
+      await tab(tester);
+      value.value = 'Large';
+      await tester.pump();
+      await tab(tester);
+      expectFocused(tester, find.text('Large'));
+      await tab(tester);
+      expectFocused(tester, after);
+    });
+
+    testWidgets('a disabled group is not a tab stop', (
+      WidgetTester tester,
+    ) async {
+      await pumpGroup(tester, 'Medium', enabled: false);
+      await tab(tester);
+      await tab(tester);
+      expectFocused(tester, after);
+    });
+
+    testWidgets('changing the number of options keeps one tab stop', (
+      WidgetTester tester,
+    ) async {
+      Future<void> pumpOptions(List<String> options) => tester.pumpWidget(
+        _host(
+          tabTraversal(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                CarbonTileGroup<String>(
+                  legend: 'Storage',
+                  value: 'Medium',
+                  onChanged: (_) {},
+                  options: <(String, Widget)>[
+                    for (final String label in options) (label, Text(label)),
+                  ],
+                ),
+                button('After'),
+              ],
+            ),
+          ),
+        ),
+      );
+      await pumpOptions(<String>['Small']);
+      await pumpOptions(labels);
+      await tester.pump();
+      await tab(tester);
+      expectFocused(tester, find.text('Medium'));
+      await tab(tester);
+      expectFocused(tester, after);
+    });
+
+    testWidgets('standalone tiles each keep their own tab stop', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final String label in labels)
+                  CarbonRadioTile(
+                    selected: label == 'Medium',
+                    onSelected: () {},
+                    child: Text(label),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (final String label in labels) {
+        await tab(tester);
+        expectFocused(tester, find.text(label));
+      }
     });
   });
 
