@@ -6,12 +6,13 @@
 // Row AI labels: react/src/components/DataTable/TableDecoratorRow.tsx,
 // TableExpandRow.tsx and `ai-table-gradient` in _ai-gradient.scss.
 
-import 'dart:ui' show PointerDeviceKind, Tristate;
+import 'dart:ui' show PointerDeviceKind, SemanticsRole, Tristate;
 
 import 'package:carbide/carbide.dart';
 import 'package:carbide/src/components/ai_label/carbon_ai_label.dart'
     show CarbonAILabelTableRow;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -513,6 +514,25 @@ void main() {
         );
       });
     }
+
+    testWidgets('unlabelled rows keep a blank cell for the column', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(_Table(rows: _rows())));
+      int cells(String name) {
+        SemanticsNode node = tester.getSemantics(
+          find.bySemanticsLabel('Select row $name'),
+        );
+        while (node.role != SemanticsRole.row) {
+          node = node.parent!;
+        }
+        return node.childrenCount;
+      }
+
+      // AI label, expand, select, Name and Status.
+      expect(cells('Alpha'), 5);
+      expect(cells('Beta'), 5);
+    });
 
     testWidgets('targets follow the documented size policy', (
       WidgetTester tester,

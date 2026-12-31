@@ -9,6 +9,7 @@
 //   styles/scss/components/data-table/_data-table.scss
 //     (`--table-column-checkbox .--checkbox-label`)
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
@@ -44,6 +45,7 @@ class CarbonInlineCheckbox extends StatefulWidget {
     required this.value,
     this.onChanged,
     this.indeterminate = false,
+    this.indeterminateLabel = 'Partially selected',
     this.disabled = false,
     this.focusNode,
     this.targetSize = const Size.square(minTargetDimension),
@@ -61,6 +63,13 @@ class CarbonInlineCheckbox extends StatefulWidget {
 
   /// Shows a dash and reports the mixed state instead of [value].
   final bool indeterminate;
+
+  /// The localizable text that announces [indeterminate] on the web.
+  ///
+  /// Flutter's web engine reports a mixed checkbox as unchecked, so the state
+  /// is added to the checkbox's value there. Other platforms announce the
+  /// mixed state themselves and ignore this text.
+  final String indeterminateLabel;
 
   /// Disables focus and editing, independently of callback availability.
   final bool disabled;
@@ -143,6 +152,9 @@ class _CarbonInlineCheckboxState extends State<CarbonInlineCheckbox> {
         label: widget.semanticsLabel,
         checked: mixed ? null : widget.value,
         mixed: mixed,
+        // Flutter 3.50.4's SemanticCheckable writes aria-checked="false" for a
+        // mixed node. Drop this once the engine writes "mixed".
+        value: kIsWeb && mixed ? widget.indeterminateLabel : null,
         enabled: enabled,
         focusable: enabled,
         focused: enabled && _focus.hasPrimaryFocus,

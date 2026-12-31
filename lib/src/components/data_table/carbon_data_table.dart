@@ -1405,7 +1405,10 @@ class _AiLabelCell extends StatelessWidget {
       semanticsOrder: -1,
       width: CarbonSpacing.spacing03 + math.max(CarbonSpacing.spacing07, label),
       padding: const EdgeInsetsDirectional.only(start: CarbonSpacing.spacing03),
-      child: aiLabel?.forTableRow() ?? const SizedBox.shrink(),
+      // A blank cell needs a size, or assistive technology loses the column.
+      child:
+          aiLabel?.forTableRow() ??
+          const SizedBox.square(dimension: CarbonSpacing.spacing06),
     );
   }
 }

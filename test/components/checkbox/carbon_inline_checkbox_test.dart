@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
@@ -104,6 +105,7 @@ void main() {
             semanticsLabel: _name,
             value: value,
             indeterminate: indeterminate,
+            indeterminateLabel: 'Teilweise',
             onChanged: calls.add,
           ),
         ),
@@ -113,6 +115,8 @@ void main() {
         _node(tester),
         isSemantics(
           label: _name,
+          // Only the web engine needs the mixed state in words.
+          value: kIsWeb && indeterminate ? 'Teilweise' : '',
           hasCheckedState: true,
           isChecked: value && !indeterminate,
           isCheckStateMixed: indeterminate,
