@@ -149,7 +149,7 @@ class CarbonTreeNode {
 /// A label too long for its row ends in an ellipsis. Hovering the label, or
 /// moving keyboard focus to the row, then shows the full text in a tooltip
 /// below it. Escape hides the tooltip, and labels that fit have none. The
-/// tooltip needs an [Overlay] ancestor, which `WidgetsApp` provides.
+/// tooltip needs an [Overlay] ancestor, such as the one in a [Navigator].
 class CarbonTreeView extends StatefulWidget {
   /// Creates a tree view.
   const CarbonTreeView({

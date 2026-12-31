@@ -203,7 +203,8 @@
   another row or pressing Escape hides it. Labels that fit have no tooltip, and
   the check follows width and text-scale changes. Screen readers still hear the
   label once. Like any tooltip trigger, a tree with a truncated label now needs
-  an `Overlay` ancestor, which `WidgetsApp` provides. The new
+  an `Overlay` ancestor. A `WidgetsApp` with a home or routes has one; with only
+  a `builder`, wrap the content in `Overlay.wrap`. The new
   `CarbonTooltip.triggerFocused` lets a larger focusable control open a tooltip
   that wraps only part of it.
 
