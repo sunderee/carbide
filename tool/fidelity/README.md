@@ -31,6 +31,7 @@ ONLY=dialog,menu tool/fidelity/capture.sh
 # Or fully hermetic, version-matched Docker image:
 docker run --rm -v "$PWD":/work -w /work/tool/fidelity \
   -e HOME=/work/tool/fidelity -e OUT=/work/test/fidelity/references \
+  -e ONLY="$ONLY" \
   --user "$(id -u):$(id -g)" \
   mcr.microsoft.com/playwright:v1.61.0-jammy \
   sh -c "npm ci || npm install; node capture_references.mjs"
@@ -56,7 +57,9 @@ only changed stories and animation phases appear in the diff.
 
 A second batch added 13 stories (#474): Dialog, UIShell, TimePicker, TextArea,
 FileUploader, Menu, Popover, Toggletip, AILabel, ContainedList, PaginationNav,
-IconButton and PasswordInput. PageHeader has no curated story. The only
+IconButton and PasswordInput. It was captured in the Linux Playwright image
+shown above, so later captures of these stories must use the same image to reproduce.
+PageHeader has no curated story. The only
 deprecated PageHeader story at 1.123.0 is a migration notice without the band
 that `CarbonPageHeader` implements, and the compound header is tracked in #476.
 
