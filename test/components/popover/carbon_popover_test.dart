@@ -771,6 +771,43 @@ void main() {
       );
     });
 
+    testWidgets('start-aligned mirrors in RTL', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'popover_bottom_start',
+        containsText: true,
+        size: const Size(280, 200),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => const Center(
+                child: CarbonPopover(
+                  open: true,
+                  autoAlign: true,
+                  align: CarbonPopoverAlignment.bottomStart,
+                  content: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Popover content',
+                      style: CarbonTypeStyles.bodyCompact01,
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: 48,
+                    height: 40,
+                    child: ColoredBox(color: Color(0xFF8A3FFC)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        // The caret finds the trigger one frame after placement.
+        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
+      );
+    });
+
     testWidgets('right-aligned across themes', (WidgetTester tester) async {
       await expectThemeGoldens(
         tester,

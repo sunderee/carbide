@@ -319,6 +319,7 @@ void main() {
         name: 'structured_list',
         containsText: true,
         size: const Size(420, 240),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Center(
           child: SizedBox(
             width: 380,

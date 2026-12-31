@@ -506,6 +506,7 @@ void main() {
         name: 'code_snippet_single',
         containsText: true,
         size: const Size(360, 80),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => overlaid(
           const SizedBox(width: 320, child: CarbonCodeSnippet(code: code)),
         ),
@@ -518,6 +519,7 @@ void main() {
         name: 'code_snippet_multi',
         containsText: true,
         size: const Size(360, 160),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => overlaid(
           const SizedBox(
             width: 320,

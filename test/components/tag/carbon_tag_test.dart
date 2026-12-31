@@ -575,6 +575,7 @@ void main() {
         name: 'tag_variants',
         containsText: true,
         size: const Size(420, 90),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Center(
           child: Wrap(
             spacing: 6,

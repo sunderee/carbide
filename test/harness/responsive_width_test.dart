@@ -14,9 +14,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/golden.dart';
+import '../support/narrow_specimens.dart';
+import '../support/overlay_entries.dart';
 
 /// The `sm` breakpoint's full width.
-const double _narrow = 320;
+const double _narrow = narrowViewportWidth;
 
 void main() {
   testWidgets('grid collapses to the sm column count at 320px', (
@@ -163,4 +165,32 @@ void main() {
       ),
     );
   });
+
+  // The same compositions run at 1.3x and 2.0x in
+  // test/scaling/carbon_text_scaling_test.dart (#473).
+  for (final MapEntry<String, NarrowSpecimen> entry
+      in narrowSpecimens.entries) {
+    testWidgets('${entry.key} at 320px', (WidgetTester tester) async {
+      final Size size = Size(_narrow, entry.value.goldenHeight);
+      await expectThemeGoldens(
+        tester,
+        name: 'narrow_${entry.key}',
+        containsText: true,
+        size: size,
+        mediaQuery: MediaQueryData(size: size, disableAnimations: true),
+        builder: (_) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (_) => Align(
+                alignment: AlignmentDirectional.topStart,
+                child: Builder(builder: entry.value.builder),
+              ),
+            ),
+          ],
+        ),
+        // Overlays and scroll controls appear one frame after layout.
+        afterPump: (WidgetTester tester) => tester.pump(),
+      );
+    });
+  }
 }

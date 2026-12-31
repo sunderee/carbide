@@ -474,6 +474,7 @@ void main() {
         name: 'tile_layer0',
         containsText: true,
         size: const Size(260, 260),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: specimen,
       );
     });

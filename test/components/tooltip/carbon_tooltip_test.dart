@@ -492,5 +492,36 @@ void main() {
         },
       );
     });
+
+    testWidgets('start-aligned mirrors in RTL', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'tooltip_bottom_start',
+        containsText: true,
+        size: const Size(260, 200),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => const Center(
+                child: CarbonTooltip(
+                  label: 'Duplicate this',
+                  defaultOpen: true,
+                  autoAlign: true,
+                  align: CarbonPopoverAlignment.bottomStart,
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: ColoredBox(color: Color(0xFF8A3FFC)),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        // The caret finds the trigger one frame after placement.
+        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
+      );
+    });
   });
 }

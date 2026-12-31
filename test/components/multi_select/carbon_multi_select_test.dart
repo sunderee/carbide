@@ -771,6 +771,7 @@ void main() {
         name: 'multi_select_states',
         containsText: true,
         size: const Size(340, 220),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => const Center(
           child: SizedBox(
             width: 300,
@@ -804,6 +805,7 @@ void main() {
         name: 'multi_select_open',
         containsText: true,
         size: const Size(320, 280),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Overlay(
           initialEntries: <OverlayEntry>[
             managedOverlayEntry(

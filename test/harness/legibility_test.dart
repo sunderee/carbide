@@ -96,4 +96,101 @@ void main() {
       throwsA(isA<TestFailure>()),
     );
   });
+
+  group('horizontal cut-off guard', () {
+    const Size viewport = Size(320, 600);
+    Widget narrow(Widget child) => _host(
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 320, child: child),
+      ),
+    );
+    void expectRejected(WidgetTester tester) {
+      expect(tester.takeException(), isNull);
+      expectNoClippedTextAtScale(tester, 2);
+      expect(
+        () => expectNoTextCutOffAtWidth(tester, viewport),
+        throwsA(isA<TestFailure>()),
+      );
+    }
+
+    testWidgets('rejects text cut off by a clipping ancestor', (tester) async {
+      await tester.pumpWidget(
+        narrow(
+          const ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.topLeft,
+              maxWidth: 1000,
+              maxHeight: 60,
+              child: Text('A label much wider than the viewport'),
+            ),
+          ),
+        ),
+      );
+      expectRejected(tester);
+    });
+
+    testWidgets('rejects text pushed past the viewport', (tester) async {
+      await tester.pumpWidget(
+        narrow(
+          Transform.translate(
+            offset: const Offset(300, 0),
+            child: const Text('gypy'),
+          ),
+        ),
+      );
+      expectRejected(tester);
+    });
+
+    testWidgets('rejects a line cut off without an ellipsis', (tester) async {
+      await tester.pumpWidget(
+        narrow(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 40,
+              child: Text('gypy', maxLines: 1, softWrap: false),
+            ),
+          ),
+        ),
+      );
+      expectRejected(tester);
+    });
+
+    testWidgets('rejects text that ellipsizes to nothing', (tester) async {
+      await tester.pumpWidget(
+        narrow(
+          const Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 12,
+              child: Text('gypy', maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        ),
+      );
+      expectRejected(tester);
+    });
+
+    testWidgets('accepts wrapping, ellipsis and horizontal scrolling', (
+      tester,
+    ) async {
+      const String label = 'A label much wider than the viewport';
+      await tester.pumpWidget(
+        narrow(
+          const Column(
+            children: <Widget>[
+              Text(label),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(label, maxLines: 1),
+              ),
+            ],
+          ),
+        ),
+      );
+      expectNoTextCutOffAtWidth(tester, viewport);
+    });
+  });
 }

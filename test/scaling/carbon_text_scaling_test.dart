@@ -16,10 +16,26 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/golden.dart';
 import '../support/legibility.dart';
+import '../support/narrow_specimens.dart';
 import '../support/specimens.dart';
 
 Widget _host(double scale, Widget child) =>
     carbideSpecimenHost(scale: scale, child: child);
+
+/// Real component defects the narrow sweep found (#473), skipped until fixed
+/// in `lib/`. Remove an entry together with its fix.
+final Set<(String, double)> _knownNarrowDefects = <(String, double)>{
+  // The footers fix their height at 64px, which leaves 34px for the 36px line
+  // of a button label. This happens at every width.
+  ('modal', 2.0),
+  ('dialog', 2.0),
+  // The batch-actions bar is a rigid row and overflows on the right.
+  ('data_table', 2.0),
+  // CarbonTimePickerSelect.defaultWidth ignores the text scale, so the value
+  // ellipsizes to nothing.
+  ('time_picker', 1.3),
+  ('time_picker', 2.0),
+};
 
 void main() {
   for (final double scale in <double>[1.3, 2.0]) {
@@ -80,6 +96,44 @@ void main() {
           await tester.pump(const Duration(milliseconds: 500));
           expect(tester.takeException(), isNull);
         });
+      }
+    }
+  }
+
+  // The sweeps above run at a comfortable width, which hides the overflow that
+  // appears when grown text meets the smallest Carbon breakpoint (#473).
+  const Size narrow = Size(narrowViewportWidth, 800);
+  for (final double scale in <double>[1.3, 2.0]) {
+    for (final TextDirection direction in TextDirection.values) {
+      for (final MapEntry<String, WidgetBuilder> entry
+          in <String, WidgetBuilder>{
+            for (final MapEntry<String, NarrowSpecimen> specimen
+                in narrowSpecimens.entries)
+              specimen.key: specimen.value.builder,
+            ...narrowReducedSpecimens,
+          }.entries) {
+        testWidgets('${entry.key} at 320px, ${scale}x $direction', (
+          WidgetTester tester,
+        ) async {
+          await tester.binding.setSurfaceSize(narrow);
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          // A failed check must not leave overlays for the leak tracker.
+          addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              scale: scale,
+              direction: direction,
+              size: narrow,
+              child: Builder(builder: entry.value),
+            ),
+          );
+          await tester.pump();
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(find.byType(Text), findsWidgets);
+          expectNoClippedTextAtScale(tester, scale);
+          expectNoTextCutOffAtWidth(tester, narrow);
+        }, skip: _knownNarrowDefects.contains((entry.key, scale)));
       }
     }
   }

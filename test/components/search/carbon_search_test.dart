@@ -723,6 +723,7 @@ void main() {
         name: 'search_states',
         containsText: true,
         size: const Size(340, 220),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => const Center(
           child: SizedBox(
             width: 300,

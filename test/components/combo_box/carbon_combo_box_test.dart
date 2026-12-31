@@ -287,6 +287,7 @@ void main() {
         name: 'combo_box_states',
         containsText: true,
         size: const Size(340, 280),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => const Center(
           child: SizedBox(
             width: 300,
@@ -331,6 +332,7 @@ void main() {
         name: 'combo_box_open',
         containsText: true,
         size: const Size(340, 280),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => TapRegionSurface(
           child: Overlay(
             initialEntries: <OverlayEntry>[

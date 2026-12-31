@@ -71,6 +71,13 @@ asserts:
   inherited styles, real font metrics and the effective scaler
   (`expectNoClippedTextAtScale` in `test/support/legibility.dart`).
 
+The same file repeats the check at **320px**, the `sm` breakpoint, for the
+responsive compositions in `test/support/narrow_specimens.dart`, in both
+directions. There it also asserts that no text is cut off horizontally or
+ellipsizes to nothing (`expectNoTextCutOffAtWidth`). Text in a horizontal
+scroll view passes, because it stays reachable. Component defects the sweep
+found are listed in `_knownNarrowDefects` and skipped until they are fixed.
+
 Most goldens stay at scale 1.0. A 1.3× text-input canary and the compact field
 canvases in `test/scaling/scaled_fields_test.dart` pin the chrome that previously
 clipped: small fields at 2×, fluid label/value stacks at 1.3× and 2×, and open
@@ -78,9 +85,9 @@ dropdown rows at 2×. Each field canvas covers four themes and both directions.
 `expectThemeGoldens` accepts a `mediaQuery` override for these cases.
 
 The field suite also opens dropdown, select, combo-box, multi-select and the
-time picker's period select at both scales. It checks complete editable and
-option line boxes, popup viewport bounds, Escape dismissal and unscaled icon
-artwork. The list-box fold remains bounded and scrollable as rows grow. Viewport
+time picker's period select at both scales, in both directions. It checks
+complete editable and option line boxes, popup viewport bounds, Escape
+dismissal and unscaled icon artwork. The list-box fold remains bounded and scrollable as rows grow. Viewport
 edge collisions and placement after resize are tracked separately in #335.
 
 `test/components/form/field_size_xs_test.dart` checks each `xs` field at 1.3×

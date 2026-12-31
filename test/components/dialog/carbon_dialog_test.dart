@@ -622,6 +622,7 @@ void main() {
         name: 'dialog',
         containsText: true,
         size: const Size(760, 420),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Overlay(
           initialEntries: <OverlayEntry>[
             managedOverlayEntry(

@@ -377,6 +377,7 @@ void main() {
         name: 'number_input_states',
         containsText: true,
         size: const Size(340, 320),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Center(
           child: SizedBox(
             width: 300,

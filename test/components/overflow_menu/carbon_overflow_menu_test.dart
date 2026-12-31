@@ -405,13 +405,14 @@ void main() {
         name: 'overflow_menu_open',
         containsText: true,
         size: const Size(220, 180),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Overlay(
           initialEntries: <OverlayEntry>[
             managedOverlayEntry(
               builder: (BuildContext context) => Padding(
                 padding: const EdgeInsets.all(8),
                 child: Align(
-                  alignment: Alignment.topLeft,
+                  alignment: AlignmentDirectional.topStart,
                   child: CarbonOverflowMenu(
                     menuAlignment: CarbonMenuAlignment.start,
                     items: <Widget>[

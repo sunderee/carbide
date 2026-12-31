@@ -606,8 +606,9 @@ void main() {
         name: 'file_uploader',
         containsText: true,
         size: const Size(360, 470),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => const Align(
-          alignment: Alignment.topLeft,
+          alignment: AlignmentDirectional.topStart,
           child: SizedBox(
             width: 320,
             child: CarbonFileUploader(

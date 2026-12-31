@@ -449,6 +449,32 @@ void main() {
         },
       );
     });
+
+    testWidgets('start-aligned mirrors in RTL', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'toggletip_bottom_start',
+        containsText: true,
+        size: const Size(420, 200),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => const Center(
+                child: CarbonToggletip(
+                  defaultOpen: true,
+                  autoAlign: true,
+                  align: CarbonPopoverAlignment.bottomStart,
+                  content: Text('This explains the field.'),
+                ),
+              ),
+            ),
+          ],
+        ),
+        // The caret finds the trigger one frame after placement.
+        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
+      );
+    });
   });
 
   group('reading order', () {

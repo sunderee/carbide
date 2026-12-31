@@ -512,6 +512,7 @@ void main() {
         name: 'select_states',
         containsText: true,
         size: const Size(340, 280),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => Overlay(
           initialEntries: <OverlayEntry>[
             managedOverlayEntry(
@@ -559,6 +560,7 @@ void main() {
         name: 'select_open',
         containsText: true,
         size: const Size(340, 280),
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
         builder: (BuildContext context) => TapRegionSurface(
           child: Overlay(
             initialEntries: <OverlayEntry>[
