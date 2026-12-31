@@ -242,6 +242,13 @@
     `CarbonStructuredListSkeleton` still draws them.
   - Update goldens, and tests that count `CarbonSkeleton` widgets or expect the
     skeleton to have no semantics.
+- An expandable `CarbonDataTable` can show an expand-all toggle in its header,
+  as Carbon v11.123.0 does (#475). Set the new `showExpandAll`; it is off by
+  default. The toggle collapses every row when all of them are open and expands
+  them all otherwise, counting only rows with `expandedContent`. Each
+  activation calls `onExpansionChanged` (or the legacy `onExpandedChanged`)
+  once with the full set. It works in sticky and virtualized tables. Localize
+  it with `expandAllLabel` and `collapseAllLabel`.
 
 ## 0.5.0
 

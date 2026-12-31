@@ -725,7 +725,7 @@
         "CarbonTableToolbar"
       ],
       "tier": "curated story",
-      "note": "Stable-ID sorting/selection/expansion, batch actions, sticky and virtual viewports are implemented; dedicated decorator-row and compact inline-checkbox patterns remain separate follow-up.",
+      "note": "Stable-ID sorting/selection/expansion, the opt-in expand-all header toggle (`showExpandAll`, ported in #475), batch actions, sticky and virtual viewports are implemented; dedicated decorator-row and compact inline-checkbox patterns remain separate follow-up.",
       "story": "data-table",
       "issue": 433
     },
