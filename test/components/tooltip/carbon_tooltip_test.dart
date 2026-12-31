@@ -173,6 +173,58 @@ void main() {
     });
   });
 
+  group('triggerFocused', () {
+    testWidgets('opens and closes with the containing control', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<bool> focused = ValueNotifier<bool>(true);
+      final ValueNotifier<bool> replacement = ValueNotifier<bool>(false);
+      addTearDown(focused.dispose);
+      addTearDown(replacement.dispose);
+      final List<bool> changes = <bool>[];
+      Widget build(ValueNotifier<bool>? source) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: CarbonTheme(
+          data: CarbonThemeData.white,
+          child: Overlay.wrap(
+            child: Center(
+              child: CarbonTooltip(
+                label: 'Information',
+                triggerFocused: source,
+                onOpenChanged: changes.add,
+                child: const SizedBox(width: 40, height: 40),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(focused));
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsOneWidget);
+
+      focused.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsNothing);
+      focused.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsOneWidget);
+      expect(changes, <bool>[false, true]);
+
+      // A replaced source takes over, and the old one is ignored.
+      focused.value = false;
+      await tester.pumpWidget(build(replacement));
+      focused.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsNothing);
+      replacement.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsOneWidget);
+      await tester.pumpWidget(build(null));
+      await tester.pumpAndSettle();
+      expect(find.text('Information'), findsNothing);
+    });
+  });
+
   group('semantics + chrome', () {
     testWidgets('trigger exposes the tooltip label', (
       WidgetTester tester,
