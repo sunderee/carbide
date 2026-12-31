@@ -215,8 +215,9 @@ Spec heights are **minimums**: chrome grows with text under
 user's scale (policy + rationale in [docs/text-scaling.md](docs/text-scaling.md)).
 The sweep in `test/scaling/` renders every specimen from
 `test/support/specimens.dart` at 1.3× and 2.0× and fails on overflow or a
-text squeezed below one scaled line box. New components add a specimen to
-the registry; use fixed heights only as `minHeight` constraints.
+text squeezed below one scaled line box. Responsive components also run at
+320px from `test/support/narrow_specimens.dart`, which additionally rejects
+text cut off at the side. New components add a specimen to the registry; use fixed heights only as `minHeight` constraints.
 
 ### Reduced motion
 

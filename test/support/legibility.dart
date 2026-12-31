@@ -9,6 +9,8 @@
 // into an unreadable sliver (and a self-referential golden will happily lock
 // that in). These helpers close that gap.
 
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -149,3 +151,121 @@ void expectNoClippedTextAtScale(
     );
   }
 }
+
+/// Asserts no [Text] or [EditableText] is cut off horizontally: every line
+/// fits its own box, and that box stays inside [viewport] and inside every
+/// ancestor that clips.
+///
+/// [expectNoClippedTextAtScale] only measures line height, so a label pushed
+/// past the edge of a narrow viewport satisfies it. Text that ellipsizes is a
+/// documented outcome and passes while at least its first character shows. Text in a horizontal scroll view
+/// is reachable, so the check stops at that view.
+void expectNoTextCutOffAtWidth(
+  WidgetTester tester,
+  Size viewport, {
+  double slack = 0.5,
+}) {
+  for (final Element element in find.byType(RichText).evaluate()) {
+    final RenderParagraph paragraph = element.renderObject! as RenderParagraph;
+    final String text = paragraph.text.toPlainText();
+    if (text.trim().isEmpty || paragraph.size.isEmpty) {
+      continue;
+    }
+    if (paragraph.overflow == TextOverflow.clip ||
+        paragraph.overflow == TextOverflow.visible) {
+      expect(
+        paragraph.didExceedMaxLines ||
+            paragraph.textSize.width > paragraph.size.width + slack,
+        isFalse,
+        reason: 'Text "$text" is cut off inside its own ${paragraph.size} box.',
+      );
+    }
+    if (paragraph.overflow == TextOverflow.ellipsis) {
+      _expectEllipsisKeepsText(paragraph, text, slack);
+    }
+    _expectBoxVisible(paragraph, 'Text "$text"', viewport, slack);
+  }
+  for (final Element element in find.byType(EditableText).evaluate()) {
+    final EditableTextState state =
+        (element as StatefulElement).state as EditableTextState;
+    _expectBoxVisible(state.renderEditable, 'EditableText', viewport, slack);
+  }
+}
+
+/// A box too narrow for one character and the ellipsis paints nothing useful.
+void _expectEllipsisKeepsText(
+  RenderParagraph paragraph,
+  String text,
+  double slack,
+) {
+  double widthOf(String content) {
+    final TextPainter painter = TextPainter(
+      text: TextSpan(text: content, style: paragraph.text.style),
+      textDirection: paragraph.textDirection,
+      textScaler: paragraph.textScaler,
+      maxLines: 1,
+    )..layout();
+    final double width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  final String shortest = '${text.characters.first}\u2026';
+  final double needed = math.min(widthOf(text), widthOf(shortest));
+  expect(
+    paragraph.size.width,
+    greaterThanOrEqualTo(needed - slack),
+    reason:
+        'Text "$text" ellipsizes to nothing: its box is '
+        '${paragraph.size.width.toStringAsFixed(1)}px wide but "$shortest" '
+        'needs ${needed.toStringAsFixed(1)}px.',
+  );
+}
+
+void _expectBoxVisible(
+  RenderBox box,
+  String description,
+  Size viewport,
+  double slack,
+) {
+  void check(RenderObject? ancestor, Rect bounds) {
+    final Rect rect = MatrixUtils.transformRect(
+      box.getTransformTo(ancestor),
+      Offset.zero & box.size,
+    );
+    expect(
+      rect.left >= bounds.left - slack && rect.right <= bounds.right + slack,
+      isTrue,
+      reason:
+          '$description spans ${rect.left.toStringAsFixed(1)} to '
+          '${rect.right.toStringAsFixed(1)} but only '
+          '${bounds.left.toStringAsFixed(1)} to '
+          '${bounds.right.toStringAsFixed(1)} is visible'
+          '${ancestor == null ? '' : ' in ${ancestor.runtimeType}'}.',
+    );
+  }
+
+  RenderObject child = box;
+  RenderObject? ancestor = box.parent;
+  while (ancestor != null) {
+    // An editor's own viewport and any horizontal scroll view keep their
+    // content reachable.
+    if (ancestor is RenderAbstractViewport && _scrollsHorizontally(child)) {
+      return;
+    }
+    final Rect? clip = ancestor.describeApproximatePaintClip(child);
+    if (clip != null) {
+      check(ancestor, clip);
+    }
+    child = ancestor;
+    ancestor = ancestor.parent;
+  }
+  check(null, Offset.zero & viewport);
+}
+
+/// Whether a viewport lays out [content] along an unbounded horizontal axis.
+bool _scrollsHorizontally(RenderObject content) => switch (content) {
+  RenderBox() => !content.constraints.hasBoundedWidth,
+  RenderSliver() => content.constraints.axis == Axis.horizontal,
+  _ => false,
+};
