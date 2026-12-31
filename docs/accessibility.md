@@ -135,6 +135,20 @@ dialog removes it, which silences later announcements. The page behind a modal
 is excluded from semantics either way. Spoken TalkBack, VoiceOver and desktop
 screen-reader output has not been evaluated.
 
+## Toggletips and AI labels
+
+The `CarbonToggletip` trigger, default or custom, and the `CarbonAILabel`
+trigger are disclosure buttons. They report `Semantics.expanded`: false while
+the callout is closed and true while it is open. On the web this is
+`aria-expanded`. The AI label's revert button opens nothing, so it has no
+expanded state.
+
+The trigger is not described by the callout content. This follows
+[Carbon v11.123.0](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/react/src/components/Toggletip/index.tsx#L127-L133),
+which stopped adding `aria-describedby`. Carbon also sets `aria-controls`;
+Carbide does not. The callout keeps its own nodes, so links and buttons inside
+it stay reachable.
+
 ## Code snippets
 
 Single- and multi-line snippets expose their code text. Copy and expand
