@@ -504,13 +504,14 @@ class _ContentSwitcherPageState extends State<_ContentSwitcherPage> {
   int _index = 0;
   bool _iconOnly = false;
   bool _disabled = false;
+  bool _lowContrast = false;
   double _width = 360;
   double _textScale = 1;
   @override
   Widget build(BuildContext context) {
     return DemoScaffold(
       title: 'Content switcher',
-      description: 'Equal text segments keep readable label space and scroll in narrow layouts. Arrow keys, Home and End reveal the chosen view; icon-only views retain intrinsic sizing.',
+      description: 'Equal text segments keep readable label space and scroll in narrow layouts. Arrow keys, Home and End reveal the chosen view; icon-only views retain intrinsic sizing. Place the low-contrast variant on the page background or a layer surface.',
       previewAlignment: Alignment.topLeft,
       preview: MediaQuery(
         data: MediaQuery.of(context)
@@ -518,6 +519,7 @@ class _ContentSwitcherPageState extends State<_ContentSwitcherPage> {
         child: SizedBox(
           width: _iconOnly ? null : _width,
           child: CarbonContentSwitcher(
+            lowContrast: _lowContrast,
             selectedIndex: _index,
             onChanged: (int i) => setState(() => _index = i),
             switches: _iconOnly
@@ -563,6 +565,11 @@ class _ContentSwitcherPageState extends State<_ContentSwitcherPage> {
           label: 'Icon only',
           value: _iconOnly,
           onChanged: (bool value) => setState(() => _iconOnly = value),
+        ),
+        boolKnob(
+          label: 'Low contrast',
+          value: _lowContrast,
+          onChanged: (bool value) => setState(() => _lowContrast = value),
         ),
         boolKnob(
           label: 'Disable last segment',

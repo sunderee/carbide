@@ -357,6 +357,7 @@ extension _ContentSwitcherPageStateSource on _ContentSwitcherPageState {
         '_index': sourceValue(_index),
         '_iconOnly': sourceValue(_iconOnly),
         '_disabled': sourceValue(_disabled),
+        '_lowContrast': sourceValue(_lowContrast),
         '_width': sourceValue(_width),
         '_textScale': sourceValue(_textScale),
       },
@@ -374,6 +375,7 @@ class _ContentSwitcherExampleState extends State<ContentSwitcherExample> {
   int _index = @@_index@@;
   bool _iconOnly = @@_iconOnly@@;
   bool _disabled = @@_disabled@@;
+  bool _lowContrast = @@_lowContrast@@;
   double _width = @@_width@@;
   double _textScale = @@_textScale@@;
   @override
@@ -384,6 +386,7 @@ class _ContentSwitcherExampleState extends State<ContentSwitcherExample> {
       child: SizedBox(
         width: _iconOnly ? null : _width,
         child: CarbonContentSwitcher(
+          lowContrast: _lowContrast,
           selectedIndex: _index,
           onChanged: (int i) => setState(() => _index = i),
           switches: _iconOnly

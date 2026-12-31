@@ -84,6 +84,17 @@ void main() {
             .singleWhere((t) => t.labelText == 'Disable last segment')
             .onToggled!(true);
         await tester.pumpAndSettle();
+        tester
+            .widgetList<CarbonToggle>(find.byType(CarbonToggle))
+            .singleWhere((t) => t.labelText == 'Low contrast')
+            .onToggled!(true);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<CarbonContentSwitcher>(find.byType(CarbonContentSwitcher))
+              .lowContrast,
+          isTrue,
+        );
         final s = tester
             .getSemantics(find.bySemanticsLabel('Archived view'))
             .getSemanticsData();
