@@ -18,6 +18,7 @@ Widget dialogTestApp({
   required DialogKind kind,
   bool danger = false,
   bool passive = false,
+  String? description,
   CarbonThemeData? theme,
   TextDirection direction = TextDirection.ltr,
 }) => WidgetsApp(
@@ -42,6 +43,7 @@ Widget dialogTestApp({
                 kind: kind,
                 danger: danger,
                 passive: passive,
+                description: description,
               ),
             ),
           ),
@@ -56,11 +58,13 @@ class DialogFixture extends StatefulWidget {
     super.key,
     this.danger = false,
     this.passive = false,
+    this.description,
   });
 
   final DialogKind kind;
   final bool danger;
   final bool passive;
+  final String? description;
 
   @override
   State<DialogFixture> createState() => DialogFixtureState();
@@ -157,6 +161,7 @@ class DialogFixtureState extends State<DialogFixture> {
             onClose: close,
             danger: widget.danger,
             passiveModal: widget.passive,
+            semanticDescription: widget.description,
             secondaryButton: CarbonModalAction(
               label: 'Cancel',
               onPressed: close,
@@ -172,6 +177,7 @@ class DialogFixtureState extends State<DialogFixture> {
             open: open,
             modal: modalOverride ?? widget.kind == DialogKind.dialog,
             onRequestClose: close,
+            semanticDescription: widget.description,
             children: <Widget>[
               CarbonDialogHeader(
                 controls: CarbonDialogControls(

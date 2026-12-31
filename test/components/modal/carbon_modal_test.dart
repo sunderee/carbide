@@ -4,7 +4,8 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
-import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
+import 'package:flutter/semantics.dart'
+    show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,8 @@ void main() {
     bool preventCloseOnClickOutside = false,
     CarbonModalAction? primaryButton,
     CarbonModalAction? secondaryButton,
+    String? semanticDescription,
+    Widget child = const Text('This cannot be undone.'),
   }) => _host(
     CarbonModal(
       open: open,
@@ -64,7 +67,8 @@ void main() {
       preventCloseOnClickOutside: preventCloseOnClickOutside,
       primaryButton: primaryButton,
       secondaryButton: secondaryButton,
-      child: const Text('This cannot be undone.'),
+      semanticDescription: semanticDescription,
+      child: child,
     ),
   );
 
@@ -186,6 +190,87 @@ void main() {
         isSemantics(label: 'Delete item', namesRoute: true, scopesRoute: true),
       );
       handle.dispose();
+    });
+  });
+
+  group('accessible description (#464)', () {
+    // Modal.tsx:585-588,735-748 at v11.123.0: alert dialogs are described by
+    // their body.
+    SemanticsNode route(WidgetTester tester) =>
+        tester.getSemantics(find.bySemanticsLabel('Delete item'));
+
+    for (final (String name, bool danger, String? given, String expected)
+        in <(String, bool, String?, String)>[
+          ('danger defaults to the body', true, null, 'This cannot be undone.'),
+          (
+            'a caller overrides danger',
+            true,
+            'Removes 3 items.',
+            'Removes 3 items.',
+          ),
+          ('an empty string opts danger out', true, '', ''),
+          ('other modals have none', false, null, ''),
+          ('a caller describes other modals', false, 'Details.', 'Details.'),
+        ]) {
+      _a11yTest(name, (WidgetTester tester) async {
+        await tester.pumpWidget(
+          modal(danger: danger, semanticDescription: given),
+        );
+        final SemanticsNode node = route(tester);
+        expect(
+          node,
+          isSemantics(
+            label: 'Delete item',
+            hint: expected,
+            scopesRoute: true,
+            namesRoute: true,
+          ),
+        );
+        expect(node.role, SemanticsRole.dialog);
+      });
+    }
+
+    _a11yTest('a composed body contributes only its readable text', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        modal(
+          danger: true,
+          child: Column(
+            children: <Widget>[
+              const Text('Removes the service.'),
+              const Text('3 d', semanticsLabel: 'Within three days.'),
+              const ExcludeSemantics(child: Text('Decorative')),
+              CarbonButton(label: 'Learn more', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      expect(
+        route(tester).hint,
+        'Removes the service. Within three days. Learn more',
+      );
+    });
+
+    _a11yTest('a body that rebuilds alone updates the description', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<int> count = ValueNotifier<int>(1);
+      addTearDown(count.dispose);
+      await tester.pumpWidget(
+        modal(
+          danger: true,
+          child: ValueListenableBuilder<int>(
+            valueListenable: count,
+            builder: (BuildContext context, int value, Widget? child) =>
+                Text('Deletes $value items.'),
+          ),
+        ),
+      );
+      expect(route(tester).hint, 'Deletes 1 items.');
+      count.value = 2;
+      await tester.pumpAndSettle();
+      expect(route(tester).hint, 'Deletes 2 items.');
     });
   });
 
