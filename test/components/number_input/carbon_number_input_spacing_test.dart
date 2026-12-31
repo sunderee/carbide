@@ -344,7 +344,7 @@ void main() {
       tester,
       name: 'number_input_spacing',
       containsText: true,
-      size: const Size(320, 560),
+      size: const Size(320, 510),
       directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
       builder: (_) => _overlay(
         Column(
