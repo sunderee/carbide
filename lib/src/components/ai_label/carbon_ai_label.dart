@@ -7,6 +7,10 @@
 //   styles/scss/components/slug/_slug.scss   (the real AILabel styles)
 //   react/src/components/AILabel/index.tsx
 //
+// The trigger is a ToggletipButton, so it reports aria-expanded and is not
+// described by the callout (react/src/components/Toggletip/index.tsx:127-133
+// @ v11.123.0, 472442bb88ab).
+//
 // AILabel ("slug") marks AI-generated content. The trigger is a small "AI"
 // button (bordered square, or an inline text affordance) that opens an
 // AI-tinted callout — a CarbonPopover whose surface uses the ai-* tokens. When
@@ -24,6 +28,8 @@ import '../../foundations/typography.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_semantics.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../button/carbon_button.dart';
 import '../popover/carbon_popover.dart';
@@ -70,7 +76,8 @@ enum CarbonAILabelSize {
 ///
 /// The trigger is a bordered "AI" square ([inline] renders a compact text
 /// affordance instead). Tapping it (or Enter/Space) opens an AI-tinted
-/// [CarbonPopover] holding [content] and an optional [actions] row. When
+/// [CarbonPopover] holding [content] and an optional [actions] row.
+/// Assistive technology hears whether the trigger is expanded. When
 /// [revertActive] is true the trigger is replaced by a ghost Undo button that
 /// calls [onRevert].
 ///
@@ -210,6 +217,7 @@ class _CarbonAILabelState extends State<CarbonAILabel> {
           focusNode: _triggerFocus,
           size: widget.size,
           inline: widget.inline,
+          open: _open,
           aiText: widget.aiText,
           textLabel: widget.textLabel,
           label: _ariaLabel,
@@ -226,6 +234,7 @@ class _AILabelButton extends StatefulWidget {
     required this.focusNode,
     required this.size,
     required this.inline,
+    required this.open,
     required this.aiText,
     required this.textLabel,
     required this.label,
@@ -235,6 +244,7 @@ class _AILabelButton extends StatefulWidget {
   final FocusNode focusNode;
   final CarbonAILabelSize size;
   final bool inline;
+  final bool open;
   final String aiText;
   final String? textLabel;
   final String label;
@@ -262,10 +272,15 @@ class _AILabelButtonState extends State<_AILabelButton> {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    return Semantics(
+    return CarbonControlSemantics(
+      state: CarbonControlState.interactive,
       button: true,
       label: widget.label,
-      child: ExcludeSemantics(
+      readOnlyHint: '',
+      expanded: widget.open,
+      focusNode: widget.focusNode,
+      onActivate: widget.onTap,
+      builder: (FocusNode focus) => ExcludeSemantics(
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),
@@ -277,7 +292,7 @@ class _AILabelButtonState extends State<_AILabelButton> {
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
             child: Focus(
-              focusNode: widget.focusNode,
+              focusNode: focus,
               onKeyEvent: _onKey,
               onFocusChange: (bool value) => setState(() => _focused = value),
               child: widget.inline ? _buildInline(theme) : _buildDefault(theme),

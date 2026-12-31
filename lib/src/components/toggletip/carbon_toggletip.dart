@@ -5,7 +5,11 @@
 //
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/toggletip/_toggletip.scss
-//   react/src/components/Toggletip/Toggletip.tsx
+//   react/src/components/Toggletip/index.tsx
+//
+// The trigger is a disclosure button: it reports aria-expanded and is not
+// described by the content (react/src/components/Toggletip/index.tsx:127-133
+// and docs/migration/v12.md:221-229 @ v11.123.0, 472442bb88ab).
 //
 // Toggletip is a click-triggered popover (vs Tooltip's hover) holding
 // interactive content, built on the Popover primitive (#90).
@@ -19,6 +23,8 @@ import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_semantics.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../popover/carbon_popover.dart';
 
@@ -26,7 +32,8 @@ import '../popover/carbon_popover.dart';
 ///
 /// Clicking (or Enter/Space on) the trigger toggles a [CarbonPopover] with the
 /// [content] and an optional [actions] row. Escape closes it and returns focus
-/// to the trigger.
+/// to the trigger. Assistive technology hears whether the trigger is expanded;
+/// the [content] is not repeated as the trigger's description.
 ///
 /// The popover shows and hides instantly — Carbon defines no toggletip
 /// motion, so reduced motion needs no special handling.
@@ -70,7 +77,7 @@ class CarbonToggletip extends StatefulWidget {
   /// Whether the popover starts open.
   final bool defaultOpen;
 
-  /// The accessible label for the default icon trigger.
+  /// The accessible label for the trigger, default or custom.
   final String buttonLabel;
 
   @override
@@ -171,10 +178,15 @@ class _ToggletipButtonState extends State<_ToggletipButton> {
               : theme.iconSecondary,
         );
 
-    return Semantics(
+    return CarbonControlSemantics(
+      state: CarbonControlState.interactive,
       button: true,
       label: widget.label,
-      child: ExcludeSemantics(
+      readOnlyHint: '',
+      expanded: widget.open,
+      focusNode: widget.focusNode,
+      onActivate: widget.onTap,
+      builder: (FocusNode focus) => ExcludeSemantics(
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),
@@ -183,7 +195,7 @@ class _ToggletipButtonState extends State<_ToggletipButton> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             child: Focus(
-              focusNode: widget.focusNode,
+              focusNode: focus,
               onKeyEvent: _onKey,
               onFocusChange: (bool f) => setState(() => _focused = f),
               child: CarbonFocusRing(

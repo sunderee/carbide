@@ -189,6 +189,11 @@
   same as before. Custom outline colors now take effect, and a `null` outline
   uses the fill color. These three kinds no longer build a `CarbonIcon`, so
   tests that look for one need updating.
+- `CarbonToggletip` and `CarbonAILabel` triggers report whether they are
+  expanded (#466), as Carbon v11.123.0 does. This covers custom toggletip
+  triggers, and reaches `aria-expanded` on the web. The callout content is not
+  added to the trigger's description. Assistive technology can now also focus
+  and activate these triggers; before, they had no semantic tap action.
 
 ## 0.5.0
 

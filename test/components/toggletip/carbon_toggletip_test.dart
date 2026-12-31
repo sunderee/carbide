@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +139,78 @@ void main() {
       expect(find.bySemanticsLabel('Show information'), findsOneWidget);
       handle.dispose();
     });
+
+    // Toggletip/index.tsx:127-133 @ v11.123.0 (472442bb88ab): the trigger
+    // sets aria-expanded and has no aria-describedby.
+    for (final (String name, Widget? button) in <(String, Widget?)>[
+      ('default', null),
+      ('custom', const Text('Help')),
+    ]) {
+      testWidgets('$name trigger reports whether it is expanded', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            CarbonToggletip(button: button, content: const Text('Details')),
+          ),
+        );
+        final Finder trigger = find.bySemanticsLabel('Show information');
+        Matcher disclosure({required bool expanded}) => isSemantics(
+          label: 'Show information',
+          hint: '',
+          value: '',
+          tooltip: '',
+          isButton: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          hasExpandedState: true,
+          isExpanded: expanded,
+        );
+
+        expect(tester.getSemantics(trigger), disclosure(expanded: false));
+
+        await tester.tap(find.byType(CarbonToggletip));
+        await tester.pumpAndSettle();
+        expect(find.text('Details'), findsOneWidget);
+        expect(tester.getSemantics(trigger), disclosure(expanded: true));
+
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(tester.getSemantics(trigger), disclosure(expanded: false));
+
+        // Assistive technology activates the node, not a screen position.
+        final FinderBase<SemanticsNode> node = find.semantics.byLabel(
+          'Show information',
+        );
+        tester.semantics.tap(node);
+        await tester.pumpAndSettle();
+        expect(find.text('Details'), findsOneWidget);
+        expect(tester.getSemantics(trigger), disclosure(expanded: true));
+
+        tester.semantics.tap(node);
+        await tester.pumpAndSettle();
+        expect(find.text('Details'), findsNothing);
+        expect(tester.getSemantics(trigger), disclosure(expanded: false));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('defaultOpen starts expanded', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const CarbonToggletip(defaultOpen: true, content: Text('Details')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Show information')),
+        isSemantics(hasExpandedState: true, isExpanded: true),
+      );
+      handle.dispose();
+    });
   });
 
   group('a11y (#226)', () {
@@ -153,10 +226,10 @@ void main() {
       await tester.pumpAndSettle();
       // Tap targets are off: the trigger is the bare 16px information icon
       // by upstream default (`.cds--toggletip-button` is only
-      // `button-reset` + flex in documentation/carbon/packages/styles/
-      // scss/components/toggletip/_toggletip.scss — no minimum size), so
-      // 48dp is unattainable.
-      await expectA11y(tester);
+      // `button-reset` + flex, with no minimum size), so 48dp is
+      // unattainable.
+      // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/toggletip/_toggletip.scss
+      await expectA11y(tester, tapTargets: false);
       handle.dispose();
     });
   });
