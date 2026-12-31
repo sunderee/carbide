@@ -5,7 +5,11 @@
 //
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/toggletip/_toggletip.scss
-//   react/src/components/Toggletip/Toggletip.tsx
+//   react/src/components/Toggletip/index.tsx
+//
+// The trigger is a disclosure button: it reports aria-expanded and is not
+// described by the content (react/src/components/Toggletip/index.tsx:127-133
+// and docs/migration/v12.md:221-229 @ v11.123.0, 472442bb88ab).
 //
 // Toggletip is a click-triggered popover (vs Tooltip's hover) holding
 // interactive content, built on the Popover primitive (#90).
@@ -26,7 +30,8 @@ import '../popover/carbon_popover.dart';
 ///
 /// Clicking (or Enter/Space on) the trigger toggles a [CarbonPopover] with the
 /// [content] and an optional [actions] row. Escape closes it and returns focus
-/// to the trigger.
+/// to the trigger. Assistive technology hears whether the trigger is expanded;
+/// the [content] is not repeated as the trigger's description.
 ///
 /// The popover shows and hides instantly — Carbon defines no toggletip
 /// motion, so reduced motion needs no special handling.
@@ -173,6 +178,7 @@ class _ToggletipButtonState extends State<_ToggletipButton> {
 
     return Semantics(
       button: true,
+      expanded: widget.open,
       label: widget.label,
       child: ExcludeSemantics(
         child: MouseRegion(
