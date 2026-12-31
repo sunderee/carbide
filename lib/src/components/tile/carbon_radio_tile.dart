@@ -14,9 +14,15 @@
 // reveals a node only during focus traversal, so arrow-key roving, wrap-around
 // and autofocus would otherwise leave the focused tile off-screen.
 //
+// TileGroup.tsx gives every tile's native radio input the same `name`, so the
+// browser makes the group one tab stop. CarbonTileGroup reproduces that with
+// FocusNode.skipTraversal.
+//
 // Completes the deferral from the tile family (#46): single-select tiles. In
 // the default (v11) treatment a RadioTile shows the CheckmarkFilled indicator
 // — the same chrome as CarbonSelectableTile, but with radio single-selection.
+
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -208,6 +214,10 @@ class CarbonRadioTile extends StatelessWidget {
 ///
 /// Selection is driven by [value] / [onChanged]; tiles stack vertically with
 /// `spacing-03` gaps, and arrow keys (up/down) rove selection with wrap.
+///
+/// The group is a single tab stop, like a native radio group: Tab enters on
+/// the selected tile, or on the first one when nothing is selected, and the
+/// next Tab leaves.
 class CarbonTileGroup<T> extends StatefulWidget {
   /// Creates a tile group.
   const CarbonTileGroup({
@@ -268,6 +278,40 @@ class _CarbonTileGroupState<T> extends State<CarbonTileGroup<T>> {
     super.dispose();
   }
 
+  /// The index of the only tile in the Tab order.
+  ///
+  /// The focused tile comes first: it can differ from the selected one, when
+  /// the owner rejects a change or another tile is tapped, and Tab must then
+  /// leave the group instead of stopping on the selection.
+  int get _tabStop {
+    final int focused = _nodes.indexWhere((FocusNode node) => node.hasFocus);
+    if (focused >= 0) return focused;
+    final int selected = widget.options.indexWhere(
+      ((T, Widget) option) => option.$1 == widget.value,
+    );
+    return math.max(selected, 0);
+  }
+
+  /// Leaves only the tile at [_tabStop] in the Tab order.
+  ///
+  /// This sets the nodes' own flags because toggling
+  /// [Focus.descendantsAreTraversable] around a tile does not undo itself: the
+  /// tile's [Focus] copies the inherited value into its node when it rebuilds.
+  void _updateTabStop() {
+    final int tabStop = _tabStop;
+    for (int i = 0; i < _nodes.length; i++) {
+      _nodes[i].skipTraversal = i != tabStop;
+    }
+  }
+
+  /// Rebuilds because [_tabStop] depends on which tile has focus.
+  ///
+  /// The nodes can't change here: the focus manager is still iterating over
+  /// the changed nodes while it notifies them.
+  void _onFocusChange(bool focused) {
+    if (mounted) setState(() {});
+  }
+
   void _move(int from, int delta) {
     final int count = widget.options.length;
     final int next = (from + delta + count) % count;
@@ -293,6 +337,7 @@ class _CarbonTileGroupState<T> extends State<CarbonTileGroup<T>> {
   @override
   Widget build(BuildContext context) {
     final bool enabled = widget.onChanged != null;
+    _updateTabStop();
     return CarbonFormGroup(
       legend: widget.legend,
       child: Column(
@@ -305,6 +350,10 @@ class _CarbonTileGroupState<T> extends State<CarbonTileGroup<T>> {
                 top: i == 0 ? 0 : CarbonSpacing.spacing02,
               ),
               child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                includeSemantics: false,
+                onFocusChange: _onFocusChange,
                 onKeyEvent: (FocusNode _, KeyEvent event) => _onKey(i, event),
                 child: CarbonRadioTile(
                   selected: widget.value == widget.options[i].$1,
