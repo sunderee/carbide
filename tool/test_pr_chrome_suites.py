@@ -37,7 +37,7 @@ class PrChromeSuitesTest(unittest.TestCase):
         self.assertLessEqual(set(consumers), suite_families(self.data['suites']))
 
     def test_every_web_bridge_has_a_pr_native_contract(self):
-        self.assertEqual(len(bridges()), 7)
+        self.assertEqual(len(bridges()), 8)
         covered = {name for contract in self.data['nativeContracts'] for name in contract['bridges']}
         self.assertEqual(covered, set(bridges()))
 
