@@ -5,12 +5,14 @@
 
 import 'package:carbide/carbide.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -117,6 +119,85 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
       expect(find.text('Add item'), findsOneWidget);
+    });
+  });
+
+  group('keyboard', () {
+    testWidgets('Enter and Space activate the focused button', (
+      WidgetTester tester,
+    ) async {
+      int presses = 0;
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            CarbonIconButton(
+              icon: CarbonIcons.add,
+              label: 'Add',
+              onPressed: () => presses++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(presses, 1);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(presses, 2);
+    });
+
+    testWidgets('a disabled button is not a Tab stop', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const CarbonIconButton(icon: CarbonIcons.add, label: 'Add'),
+                CarbonIconButton(
+                  icon: CarbonIcons.edit,
+                  label: 'Edit',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(find.text('Add'), findsNothing);
+      expect(find.text('Edit'), findsOneWidget);
+    });
+
+    testWidgets('Escape dismisses the focus tooltip and keeps focus', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode node = FocusNode();
+      addTearDown(node.dispose);
+      int presses = 0;
+      await tester.pumpWidget(
+        _host(
+          CarbonIconButton(
+            icon: CarbonIcons.add,
+            label: 'Add item',
+            focusNode: node,
+            onPressed: () => presses++,
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Add item'), findsOneWidget);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      expect(find.text('Add item'), findsNothing);
+      expect(node.hasPrimaryFocus, isTrue);
+      // The dismissed button is still operable.
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(presses, 1);
+      expect(find.text('Add item'), findsNothing);
     });
   });
 

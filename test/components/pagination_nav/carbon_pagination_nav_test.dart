@@ -5,12 +5,14 @@
 
 import 'package:carbide/carbide.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -279,6 +281,114 @@ void main() {
       await tester.tap(find.text('2'));
       await tester.pumpAndSettle();
       expect(changed, 1);
+    });
+  });
+
+  group('keyboard', () {
+    // The page is controlled, so a stateful host applies each change.
+    Widget controlled({
+      required int totalItems,
+      required int page,
+      required List<int> changes,
+      int itemsShown = 10,
+    }) => _host(
+      tabTraversal(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) =>
+              CarbonPaginationNav(
+                totalItems: totalItems,
+                page: page,
+                itemsShown: itemsShown,
+                onChange: (int next) {
+                  changes.add(next);
+                  setState(() => page = next);
+                },
+              ),
+        ),
+      ),
+    );
+
+    final Finder more = find.byWidgetPredicate(
+      (Widget w) =>
+          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuVertical,
+    );
+
+    testWidgets('Tab walks the pages; Enter and Space activate them', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        controlled(totalItems: 3, page: 0, changes: changes),
+      );
+      await tester.pumpAndSettle();
+      // The previous arrow is disabled on the first page, so Tab skips it.
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, find.text('1')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, find.text('2')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(changes, <int>[1]);
+      expect(focusNodeOf(tester, find.text('2')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(changes, <int>[1, 2]);
+    });
+
+    testWidgets('Enter on the next arrow advances and keeps focus', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        controlled(totalItems: 5, page: 0, changes: changes),
+      );
+      final FocusNode next = focusNodeOf(
+        tester,
+        find.byWidgetPredicate(
+          (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.caretRight,
+        ),
+      )..requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(changes, <int>[1, 2]);
+      expect(next.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('an overflow page chosen by keyboard returns focus', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+      );
+      focusNodeOf(tester, more.first).requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(focusNodeOf(tester, find.text('2')).hasPrimaryFocus, isTrue);
+      // The front menu lists the hidden pages 2..9; End is page 9.
+      await pressKey(tester, LogicalKeyboardKey.end);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(changes, <int>[8]);
+      expect(find.byType(CarbonMenu), findsNothing);
+      expect(focusNodeOf(tester, more.first).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('Escape closes the overflow menu and returns focus', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+      );
+      focusNodeOf(tester, more.last).requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(find.byType(CarbonMenu), findsOneWidget);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      expect(find.byType(CarbonMenu), findsNothing);
+      expect(focusNodeOf(tester, more.last).hasPrimaryFocus, isTrue);
+      expect(changes, isEmpty);
     });
   });
 
