@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -166,6 +167,58 @@ void main() {
       // The page behind stays clickable.
       await tester.tapAt(const Offset(30, 15));
       expect(pagePresses, 1);
+    });
+  });
+
+  group('non-modal keyboard', () {
+    testWidgets('page and dialog controls both work; Escape is scoped to the '
+        'dialog', (WidgetTester tester) async {
+      final FocusNode page = FocusNode();
+      addTearDown(page.dispose);
+      int pagePresses = 0;
+      int saves = 0;
+      int closes = 0;
+      await tester.pumpWidget(
+        _host(
+          Stack(
+            children: <Widget>[
+              Align(
+                alignment: Alignment.topLeft,
+                child: CarbonButton(
+                  label: 'Page action',
+                  size: CarbonButtonSize.sm,
+                  focusNode: page,
+                  onPressed: () => pagePresses++,
+                ),
+              ),
+              CarbonDialog(
+                open: true,
+                modal: false,
+                onRequestClose: () => closes++,
+                children: _slots(
+                  body: CarbonButton(label: 'Save', onPressed: () => saves++),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      // Opening does not trap focus, so the page keeps the keyboard.
+      page.requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(pagePresses, 1);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      expect(closes, 0);
+
+      final FocusNode save = focusNodeOf(tester, find.text('Save'))
+        ..requestFocus();
+      await tester.pumpAndSettle();
+      expect(save.hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(saves, 1);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      expect(closes, 1);
     });
   });
 
@@ -615,6 +668,42 @@ void main() {
         afterPump: (WidgetTester tester) async {
           await tester.pumpAndSettle();
         },
+      );
+    });
+
+    testWidgets('non-modal dialog over its page across themes', (
+      WidgetTester tester,
+    ) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'dialog_non_modal',
+        containsText: true,
+        size: const Size(760, 420),
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => Stack(
+                children: <Widget>[
+                  // Page content stays unscrimmed around the dialog.
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: CarbonButton(
+                      label: 'Page action',
+                      size: CarbonButtonSize.sm,
+                      onPressed: () {},
+                    ),
+                  ),
+                  CarbonDialog(
+                    open: true,
+                    modal: false,
+                    children: _slots(onClose: () {}),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
       );
     });
   });

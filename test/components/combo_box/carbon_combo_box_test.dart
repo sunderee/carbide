@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 /// OverlayPortal needs an Overlay ancestor.
 Widget _host(Widget child) => Directionality(
@@ -318,6 +319,48 @@ void main() {
             ),
           ),
         ),
+      );
+    });
+
+    testWidgets('open menu across themes', (WidgetTester tester) async {
+      // The focused field must not capture its caret mid-blink.
+      EditableText.debugDeterministicCursor = true;
+      addTearDown(() => EditableText.debugDeterministicCursor = false);
+      await expectThemeGoldens(
+        tester,
+        name: 'combo_box_open',
+        containsText: true,
+        size: const Size(340, 280),
+        builder: (BuildContext context) => TapRegionSurface(
+          child: Overlay(
+            initialEntries: <OverlayEntry>[
+              managedOverlayEntry(
+                builder: (BuildContext context) => const Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 12),
+                    child: SizedBox(
+                      width: 300,
+                      child: CarbonComboBox<String>(
+                        titleText: 'Fruit',
+                        items: _items,
+                        selectedItem: 'b',
+                        onChanged: _noop,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Down opens the menu on the selection, then highlights the next row.
+        afterPump: (WidgetTester tester) async {
+          await tester.tap(find.byType(EditableText));
+          await tester.pumpAndSettle();
+          await pressKey(tester, LogicalKeyboardKey.arrowDown);
+          expect(find.text('Date'), findsOneWidget);
+        },
       );
     });
   });
