@@ -6,7 +6,7 @@
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/data-table/{_data-table,_vars,_mixins}.scss
 //   react/src/components/DataTable/{DataTable,Table,TableContainer,TableHead,
-//     TableHeader,TableBody,TableRow,TableCell}.tsx
+//     TableHeader,TableBody,TableRow,TableCell,TableExpandHeader}.tsx
 //
 // The core DataTable: a semantic, token-driven table that the sort / selection
 // / expansion / toolbar features build on. No Material DataTable — equal-flex
@@ -189,6 +189,10 @@ class CarbonTableBatchAction {
 /// and batch actions occupy separate full-width semantic rows; Flutter does
 /// not expose column spans for those rows.
 ///
+/// With [expandable], set [showExpandAll] to add a header toggle that opens or
+/// closes every row that has [CarbonTableRow.expandedContent]. Its state always
+/// follows the rows, so it collapses all once the last closed row is opened.
+///
 /// The deprecated index APIs remain functional for at least one minor release.
 /// To migrate, add an ID to every row and replace `selectedRows` /
 /// `onSelectionChanged` with `selectedRowIds` / `onSelectedRowIdsChanged`, and
@@ -242,6 +246,9 @@ class CarbonDataTable extends StatelessWidget {
     this.batchActions,
     this.batchCancelLabel = 'Cancel',
     this.expandable = false,
+    this.showExpandAll = false,
+    this.expandAllLabel = 'Expand all rows',
+    this.collapseAllLabel = 'Collapse all rows',
     Set<int>? expandedRows,
     this.expandedRowIds,
     this.onExpansionChanged,
@@ -366,6 +373,23 @@ class CarbonDataTable extends StatelessWidget {
 
   /// Whether rows can expand to reveal [CarbonTableRow.expandedContent].
   final bool expandable;
+
+  /// Whether the expand column's header shows an expand-all toggle.
+  ///
+  /// Has no effect unless the table is [expandable]. Only rows with
+  /// [CarbonTableRow.expandedContent] count: the toggle collapses them all when
+  /// every one is open, and otherwise expands them all. Each activation calls
+  /// [onExpansionChanged] (or the legacy callback) once with the full set, and
+  /// keeps IDs of absent rows. The toggle is disabled without a callback or
+  /// without expandable rows.
+  final bool showExpandAll;
+
+  /// The expand-all toggle's accessible name while any expandable row is
+  /// closed.
+  final String expandAllLabel;
+
+  /// The expand-all toggle's accessible name once every expandable row is open.
+  final String collapseAllLabel;
 
   /// The currently expanded row indices (legacy positional expansion).
   @Deprecated('Use expandedRowIds with stable CarbonTableRow.id values.')
@@ -531,6 +555,28 @@ class _TableBodyState extends State<_TableBody> {
     }
   }
 
+  List<int> get _expandableIndices => <int>[
+    for (int i = 0; i < rows.length; i++)
+      if (rows[i].expandedContent != null) i,
+  ];
+
+  void _toggleAllExpanded() {
+    if (!mounted || !expandable || !_expansionEnabled) return;
+    final List<int> indices = _expandableIndices;
+    if (indices.isEmpty) return;
+    final bool all = indices.every(_expanded);
+    if (_idExpansion) {
+      final Set<Object> next = <Object>{..._expandedIds};
+      final Iterable<Object> ids = indices.map((int i) => rows[i].id!);
+      all ? next.removeAll(ids) : next.addAll(ids);
+      widget.table.onExpansionChanged!(next);
+    } else {
+      final Set<int> next = <int>{...expandedRows};
+      all ? next.removeAll(indices) : next.addAll(indices);
+      onExpandedChanged!(next);
+    }
+  }
+
   void _toggleRow(CarbonTableRow row, int index) {
     index = _currentIndex(row, index);
     if (index < 0 || !_selectable || !_selectionEnabled) return;
@@ -626,6 +672,24 @@ class _TableBodyState extends State<_TableBody> {
           )
         : null;
 
+    // The opt-in expand-all toggle (`TableExpandHeader` with `enableToggle`).
+    // Its state is derived from the rows, never stored.
+    Widget expandAll() {
+      final List<int> indices = _expandableIndices;
+      final bool all = indices.isNotEmpty && indices.every(_expanded);
+      return _ExpandChevron(
+        expanded: all,
+        label: all
+            ? widget.table.collapseAllLabel
+            : widget.table.expandAllLabel,
+        // Upstream's header button fills its cell.
+        targetSize: Size(CarbonSpacing.spacing09, size.height),
+        onTap: _expansionEnabled && indices.isNotEmpty
+            ? _toggleAllExpanded
+            : null,
+      );
+    }
+
     // A leading row of fixed-width control cells: an expand chevron and/or a
     // selector. Header and body share the same column layout.
     Widget? leadingRow({required int? rowIndex}) {
@@ -638,7 +702,11 @@ class _TableBodyState extends State<_TableBody> {
             _LeadingCell(
               header: rowIndex == null,
               semanticsOrder: 0,
-              child: rowIndex != null && rows[rowIndex].expandedContent != null
+              child: rowIndex == null
+                  ? (widget.table.showExpandAll
+                        ? expandAll()
+                        : const SizedBox.shrink())
+                  : rows[rowIndex].expandedContent != null
                   ? _ExpandChevron(
                       expanded: _expanded(rowIndex),
                       label: 'Expand row ${_rowName(rowIndex)}',
@@ -1262,17 +1330,21 @@ class _LeadingCell extends StatelessWidget {
 
 int _nextTableControlId = 0;
 
-/// The per-row expand toggle — a chevron that rotates a quarter turn when open.
+/// A row or expand-all toggle — a chevron that rotates a quarter turn when open.
 class _ExpandChevron extends StatefulWidget {
   const _ExpandChevron({
     required this.expanded,
     required this.label,
     required this.onTap,
+    this.targetSize = const Size.square(24),
   });
 
   final bool expanded;
   final String label;
   final VoidCallback? onTap;
+
+  /// The interactive area around the 24px chevron box.
+  final Size targetSize;
 
   @override
   State<_ExpandChevron> createState() => _ExpandChevronState();
@@ -1360,24 +1432,29 @@ class _ExpandChevronState extends State<_ExpandChevron> {
                 }
                 setState(() => _focused = f);
               },
-              child: CarbonFocusRing(
-                visible: _focused,
-                inset: true,
-                child: SizedBox.square(
-                  dimension: 24,
-                  // Chevron per `_data-table-expandable.scss`
-                  // `__expand__svg`: transform $duration-moderate-01
-                  // motion(standard, productive).
-                  child: AnimatedRotation(
-                    turns: widget.expanded ? 0.25 : 0,
-                    duration: carbonDuration(
-                      context,
-                      CarbonDuration.moderate01,
-                    ),
-                    curve: CarbonEasing.standardProductive,
-                    child: CarbonIcon(
-                      CarbonIcons.chevronRight,
-                      color: theme.iconPrimary,
+              child: SizedBox.fromSize(
+                size: widget.targetSize,
+                child: Center(
+                  child: CarbonFocusRing(
+                    visible: _focused,
+                    inset: true,
+                    child: SizedBox.square(
+                      dimension: 24,
+                      // Chevron per `_data-table-expandable.scss`
+                      // `__expand__svg`: transform $duration-moderate-01
+                      // motion(standard, productive).
+                      child: AnimatedRotation(
+                        turns: widget.expanded ? 0.25 : 0,
+                        duration: carbonDuration(
+                          context,
+                          CarbonDuration.moderate01,
+                        ),
+                        curve: CarbonEasing.standardProductive,
+                        child: CarbonIcon(
+                          CarbonIcons.chevronRight,
+                          color: theme.iconPrimary,
+                        ),
+                      ),
                     ),
                   ),
                 ),
