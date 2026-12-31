@@ -103,6 +103,33 @@ hero/content slot are separate visual follow-ups:
 [#397](https://github.com/sunderee/carbide/issues/397), and
 [#398](https://github.com/sunderee/carbide/issues/398).
 
+## Dialogs
+
+`CarbonModal` and a modal `CarbonDialog` expose one route node with the dialog
+role, a name and an optional description. A non-modal `CarbonDialog` exposes a
+named group instead: it does not scope a route, claim `aria-modal` or move
+focus.
+
+| | Name | Description |
+|---|---|---|
+| `CarbonModal` | `title` | `semanticDescription`, else the body text when `danger` |
+| `CarbonDialog` | `semanticLabel`, else the first `CarbonDialogTitle` | `semanticDescription` |
+
+This follows Carbon v11.123.0 (`472442bb88ab`): `Dialog.tsx:235-288` labels the
+dialog from its title, `ComposedModal.tsx:656` accepts `aria-describedby`, and
+`Modal.tsx:585-588` describes alert dialogs by their body. The body text is
+what assistive technology can read there, including control labels but not
+excluded content. Pass an empty `semanticDescription` to leave a danger modal
+without a description.
+
+The description is the node's semantics `hint`. Flutter 3.50.4 maps a hint to
+`aria-description` on ordinary nodes, including the non-modal group, but its
+route and dialog roles render only the name. A small web bridge sets
+`aria-description` on the modal element. The gallery's
+[native web test](../example/integration_test/dialog_focus_test.dart) checks
+both attributes in Chromium. Spoken TalkBack, VoiceOver and desktop
+screen-reader output has not been evaluated.
+
 ## Code snippets
 
 Single- and multi-line snippets expose their code text. Copy and expand
