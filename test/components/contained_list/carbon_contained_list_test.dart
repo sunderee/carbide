@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -455,5 +456,45 @@ void main() {
       await expectA11y(tester);
       handle.dispose();
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'the label and its action precede the items, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 360,
+                child: CarbonContainedList(
+                  label: const Text('Files'),
+                  action: CarbonButton(label: 'Add', onPressed: () {}),
+                  children: <Widget>[
+                    CarbonContainedListItem(
+                      onPressed: () {},
+                      action: CarbonButton(label: 'Remove', onPressed: () {}),
+                      child: const Text('First'),
+                    ),
+                    const CarbonContainedListItem(child: Text('Second')),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Files',
+            'Add',
+            'First',
+            'Remove',
+            'Second',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/legibility.dart';
+import '../../support/specimens.dart';
 
 Widget _host(
   Widget child, {
@@ -696,6 +697,53 @@ void main() {
           pumpBeforeSnapshot: const Duration(milliseconds: 200),
         );
       });
+    }
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'title, trigger, then each file and its remove control, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 360,
+                child: CarbonFileUploader(
+                  labelTitle: 'Attachments',
+                  labelDescription: 'PDF only',
+                  items: <CarbonFileUploaderItem>[
+                    CarbonFileUploaderItem(name: 'a.pdf', onDelete: () {}),
+                    CarbonFileUploaderItem(
+                      name: 'b.pdf',
+                      invalid: true,
+                      errorSubject: 'Too large',
+                      errorBody: 'Choose a smaller file.',
+                      onDelete: () {},
+                    ),
+                  ],
+                  child: CarbonFileUploaderButton(onPressed: () {}),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Attachments',
+            'PDF only',
+            'Add file',
+            'a.pdf',
+            'Remove file',
+            'b.pdf',
+            'Remove file',
+            'Too large',
+            'Choose a smaller file.',
+          ]);
+          handle.dispose();
+        },
+      );
     }
   });
 }

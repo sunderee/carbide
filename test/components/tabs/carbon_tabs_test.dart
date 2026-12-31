@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/legibility.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -668,5 +669,76 @@ void main() {
         ),
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'the tab list precedes the selected panel, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 480,
+                child: CarbonTabs(
+                  tabs: const <CarbonTab>[
+                    CarbonTab(label: 'One'),
+                    CarbonTab(label: 'Two'),
+                    CarbonTab(label: 'Three', disabled: true),
+                  ],
+                  panels: const <Widget>[
+                    Text('Panel one'),
+                    Text('Panel two'),
+                    Text('Panel three'),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Tabs',
+            'One',
+            'Two',
+            'Three',
+            'Panel one',
+          ]);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'a vertical tab list precedes the selected panel, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 600,
+                height: 300,
+                child: CarbonTabsVertical(
+                  tabs: const <CarbonTab>[
+                    CarbonTab(label: 'One'),
+                    CarbonTab(label: 'Two'),
+                  ],
+                  panels: const <Widget>[Text('Panel one'), Text('Panel two')],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Tabs',
+            'One',
+            'Two',
+            'Panel one',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/legibility.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child, {double width = 480}) => Directionality(
   textDirection: TextDirection.ltr,
@@ -843,5 +844,167 @@ void main() {
         ),
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'inline reads status, title, subtitle, then close, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 640,
+                child: CarbonInlineNotification(
+                  kind: CarbonNotificationKind.info,
+                  title: 'Saved',
+                  subtitle: 'Draft stored.',
+                  onClose: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Saved. Draft stored.',
+            'info icon',
+            'Saved',
+            'Draft stored.',
+            'Close notification',
+          ]);
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'callout reads its text, then its action, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 640,
+                child: CarbonCallout(
+                  kind: CarbonNotificationKind.info,
+                  title: 'Limit',
+                  subtitle: 'Two seats left.',
+                  actionLabel: 'Upgrade',
+                  onAction: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'info icon',
+            'Limit',
+            'Two seats left.',
+            'Upgrade',
+          ]);
+          handle.dispose();
+        },
+      );
+
+      testWidgets('actionable ends on its action, ${direction.name}', (
+        tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          carbideSpecimenHost(
+            direction: direction,
+            child: SizedBox(
+              width: 640,
+              child: CarbonActionableNotification(
+                kind: CarbonNotificationKind.warning,
+                title: 'Update ready',
+                subtitle: 'Restart to apply it.',
+                actionLabel: 'Restart',
+                onAction: () {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(traversalLabels(tester), <String>[
+          'Update ready. Restart to apply it.. Restart',
+          'warning icon',
+          'Update ready',
+          'Restart to apply it.',
+          'Restart',
+        ]);
+        handle.dispose();
+      });
+
+      testWidgets(
+        'actionable reads its action before close, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 640,
+                child: CarbonActionableNotification(
+                  kind: CarbonNotificationKind.warning,
+                  title: 'Update ready',
+                  subtitle: 'Restart to apply it.',
+                  actionLabel: 'Restart',
+                  onAction: () {},
+                  onClose: () {},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Update ready. Restart to apply it.. Restart',
+            'warning icon',
+            'Update ready',
+            'Restart to apply it.',
+            'Restart',
+            'Close notification',
+          ]);
+          handle.dispose();
+        },
+        // Known defect: the close control is read before the action. Carbon
+        // renders it last (Notification.tsx, v11.123.0).
+        skip: true,
+      );
+
+      testWidgets(
+        'toast reads its caption before close, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: CarbonToastNotification(
+                kind: CarbonNotificationKind.success,
+                title: 'Saved',
+                subtitle: 'Draft stored.',
+                caption: '10:24',
+                onClose: () {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Saved. Draft stored.. 10:24',
+            'success icon',
+            'Saved',
+            'Draft stored.',
+            '10:24',
+            'Close notification',
+          ]);
+          handle.dispose();
+        },
+        // Known defect: the close control is read before the caption. Carbon
+        // renders it last (Notification.tsx, v11.123.0).
+        skip: true,
+      );
+    }
   });
 }

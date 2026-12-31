@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/legibility.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -787,5 +788,57 @@ void main() {
         },
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'each branch precedes its expanded children, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 300,
+                child: CarbonTreeView(
+                  label: 'Files',
+                  onSelect: (_) {},
+                  initiallyExpandedIds: const <Object>{'lib'},
+                  nodes: const <CarbonTreeNode>[
+                    CarbonTreeNode(
+                      id: 'lib',
+                      label: 'lib',
+                      children: <CarbonTreeNode>[
+                        CarbonTreeNode(id: 'a', label: 'main.dart'),
+                        CarbonTreeNode(id: 'b', label: 'app.dart'),
+                      ],
+                    ),
+                    CarbonTreeNode(
+                      id: 'test',
+                      label: 'test',
+                      children: <CarbonTreeNode>[
+                        CarbonTreeNode(id: 'c', label: 'hidden.dart'),
+                      ],
+                    ),
+                    CarbonTreeNode(id: 'readme', label: 'README.md'),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Files',
+            'lib',
+            'main.dart',
+            'app.dart',
+            'test',
+            'README.md',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

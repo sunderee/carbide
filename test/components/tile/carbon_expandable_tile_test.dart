@@ -8,7 +8,10 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y.dart';
+
 import '../../support/golden.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -402,5 +405,38 @@ void main() {
         },
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'content above the fold precedes content below it, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 360,
+                child: CarbonExpandableTile(
+                  interactive: true,
+                  expanded: true,
+                  onExpandedChanged: (_) {},
+                  aboveTheFold: const Text('Above'),
+                  belowTheFold: const Text('Below'),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Above',
+            'Below',
+            'Collapse',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

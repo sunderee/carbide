@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -233,5 +234,39 @@ void main() {
         ),
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'the trail reads from the root to the current page, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: CarbonBreadcrumb(
+                items: <CarbonBreadcrumbItem>[
+                  CarbonBreadcrumbItem(label: 'Home', onPressed: () {}),
+                  CarbonBreadcrumbItem(label: 'Projects', onPressed: () {}),
+                  const CarbonBreadcrumbItem(
+                    label: 'Carbide',
+                    isCurrentPage: true,
+                  ),
+                ],
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Breadcrumb',
+            'Home',
+            'Projects',
+            'Carbide, Current page',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

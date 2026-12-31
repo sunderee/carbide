@@ -8,6 +8,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/a11y.dart';
+import '../support/high_contrast_families.dart';
+import '../support/specimens.dart';
 
 void main() {
   final themes = <String, CarbonThemeData>{
@@ -290,5 +292,46 @@ void main() {
     await tester.pump();
     expect(resolved.background, CarbonThemeData.gray100.background);
     expect(resolved.focus, CarbonThemeData.gray100.focus);
+  });
+
+  group('interactive families', () {
+    for (final entry in themes.entries) {
+      for (final String family in highContrastFamilies) {
+        testWidgets('$family stays legible on ${entry.key}', (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          Future<List<String>> pump({required bool highContrast}) async {
+            await tester.pumpWidget(const SizedBox.shrink());
+            await tester.pumpWidget(
+              highContrastHost(
+                theme: entry.value,
+                highContrast: highContrast,
+                child: Padding(
+                  padding: const EdgeInsets.all(40),
+                  child: Builder(builder: carbideSpecimens[family]!),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            if (carbideOpenSpecimens[family] case (final open, final marker)) {
+              await open?.call(tester);
+              await tester.pumpAndSettle();
+              expect(marker, findsWidgets);
+            }
+            return traversalLabels(tester);
+          }
+
+          final List<String> base = await pump(highContrast: false);
+          expect(await pump(highContrast: true), base);
+          expect(
+            CarbonTheme.of(tester.element(find.byType(RichText).first)),
+            same(CarbonThemeData.highContrast(entry.value)),
+          );
+          await expectLegibleText(tester);
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          expect(tester.takeException(), isNull);
+          handle.dispose();
+        });
+      }
+    }
   });
 }
