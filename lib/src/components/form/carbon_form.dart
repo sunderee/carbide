@@ -310,6 +310,7 @@ class CarbonField extends StatelessWidget {
     this.focused = false,
     this.trailing,
     this.statusIconGap = paddingInline,
+    this.statusIconSeparator,
     this.aiLabel,
     this.aiLabelGap = CarbonSpacing.spacing03,
     this.aiRevert = false,
@@ -343,6 +344,12 @@ class CarbonField extends StatelessWidget {
   /// Applies only with a [trailing] control and no [aiLabel]; otherwise the
   /// icon keeps its standard inset.
   final double statusIconGap;
+
+  /// Drawn between the status icon and [aiLabel] when both show, including
+  /// any spacing around it.
+  ///
+  /// Null places the icon flush against the label.
+  final Widget? statusIconSeparator;
 
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered
   /// nearest the end edge with the AI aura gradient behind the field
@@ -435,8 +442,8 @@ class CarbonField extends StatelessWidget {
                 Padding(
                   padding: EdgeInsetsDirectional.only(
                     start: CarbonSpacing.spacing03,
-                    // With an AI label the icon sits flush against it; the
-                    // label carries the 16px end inset.
+                    // With an AI label the separator, if any, supplies the
+                    // space; the label carries the 16px end inset.
                     end: aiLabel != null
                         ? 0
                         : trailing == null
@@ -450,6 +457,7 @@ class CarbonField extends StatelessWidget {
               // trailing control (the select chevron / password toggle:
               // `inset-inline-end: $spacing-08 + 8px` in _select.scss).
               if (aiLabel != null) ...<Widget>[
+                if (statusIcon != null) ?statusIconSeparator,
                 aiLabel!,
                 SizedBox(width: trailing == null ? paddingInline : aiLabelGap),
               ],

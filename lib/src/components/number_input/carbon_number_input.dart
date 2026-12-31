@@ -5,7 +5,7 @@
 //
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/number-input/_number-input.scss
-//   styles/scss/components/number-input/_vars.scss (the xs gaps)
+//   styles/scss/components/number-input/_vars.scss (the size-aware gaps)
 //   styles/scss/components/fluid-number-input/_fluid-number-input.scss
 //   react/src/components/NumberInput/NumberInput.tsx
 
@@ -136,9 +136,10 @@ class CarbonNumberInput extends StatefulWidget {
 
   /// The field size.
   ///
-  /// Each stepper is as wide as the field is tall. At [CarbonFieldSize.xs] the
-  /// two steppers take exactly 48px, the status icon sits 8px before them and
-  /// a mini AI label 9px before them.
+  /// Each stepper is as wide as the field is tall. The status icon sits 8px
+  /// before the steppers at [CarbonFieldSize.xs] and [CarbonFieldSize.sm], and
+  /// 16px before them at [CarbonFieldSize.md] and [CarbonFieldSize.lg]. A mini
+  /// [aiLabel] sits 1px further away.
   final CarbonFieldSize size;
 
   /// Whether disabled. Takes precedence over [readOnly].
@@ -162,9 +163,12 @@ class CarbonNumberInput extends StatefulWidget {
   /// Visually hides the label.
   final bool hideLabel;
 
-  /// An optional AI presence decorator (a `CarbonAILabel`), rendered
-  /// before the steppers per upstream's `decorator` prop (inset-inline-end
-  /// $spacing-12); adds the AI aura treatment.
+  /// An optional AI presence decorator, rendered before the steppers.
+  ///
+  /// Pass a `CarbonAILabel` of `CarbonAILabelSize.mini`, the size upstream
+  /// forces on its `decorator` prop; the spacing described at [size] assumes
+  /// it. A 1px divider separates the label from the invalid or warning icon.
+  /// Adds the AI aura treatment.
   final Widget? aiLabel;
 
   /// Suppresses the aura while the AI label shows its revert control.
@@ -455,9 +459,13 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
       ),
     );
 
-    // At xs the dividers paint inside the steppers, as upstream's absolutely
-    // positioned rule dividers do, so the pair is exactly 2 * 24px wide.
-    final bool compact = _isCompact(widget.size, fluid: _fluid);
+    // Upstream draws two visible rules, before each button, and positions them
+    // absolutely so the pair is exactly twice the field height wide.
+    final bool insetDividers = _insetsDividers(
+      widget.size,
+      fluid: _fluid,
+      hasAiLabel: widget.aiLabel != null,
+    );
     final Color dividerColor = layer.borderSubtle;
     final Widget? steppers = widget.hideSteppers
         ? null
@@ -465,17 +473,17 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (!compact) _Divider(color: dividerColor),
+              if (!insetDividers) _Divider(color: dividerColor),
               _Stepper(
-                dividerColor: compact ? dividerColor : null,
+                dividerColor: insetDividers ? dividerColor : null,
                 icon: CarbonIcons.subtract,
                 label: widget.decrementLabel,
                 size: widget.size.height,
                 onPressed: enabled && _canDecrement ? () => _step(-1) : null,
               ),
-              if (!compact) _Divider(color: dividerColor),
+              if (!insetDividers) _Divider(color: dividerColor),
               _Stepper(
-                dividerColor: compact ? dividerColor : null,
+                dividerColor: insetDividers ? dividerColor : null,
                 icon: CarbonIcons.add,
                 label: widget.incrementLabel,
                 size: widget.size.height,
@@ -529,9 +537,15 @@ class _CarbonNumberInputState extends State<CarbonNumberInput> {
   }
 }
 
-/// Whether the steppers use the compact 24px geometry of `_vars.scss`.
-bool _isCompact(CarbonFieldSize size, {required bool fluid}) =>
-    size == CarbonFieldSize.xs && !fluid;
+/// Whether the stepper dividers paint inside the buttons, adding no width.
+///
+/// Undecorated md and lg fields, and fluid ones, keep dividers that take 1px
+/// each.
+bool _insetsDividers(
+  CarbonFieldSize size, {
+  required bool fluid,
+  required bool hasAiLabel,
+}) => !fluid && (hasAiLabel || size.height < CarbonFieldSize.md.height);
 
 /// The number field box: editable on the start, steppers flush at the end.
 /// The [fluidLabel], when set, renders inside the box (a 64px tall field).
@@ -565,13 +579,17 @@ class _NumberField extends StatelessWidget {
   /// The fluid field height (`4rem`).
   static const double fluidHeight = 64;
 
-  /// `$number-input-icon-gap` at xs: the status icon to the steppers.
-  static const double compactStatusIconGap = CarbonSpacing.spacing03;
+  /// The space a mini AI label's 24px hit target already leaves on each side
+  /// of its visible 16px square.
+  static const double aiLabelOverhang = (24 - 16) / 2;
 
-  /// `$number-input-ai-label-gap` at xs (9px, including the 1px divider) as
-  /// measured from the visible 16px mini label. Its 24px hit target already
-  /// supplies 4px of that space.
-  static const double compactAiLabelGap = 9 - (24 - 16) / 2;
+  /// `$number-input-icon-gap`: 8px at xs and sm, 16px at md and lg.
+  ///
+  /// `$number-input-ai-label-gap` is the same plus its 1px divider.
+  double get iconGap => (size.height - CarbonSpacing.spacing06).clamp(
+    CarbonSpacing.spacing03,
+    CarbonSpacing.spacing05,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -587,11 +605,25 @@ class _NumberField extends StatelessWidget {
       fluid ? fluidHeight : size.height,
       contentHeight,
     );
-    final bool compact = _isCompact(size, fluid: fluid);
     return CarbonField(
       size: size,
-      statusIconGap: compact ? compactStatusIconGap : CarbonField.paddingInline,
-      aiLabelGap: compact ? compactAiLabelGap : CarbonSpacing.spacing03,
+      // _fluid-number-input.scss sets its own insets and hides the AI divider.
+      statusIconGap: fluid ? CarbonField.paddingInline : iconGap,
+      statusIconSeparator: fluid
+          ? null
+          : Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: iconGap,
+                end: iconGap - aiLabelOverhang,
+              ),
+              child: SizedBox(
+                height: 16,
+                child: _Divider(color: CarbonLayer.of(context).borderSubtle),
+              ),
+            ),
+      aiLabelGap: fluid
+          ? CarbonSpacing.spacing03
+          : iconGap + 1 - aiLabelOverhang,
       status: status,
       disabled: disabled,
       readOnly: readOnly,
