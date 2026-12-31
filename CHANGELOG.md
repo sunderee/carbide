@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Document that Carbon Charts are out of scope for `package:carbide` (#357). A
+  later milestone remains open for a charts port. The
+  [charts guide](docs/charts.md) shows how to theme a third-party chart library
+  with Carbon tokens.
 - Add `CarbonContentSwitcher.lowContrast`, Carbon's low-contrast variant (#384).
   It draws the container, hover and selected fills from
   `contentSwitcherBackground`, `contentSwitcherBackgroundHover` and
