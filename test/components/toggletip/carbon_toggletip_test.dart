@@ -138,6 +138,61 @@ void main() {
       expect(find.bySemanticsLabel('Show information'), findsOneWidget);
       handle.dispose();
     });
+
+    // Toggletip/index.tsx:127-133 @ v11.123.0 (472442bb88ab): the trigger
+    // sets aria-expanded and has no aria-describedby.
+    for (final (String name, Widget? button) in <(String, Widget?)>[
+      ('default', null),
+      ('custom', const Text('Help')),
+    ]) {
+      testWidgets('$name trigger reports whether it is expanded', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _host(
+            CarbonToggletip(button: button, content: const Text('Details')),
+          ),
+        );
+        final Finder trigger = find.bySemanticsLabel('Show information');
+        Matcher disclosure({required bool expanded}) => isSemantics(
+          label: 'Show information',
+          hint: '',
+          value: '',
+          tooltip: '',
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: expanded,
+        );
+
+        expect(tester.getSemantics(trigger), disclosure(expanded: false));
+
+        await tester.tap(find.byType(CarbonToggletip));
+        await tester.pumpAndSettle();
+        expect(find.text('Details'), findsOneWidget);
+        expect(tester.getSemantics(trigger), disclosure(expanded: true));
+
+        await tester.tapAt(const Offset(5, 5));
+        await tester.pumpAndSettle();
+        expect(tester.getSemantics(trigger), disclosure(expanded: false));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('defaultOpen starts expanded', (WidgetTester tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const CarbonToggletip(defaultOpen: true, content: Text('Details')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Show information')),
+        isSemantics(hasExpandedState: true, isExpanded: true),
+      );
+      handle.dispose();
+    });
   });
 
   group('a11y (#226)', () {
