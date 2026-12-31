@@ -182,6 +182,13 @@
   you set it. On the web the description reaches `aria-description`. A
   non-modal dialog is a named group and does not scope a route. Tests that find
   a dialog title with `find.bySemanticsLabel` now also match the dialog itself.
+- `CarbonShapeIndicator` outlines its `medium`, `low` and `cautious` shapes, as
+  Carbon v11.123.0 does (#465). The outline uses `statusOrangeOutline` or
+  `statusYellowOutline`: orange 60 and yellow 60 in White and Gray 10, so the
+  pale fills stand out from a light background. Gray 90 and Gray 100 look the
+  same as before. Custom outline colors now take effect, and a `null` outline
+  uses the fill color. These three kinds no longer build a `CarbonIcon`, so
+  tests that look for one need updating.
 
 ## 0.5.0
 

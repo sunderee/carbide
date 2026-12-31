@@ -92,12 +92,19 @@ final custom = CarbonThemeData.gray100.copyWith(
 );
 ```
 
-Every built-in theme defines `statusOrangeOutline` and `statusYellowOutline`.
-Since Carbon v11.121.0 the dark themes use the fill colors, orange 40 and
+`CarbonShapeIndicator` paints the outline of its `medium` shape with
+`statusOrangeOutline`, and the outlines of `low` and `cautious` with
+`statusYellowOutline`. The rest of each shape uses the fill token. In the light
+themes the outlines are orange 60 and yellow 60, which keeps the pale fills
+visible. No other indicator draws an outline.
+
+Every built-in theme defines both outline tokens. Since Carbon v11.121.0 the dark themes use the fill colors, orange 40 and
 yellow 30; earlier releases left them `null`. Both fields stay `Color?` through
 0.6.0, and a custom dark theme that omits them gets the same dark defaults. The
 existing `copyWith` convention remains: a null argument retains its current
-value. Pass a transparent color to suppress an outline. Theme interpolation
+value. To draw a shape in one color, pass the fill color as its outline; a
+transparent outline leaves a smaller shape. If a theme reports a `null`
+outline, the shape uses its fill color. Theme interpolation
 preserves exact endpoints and blends colors in between.
 
 New status/content-switcher constructor parameters are optional. Existing raw
