@@ -28,6 +28,8 @@ import '../../foundations/typography.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_semantics.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../button/carbon_button.dart';
 import '../popover/carbon_popover.dart';
@@ -270,11 +272,15 @@ class _AILabelButtonState extends State<_AILabelButton> {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    return Semantics(
+    return CarbonControlSemantics(
+      state: CarbonControlState.interactive,
       button: true,
-      expanded: widget.open,
       label: widget.label,
-      child: ExcludeSemantics(
+      readOnlyHint: '',
+      expanded: widget.open,
+      focusNode: widget.focusNode,
+      onActivate: widget.onTap,
+      builder: (FocusNode focus) => ExcludeSemantics(
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),
@@ -286,7 +292,7 @@ class _AILabelButtonState extends State<_AILabelButton> {
             onTapUp: (_) => setState(() => _pressed = false),
             onTapCancel: () => setState(() => _pressed = false),
             child: Focus(
-              focusNode: widget.focusNode,
+              focusNode: focus,
               onKeyEvent: _onKey,
               onFocusChange: (bool value) => setState(() => _focused = value),
               child: widget.inline ? _buildInline(theme) : _buildDefault(theme),

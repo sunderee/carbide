@@ -191,6 +191,17 @@ void main() {
         await _settle(tester);
         expect(find.text(content), findsNothing);
         expectTrigger(expanded: false);
+
+        // A DOM click with no pointer events is how a screen reader
+        // activates the button; it needs the semantic tap action.
+        _button(label).click();
+        await _settle(tester);
+        expect(find.text(content), findsOneWidget);
+        expectTrigger(expanded: true);
+        _button(label).click();
+        await _settle(tester);
+        expect(find.text(content), findsNothing);
+        expectTrigger(expanded: false);
       }
       await tester.pumpWidget(const SizedBox.shrink());
     } finally {
@@ -246,6 +257,7 @@ extension type _Element(JSObject _) implements JSObject {
   external String? get textContent;
   external String? getAttribute(String name);
   external void focus();
+  external void click();
   external bool contains(_Element element);
   external _Rect getBoundingClientRect();
 }

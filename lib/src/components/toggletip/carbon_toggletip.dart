@@ -23,6 +23,8 @@ import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_semantics.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../popover/carbon_popover.dart';
 
@@ -75,7 +77,7 @@ class CarbonToggletip extends StatefulWidget {
   /// Whether the popover starts open.
   final bool defaultOpen;
 
-  /// The accessible label for the default icon trigger.
+  /// The accessible label for the trigger, default or custom.
   final String buttonLabel;
 
   @override
@@ -176,11 +178,15 @@ class _ToggletipButtonState extends State<_ToggletipButton> {
               : theme.iconSecondary,
         );
 
-    return Semantics(
+    return CarbonControlSemantics(
+      state: CarbonControlState.interactive,
       button: true,
-      expanded: widget.open,
       label: widget.label,
-      child: ExcludeSemantics(
+      readOnlyHint: '',
+      expanded: widget.open,
+      focusNode: widget.focusNode,
+      onActivate: widget.onTap,
+      builder: (FocusNode focus) => ExcludeSemantics(
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (_) => setState(() => _hovered = true),
@@ -189,7 +195,7 @@ class _ToggletipButtonState extends State<_ToggletipButton> {
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
             child: Focus(
-              focusNode: widget.focusNode,
+              focusNode: focus,
               onKeyEvent: _onKey,
               onFocusChange: (bool f) => setState(() => _focused = f),
               child: CarbonFocusRing(

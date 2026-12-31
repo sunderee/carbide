@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +162,9 @@ void main() {
           value: '',
           tooltip: '',
           isButton: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
           hasExpandedState: true,
           isExpanded: expanded,
         );
@@ -174,6 +178,20 @@ void main() {
 
         await tester.tapAt(const Offset(5, 5));
         await tester.pumpAndSettle();
+        expect(tester.getSemantics(trigger), disclosure(expanded: false));
+
+        // Assistive technology activates the node, not a screen position.
+        final FinderBase<SemanticsNode> node = find.semantics.byLabel(
+          'Show information',
+        );
+        tester.semantics.tap(node);
+        await tester.pumpAndSettle();
+        expect(find.text('Details'), findsOneWidget);
+        expect(tester.getSemantics(trigger), disclosure(expanded: true));
+
+        tester.semantics.tap(node);
+        await tester.pumpAndSettle();
+        expect(find.text('Details'), findsNothing);
         expect(tester.getSemantics(trigger), disclosure(expanded: false));
         handle.dispose();
       });
@@ -208,10 +226,10 @@ void main() {
       await tester.pumpAndSettle();
       // Tap targets are off: the trigger is the bare 16px information icon
       // by upstream default (`.cds--toggletip-button` is only
-      // `button-reset` + flex in documentation/carbon/packages/styles/
-      // scss/components/toggletip/_toggletip.scss — no minimum size), so
-      // 48dp is unattainable.
-      await expectA11y(tester);
+      // `button-reset` + flex, with no minimum size), so 48dp is
+      // unattainable.
+      // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/toggletip/_toggletip.scss
+      await expectA11y(tester, tapTargets: false);
       handle.dispose();
     });
   });
