@@ -155,6 +155,11 @@
   standalone tile; only Tab revealed it. The jump is instant and as small as
   possible, nothing moves when the tile is already fully visible, and every
   enclosing scroll view takes part, horizontal ones in RTL included.
+- `CarbonTileGroup` is now a single tab stop, like a native radio group (#501).
+  Before, Tab stopped twice on every tile. Tab now enters on the selected tile,
+  or on the first one when nothing is selected, and the next Tab leaves the
+  group. Use the arrow keys to move between tiles, as before. A standalone
+  `CarbonRadioTile` keeps its own tab stop.
 - An interactive `CarbonProgressIndicator` no longer activates its current
   step, as Carbon v11.123.0 does (#457). A tap, Enter, Space or an
   assistive-technology tap on the step at `currentIndex` no longer calls
