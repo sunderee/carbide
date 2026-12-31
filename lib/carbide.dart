@@ -111,7 +111,7 @@ export 'src/components/tile/carbon_tile.dart';
 // Icons — generated Carbon icon data and the icon widget.
 export 'src/icons/carbon_icon.dart';
 export 'src/icons/carbon_icon_data.dart';
-export 'src/icons/carbon_icon_painter.dart';
+export 'src/icons/carbon_icon_painter.dart' show CarbonIconPainter;
 export 'src/icons/carbon_icons.dart';
 
 // Pictograms — Carbon's larger expressive illustrations.
