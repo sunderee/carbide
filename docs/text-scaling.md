@@ -82,6 +82,8 @@ edge collisions and placement after resize are tracked separately in #335.
 `test/components/form/field_size_xs_test.dart` checks each `xs` field at 1.3×
 and 2.0×: the whole value line stays inside the field box, and a number
 input's value, status icon, AI label and steppers never overlap.
+`test/components/number_input/carbon_number_input_spacing_test.dart` repeats the
+overlap check at every size, in both directions.
 
 New components join the sweep by adding a specimen to
 `test/support/specimens.dart` — the sweep, the RTL crash guard, and the

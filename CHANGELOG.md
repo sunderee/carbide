@@ -158,6 +158,14 @@
   and assert against it. So do `CarbonListBox`, `CarbonDropdown`,
   `CarbonComboBox` and `CarbonMultiSelect`, which do not implement it yet.
   An exhaustive `switch` over `CarbonFieldSize` needs a new case.
+- Space the `CarbonNumberInput` adornments by field size, as Carbon v11.123.0
+  does (#462). The invalid or warning icon sits 8px before the steppers at `xs`
+  and `sm`, and 16px at `md` and `lg`; a mini AI label sits 1px further away.
+  With both, a 1px divider separates them with that same gap on each side. The
+  stepper dividers no longer add width at `sm` or beside an AI label, so the
+  pair is exactly twice the field height there. Undecorated `md` and `lg`
+  fields and fluid fields render as before. `CarbonField` gained
+  `statusIconSeparator` for this.
 
 ## 0.5.0
 
