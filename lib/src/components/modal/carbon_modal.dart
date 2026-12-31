@@ -6,6 +6,8 @@
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/modal/_modal.scss
 //   react/src/components/{Modal,ComposedModal}
+// Description, at v11.123.0 (472442bb88ab): Modal.tsx:585-588,735-748 describes
+// alert dialogs by their body.
 //
 // Modal: a centered dialog over a scrim with a focus trap, Escape-to-close and
 // a header / scrolling body / footer-button layout.
@@ -16,6 +18,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../utils/dialog_semantics.dart';
 import '../../utils/modal_background_lock.dart';
 import '../../utils/overlay_semantics_anchor.dart';
 import '../../foundations/layout.dart';
@@ -60,6 +63,10 @@ enum CarbonModalSize {
 /// The pointer-dismiss scrim is excluded from semantics. Assistive technology
 /// uses the named close button or Escape instead of a full-screen dismiss node.
 ///
+/// The [title] names the dialog. A [danger] modal is described by the text of
+/// its body, so its consequence is available with its name; set
+/// [semanticDescription] to replace that text or to describe other modals.
+///
 /// Opening plays the upstream entrance transition — the modal fades in while
 /// the dialog container slides down from −24px (`moderate-02` ×
 /// `entrance, expressive`). Under reduced motion
@@ -101,6 +108,7 @@ class CarbonModal extends StatefulWidget {
     this.closeLabel = 'Close',
     this.aiLabel,
     this.aiRevert = false,
+    this.semanticDescription,
   });
 
   /// Whether the modal is shown.
@@ -159,6 +167,14 @@ class CarbonModal extends StatefulWidget {
 
   /// Suppresses the AI treatment while the label shows its revert control.
   final bool aiRevert;
+
+  /// The accessible description of the dialog (upstream `aria-describedby`).
+  ///
+  /// When null, a [danger] modal is described by the text of its body and
+  /// other modals have no description. Pass an empty string to leave a
+  /// [danger] modal without one. Exposed as the semantics hint, and as
+  /// `aria-description` on the web.
+  final String? semanticDescription;
 
   @override
   State<CarbonModal> createState() => _CarbonModalState();
@@ -404,6 +420,8 @@ class _CarbonModalState extends State<CarbonModal> {
                                   isFullWidth: widget.isFullWidth,
                                   aiLabel: widget.aiLabel,
                                   aiRevert: widget.aiRevert,
+                                  semanticDescription:
+                                      widget.semanticDescription,
                                   closeLabel: widget.closeLabel,
                                   onClose: widget.onClose,
                                   primaryButton: widget.primaryButton,
@@ -434,6 +452,7 @@ class _Dialog extends StatelessWidget {
     required this.isFullWidth,
     required this.aiLabel,
     required this.aiRevert,
+    required this.semanticDescription,
     required this.closeLabel,
     required this.onClose,
     required this.primaryButton,
@@ -448,6 +467,7 @@ class _Dialog extends StatelessWidget {
   final bool isFullWidth;
   final Widget? aiLabel;
   final bool aiRevert;
+  final String? semanticDescription;
   final String closeLabel;
   final VoidCallback? onClose;
   final CarbonModalAction? primaryButton;
@@ -460,11 +480,11 @@ class _Dialog extends StatelessWidget {
     final CarbonLayerTokens layer = CarbonLayer.of(context);
     final bool ai = aiLabel != null && !aiRevert;
 
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
+    return CarbonDialogSemantics(
+      modal: true,
       label: title,
+      description: semanticDescription,
+      describedByBody: danger,
       child: DecoratedBox(
         decoration: ai
             ? BoxDecoration(
@@ -574,7 +594,7 @@ class _Dialog extends StatelessWidget {
                     style: CarbonTypeStyles.body01.copyWith(
                       color: theme.textPrimary,
                     ),
-                    child: child,
+                    child: CarbonDialogDescriptionSource(child: child),
                   ),
                 ),
               ),

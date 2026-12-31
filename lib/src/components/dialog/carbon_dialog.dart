@@ -6,6 +6,10 @@
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/dialog/_dialog.scss
 //   react/src/components/Dialog/Dialog.tsx (preview__Dialog)
+//   react/src/components/ComposedModal/ComposedModal.tsx
+// Name and description, at v11.123.0 (472442bb88ab): Dialog.tsx:235-288 takes
+// aria-label, else its title, plus aria-describedby;
+// ComposedModal.tsx:192,302,634,656 accepts aria-describedby.
 //
 // Carbon's composable Dialog (the designated successor to ComposedModal;
 // still a preview upstream — Carbide ports it under stable names, the same
@@ -35,6 +39,7 @@ import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/dialog_semantics.dart';
 import '../../utils/interaction.dart';
 import '../../utils/native_control_focus.dart';
 import '../../utils/overlay_focus_repair.dart';
@@ -52,6 +57,12 @@ import '../../utils/overlay_focus_repair.dart';
 /// The modal backdrop is excluded from semantics and does not dismiss on tap.
 /// The named close control and Escape provide keyboard-accessible dismissal;
 /// Escape only requests close while focus is inside the dialog.
+///
+/// The dialog is named by [semanticLabel], or else by its first
+/// [CarbonDialogTitle]. Give a dialog without a title a [semanticLabel]. Use
+/// [semanticDescription] for the text a user needs to answer the dialog, such
+/// as the consequence of a confirmation. A modal dialog is exposed as a named
+/// route; a non-modal one as a named group that does not scope a route.
 ///
 /// Opening plays the upstream entrance transition — opacity +
 /// translateY(−24px) at `moderate-02` × `entrance, expressive`. Under
@@ -97,6 +108,8 @@ class CarbonDialog extends StatefulWidget {
     super.key,
     this.modal = true,
     this.onRequestClose,
+    this.semanticLabel,
+    this.semanticDescription,
   });
 
   /// Whether the dialog is shown.
@@ -114,6 +127,16 @@ class CarbonDialog extends StatefulWidget {
   /// Called when dismissal is requested (Escape or the close button's
   /// default handler — the upstream `onRequestClose`).
   final VoidCallback? onRequestClose;
+
+  /// The accessible name (upstream `aria-label`).
+  ///
+  /// When null or blank, the first [CarbonDialogTitle] names the dialog.
+  final String? semanticLabel;
+
+  /// The accessible description (upstream `aria-describedby`).
+  ///
+  /// Exposed as the semantics hint, and as `aria-description` on the web.
+  final String? semanticDescription;
 
   @override
   State<CarbonDialog> createState() => _CarbonDialogState();
@@ -340,9 +363,10 @@ class _CarbonDialogState extends State<CarbonDialog> {
                   maxWidth: _maxWidth(constraints.maxWidth),
                   maxHeight: maxHeight,
                 ),
-                child: Semantics(
-                  scopesRoute: widget.modal,
-                  explicitChildNodes: true,
+                child: CarbonDialogSemantics(
+                  modal: widget.modal,
+                  label: widget.semanticLabel,
+                  description: widget.semanticDescription,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: layer.layer,
@@ -559,6 +583,9 @@ class CarbonDialogCloseButton extends StatelessWidget {
 }
 
 /// The dialog title (`heading-03`), kept clear of the header controls.
+///
+/// Names the enclosing [CarbonDialog] unless it sets
+/// [CarbonDialog.semanticLabel].
 class CarbonDialogTitle extends StatelessWidget {
   /// Creates a dialog title.
   const CarbonDialogTitle(this.text, {super.key});
@@ -573,9 +600,12 @@ class CarbonDialogTitle extends StatelessWidget {
       // padding-inline-end: calc(20% - $spacing-09), approximated with the
       // fixed spacing so the title never runs under the controls.
       padding: const EdgeInsetsDirectional.only(end: CarbonSpacing.spacing09),
-      child: Text(
-        text,
-        style: CarbonTypeStyles.heading03.copyWith(color: theme.textPrimary),
+      child: CarbonDialogNameSource(
+        name: text,
+        child: Text(
+          text,
+          style: CarbonTypeStyles.heading03.copyWith(color: theme.textPrimary),
+        ),
       ),
     );
   }
