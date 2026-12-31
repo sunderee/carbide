@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/golden.dart';
+import '../support/high_contrast_families.dart';
 import '../support/high_contrast_specimen.dart';
 
 void main() {
@@ -41,6 +42,30 @@ void main() {
             find.byType(HighContrastSpecimen),
           );
           state.buttonFocus[scale == 1 ? 0 : 2].requestFocus();
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        },
+      );
+    });
+  }
+
+  for (final MapEntry(key: name, value: scene) in highContrastScenes.entries) {
+    testWidgets('high-contrast $name', (tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'high_contrast_$name',
+        size: scene.size,
+        containsText: true,
+        strict: true,
+        mediaQuery: MediaQueryData(
+          size: scene.size,
+          highContrast: true,
+          disableAnimations: true,
+        ),
+        builder: (context) =>
+            highContrastSurface(Builder(builder: scene.builder)),
+        afterPump: (tester) async {
+          await scene.open?.call(tester);
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
         },

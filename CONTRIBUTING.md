@@ -179,7 +179,17 @@ Two machine-checked gates back the DoD's accessibility bullet (#226):
   carries a comment citing the SCSS size — never silently omit the gate.
   Composite components (modal, menu, data table, form, UI shell) also
   assert reading order via
-  `tester.semantics.simulatedAccessibilityTraversal()`.
+  `tester.semantics.simulatedAccessibilityTraversal()`, in LTR and RTL. The
+  `traversalLabels(tester)` helper returns the labels in that order.
+- **Large sizes** (`test/accessibility/large_size_guidelines_test.dart`): a
+  family that waives the 48×48dp target at a compact size runs the full
+  `expectA11y(tester)` at a size of 48dp or more. A family Carbon never draws
+  that large is listed there with its SCSS citation, and the test fails once
+  it does reach 48dp.
+- **High contrast** (`test/theme/high_contrast_test.dart`): each family in
+  `test/support/high_contrast_families.dart` keeps its semantics and paints
+  every text at 4.5:1 or better, with popups open. Its golden scenes are in
+  `test/theme/high_contrast_goldens_test.dart`.
 
 The family inventory in `tool/accessibility_inventory.json` distinguishes
 interactive families from presentation-only primitives and split suites.
