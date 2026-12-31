@@ -18,6 +18,7 @@ import '../../utils/interaction.dart';
 import '../../utils/control_state.dart';
 import '../../utils/control_semantics.dart';
 import '../form/carbon_form.dart';
+import '../form/field_validation.dart';
 
 /// Whether a radio's label sits before or after the circle.
 enum CarbonRadioLabelPosition {
@@ -272,6 +273,10 @@ class _RadioFocusRing extends CustomPainter {
 /// horizontal (a row) or vertical (a column with `spacing-03` gaps); arrow
 /// keys move and select among the enabled options (roving focus). Read-only
 /// groups permit arrow-key inspection without changing the selection.
+///
+/// A disabled or read-only group hides its [invalid] and [warn] feedback and
+/// shows [helperText] instead. Disabled wins over read-only, and invalid wins
+/// over warning.
 class CarbonRadioButtonGroup<T> extends StatefulWidget {
   /// Creates a radio group.
   const CarbonRadioButtonGroup({
@@ -327,16 +332,17 @@ class CarbonRadioButtonGroup<T> extends StatefulWidget {
   /// Whether the group is invalid.
   final bool invalid;
 
-  /// The error message shown when [invalid].
+  /// The error message shown when [invalid] and editable.
   final String? invalidText;
 
   /// Whether the group is in a warning state.
   final bool warn;
 
-  /// The warning message shown when [warn].
+  /// The warning message shown when [warn] and editable, unless [invalid].
   final String? warnText;
 
-  /// Optional helper text (hidden when invalid/warn).
+  /// Optional helper text, replaced by the invalid or warning message while
+  /// the group is editable.
   final String? helperText;
 
   @override
@@ -464,24 +470,25 @@ class _CarbonRadioButtonGroupState<T> extends State<CarbonRadioButtonGroup<T>> {
             ],
           );
 
-    final Widget? message = widget.invalid && widget.invalidText != null
-        ? CarbonFieldRequirement(widget.invalidText!)
-        : widget.warn && widget.warnText != null
-        ? CarbonFieldRequirement(
-            widget.warnText!,
-            status: CarbonFieldStatus.warning,
-          )
-        : widget.helperText != null
-        ? CarbonHelperText(widget.helperText!)
-        : null;
-
     return CarbonFormGroup(
       legend: widget.legend,
       aiLabel: widget.aiLabel,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        children: <Widget>[layout, ?message],
+        children: <Widget>[
+          layout,
+          CarbonFieldMessage(
+            status: _state.fieldStatus(
+              invalid: widget.invalid,
+              warn: widget.warn,
+            ),
+            invalidText: widget.invalidText,
+            warnText: widget.warnText,
+            helperText: widget.helperText,
+            disabled: _state.isDisabled,
+          ),
+        ],
       ),
     );
   }
