@@ -349,7 +349,7 @@ class CarbonMenuItem extends StatefulWidget {
   /// Whether the item is disabled (not focusable, inert).
   final bool disabled;
 
-  /// An optional submenu opened to the side; renders a trailing chevron.
+  /// An optional submenu opened to the side; renders a trailing caret.
   final List<Widget>? submenu;
 
   /// Called when the item is activated; the menu then closes.
@@ -464,12 +464,12 @@ class _CarbonMenuItemState extends State<CarbonMenuItem> {
       label: widget.label,
       foreground: foreground,
       trailing: _hasSubmenu
-          // The indicator points toward the submenu side (upstream renders
-          // CaretLeft under RTL, MenuItem.tsx).
+          // The indicator points toward the submenu side: CaretRight, or
+          // CaretLeft under RTL (MenuItem.tsx:356 @ v11.123.0, 472442bb88ab).
           ? CarbonIcon(
               Directionality.of(context) == TextDirection.rtl
-                  ? CarbonIcons.chevronLeft
-                  : CarbonIcons.chevronRight,
+                  ? CarbonIcons.caretLeft
+                  : CarbonIcons.caretRight,
               color: foreground,
             )
           : widget.shortcut != null
