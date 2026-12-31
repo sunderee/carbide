@@ -334,6 +334,7 @@
     "matrix": true,
     "additional_suites": [
       "test/components/text_input/carbon_text_input_test.dart",
+      "test/components/text_input/fluid_ai_label_test.dart",
       "test/components/text_input/fluid_password_test.dart",
       "test/components/text_input/password_visibility_test.dart"
     ]

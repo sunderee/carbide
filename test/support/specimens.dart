@@ -474,6 +474,17 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
       child: CarbonPasswordInput(labelText: 'Password', initialValue: 'secret'),
     ),
   ),
+  'fluid ai text input': (_) => const SizedBox(
+    width: 320,
+    child: CarbonFluidForm(
+      child: CarbonTextInput(
+        labelText: 'Name',
+        initialValue: 'Ada Lovelace',
+        invalid: true,
+        aiLabel: CarbonAILabel(size: CarbonAILabelSize.mini),
+      ),
+    ),
+  ),
   'table toolbar': (_) => SizedBox(
     width: 600,
     child: CarbonTableToolbar(
