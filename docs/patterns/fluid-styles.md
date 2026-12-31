@@ -95,6 +95,10 @@ disabled fields disable the button.
   shows this). `CarbonModal` renders its footer actions full-bleed
   automatically. Free-standing default buttons should not be stretched
   this way — `CarbonButtonSet` caps default button widths per spec.
+- **AI labels.** A fluid `CarbonTextInput` draws its `aiLabel` on the
+  value line, 16px from the end. A fluid `CarbonPasswordInput` draws it 8px
+  before the visibility button. Use `CarbonAILabelSize.mini`, the only size
+  Carbon puts in a text input.
 - **Skeletons.** When a fluid form loads, use the matching component
   skeletons with `fluid: true` so the placeholder geometry matches the
   64px fields.
@@ -106,10 +110,6 @@ example the fluid `TimePicker` inside `FluidDatePicker` compositions);
 in Carbide fluidity is limited to the field family listed above.
 `CarbonSlider` and `CarbonFileUploader` have no fluid treatment, same as
 upstream.
-
-The fluid `CarbonTextInput` and `CarbonPasswordInput` don't render an
-`aiLabel` yet; [#494](https://github.com/sunderee/carbide/issues/494)
-tracks it.
 
 ## Related
 
