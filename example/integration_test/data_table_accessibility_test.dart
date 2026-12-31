@@ -200,7 +200,8 @@ void main() {
         await _settle(tester);
         expect(state.selected, <Object>{'Beta'});
         expect(selector.getAttribute('aria-checked'), 'true');
-        expect(all.getAttribute('aria-checked'), 'mixed');
+        // The engine has no mixed aria-checked, so the value says it.
+        expect(_name(all), contains('Partially selected'));
         await _key(tester, 'F2');
         expect(_named('checkbox', 'Select row Beta'), same(selector));
         expect(_document.activeElement, same(selector));
