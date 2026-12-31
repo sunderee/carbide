@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
+import '../../utils/pointer_focus.dart';
 import 'carbon_checkbox.dart';
 
 /// A compact Carbon checkbox without a visible label, for table cells.
@@ -139,6 +140,12 @@ class _CarbonInlineCheckboxState extends State<CarbonInlineCheckbox> {
     widget.onChanged!(!widget.value);
   }
 
+  /// Handles taps beside the box, which the inner checkbox does not receive.
+  void _handleTap() {
+    PointerFocus.instance.request(_focus);
+    _activate();
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(
@@ -162,7 +169,7 @@ class _CarbonInlineCheckboxState extends State<CarbonInlineCheckbox> {
         onTap: enabled ? _activate : null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: enabled ? _activate : null,
+          onTap: enabled ? _handleTap : null,
           child: SizedBox.fromSize(
             size: widget.targetSize,
             child: Center(

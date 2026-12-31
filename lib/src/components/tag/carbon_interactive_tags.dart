@@ -193,6 +193,7 @@ class CarbonSelectableTag extends StatelessWidget {
       child: CarbonInteraction(
         enabled: !disabled,
         onPressed: disabled ? null : () => onChanged!(!selected),
+        focusOnTap: true,
         builder: (BuildContext context, Set<WidgetState> states) {
           final bool hovered = states.contains(WidgetState.hovered);
           final bool focused = states.contains(WidgetState.focused);

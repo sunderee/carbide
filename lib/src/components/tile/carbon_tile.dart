@@ -261,6 +261,7 @@ class CarbonSelectableTile extends StatelessWidget {
         onPressed: enabled ? () => onChanged!(!selected) : null,
         focusNode: focusNode,
         autofocus: autofocus,
+        focusOnTap: true,
         builder: (BuildContext context, Set<WidgetState> states) {
           final bool hovered = states.contains(WidgetState.hovered);
           final bool focused = states.contains(WidgetState.focused);

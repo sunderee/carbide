@@ -40,6 +40,7 @@ import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/native_control_focus.dart';
+import '../../utils/pointer_focus.dart';
 import '../ai_label/carbon_ai_label.dart';
 import '../button/carbon_button.dart';
 import '../checkbox/carbon_inline_checkbox.dart';
@@ -1721,6 +1722,12 @@ class _RowSelectorState extends State<_RowSelector> {
     widget.onChanged!();
   }
 
+  /// Handles taps beside the radio, which the inner control does not receive.
+  void _handleTap() {
+    PointerFocus.instance.request(_focusNode);
+    _activate();
+  }
+
   @override
   void dispose() {
     _nativeFocusTimer?.cancel();
@@ -1783,7 +1790,7 @@ class _RowSelectorState extends State<_RowSelector> {
       onTap: enabled ? _activate : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: enabled ? _activate : null,
+        onTap: enabled ? _handleTap : null,
         child: SizedBox(
           width: CarbonSpacing.spacing09,
           height: widget.height,

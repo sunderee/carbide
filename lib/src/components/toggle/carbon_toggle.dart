@@ -155,6 +155,7 @@ class CarbonToggle extends StatelessWidget {
         onPressed: enabled ? () => onToggled!(!toggled) : null,
         focusNode: focus,
         autofocus: autofocus,
+        focusOnTap: true,
         builder: (BuildContext context, Set<WidgetState> states) {
           final Color track = disabled
               ? theme.buttonDisabled

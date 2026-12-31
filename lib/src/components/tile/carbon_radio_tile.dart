@@ -50,7 +50,7 @@ import 'carbon_tile.dart';
 /// for a standalone tile. When the platform requests reduced motion, the
 /// indicator fade and AI-decorator slide complete instantly.
 ///
-/// Whenever the tile gains focus — by Tab, arrow keys in a
+/// Whenever the tile gains focus — by Tab, a tap, arrow keys in a
 /// [CarbonTileGroup], [autofocus] or [FocusNode.requestFocus] — every
 /// enclosing [Scrollable] jumps by the least distance that shows the whole
 /// tile. Nothing scrolls when the tile is already fully visible.
@@ -122,6 +122,7 @@ class CarbonRadioTile extends StatelessWidget {
           onPressed: onSelected,
           focusNode: focusNode,
           autofocus: autofocus,
+          focusOnTap: true,
           builder: (BuildContext context, Set<WidgetState> states) {
             final bool hovered = states.contains(WidgetState.hovered);
             final bool focused = states.contains(WidgetState.focused);
