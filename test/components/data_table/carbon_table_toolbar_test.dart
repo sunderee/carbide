@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:carbide/src/components/search/table_toolbar_search_scope.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
@@ -46,6 +47,19 @@ void main() {
   });
   tearDown(() {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
+  });
+
+  test('the toolbar search scope never notifies its searches', () {
+    // The scope carries no data; only its presence matters.
+    const TableToolbarSearchScope scope = TableToolbarSearchScope(
+      child: SizedBox.shrink(),
+    );
+    expect(
+      scope.updateShouldNotify(
+        const TableToolbarSearchScope(child: SizedBox.square(dimension: 1)),
+      ),
+      isFalse,
+    );
   });
 
   group('search', () {
