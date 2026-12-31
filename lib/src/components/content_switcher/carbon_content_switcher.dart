@@ -119,7 +119,8 @@ class CarbonContentSwitcher extends StatefulWidget {
   /// [CarbonLayer], which picks the matching `borderStrong` step. The dark
   /// themes' container, hover and selected fills are translucent (0, 12% and
   /// 24% alpha), so they take their contrast from whatever is behind them. Do
-  /// not place it on an inverse, brand-colored or image surface.
+  /// not place it on an inverse, brand-colored or image surface, or on the
+  /// Gray 90 theme's third layer, where its labels fall below 4.5:1.
   ///
   /// ```dart
   /// CarbonContentSwitcher(

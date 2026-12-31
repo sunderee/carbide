@@ -676,14 +676,13 @@
       "story": "contained-list"
     },
     "ContentSwitcher": {
-      "state": "Partial",
+      "state": "Present",
       "apis": [
         "CarbonContentSwitcher"
       ],
       "tier": "curated story",
-      "note": "Readable text/icon switching and keyboard navigation are implemented; the separate low-contrast variant remains follow-up.",
-      "story": "content-switcher",
-      "issue": 384
+      "note": "Readable text/icon switching, automatic keyboard selection and the opt-in low-contrast variant (`lowContrast`) are implemented; the curated story compares the default variant.",
+      "story": "content-switcher"
     },
     "ContextMenu": {
       "state": "Present",

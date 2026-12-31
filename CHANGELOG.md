@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add `CarbonContentSwitcher.lowContrast`, Carbon's low-contrast variant (#384).
+  It draws the container, hover and selected fills from
+  `contentSwitcherBackground`, `contentSwitcherBackgroundHover` and
+  `contentSwitcherSelected`, and marks the selection with an outline and
+  semibold text. The default is `false`, and the default appearance is
+  unchanged. Place it on the page background or a layer surface; see the
+  [surface requirements](docs/theming-and-layers.md#low-contrast-content-switcher).
 - Keep the content switcher, AI label and unselected `CarbonSelectableTag`
   outlines visible under high contrast (#486). They were white on light themes
   and black on dark ones; they now use the boundary ink on every layer, and the
