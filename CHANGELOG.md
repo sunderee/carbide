@@ -121,8 +121,13 @@
 - Clicking the password visibility button no longer blurs the editor on web
   and desktop, so focus and any IME composition survive the reveal. This
   applies to the default and fluid treatments.
-- The fluid text input and password input still don't render `aiLabel`;
-  #494 tracks it.
+- The fluid `CarbonTextInput` and `CarbonPasswordInput` now render `aiLabel`
+  (#494). Before, `fluid: true` and `CarbonFluidForm` dropped it silently. The
+  label sits on the value line, 16px from the end, or 8px before the password
+  visibility button. The field gains the AI aura and the `ai-border-strong`
+  bottom border, which `aiRevert` and read-only suppress. The value stops
+  before the label, and a status icon sits flush before it. Fluid fields
+  without a label look the same as before.
 - Closing a menu opened with a mouse or touch tap returns focus to its trigger,
   as Carbon v11.123.0 does (#454). Before, Escape or an item tap sent focus
   back to whatever was focused before the tap, or to nothing. This covers

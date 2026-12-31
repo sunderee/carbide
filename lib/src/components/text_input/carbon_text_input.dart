@@ -11,6 +11,8 @@
 // Built on `EditableText` (Flutter's base text editor) — no Material — with
 // the Carbon field chrome from CarbonField (#66).
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
@@ -144,7 +146,10 @@ class CarbonTextInput extends StatefulWidget {
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered in
   /// the field per upstream's `decorator` prop; adds the AI aura treatment.
   ///
-  /// The [fluid] treatment does not render it yet (#494).
+  /// The [fluid] treatment draws it on the value line, 16px (`spacing-05`)
+  /// from the end, or 8px before the slot when [trailing] is set. The value
+  /// stops before the label. A read-only field keeps the label without the
+  /// aura.
   final Widget? aiLabel;
 
   /// Suppresses the aura while the AI label shows its revert control.
@@ -279,9 +284,12 @@ class _CarbonTextInputState extends State<CarbonTextInput> {
             label: widget.labelText,
             status: status,
             disabled: state.isDisabled,
+            readOnly: state.isReadOnly,
             focused: _focus.hasFocus,
             editable: editable,
             trailing: widget.trailing,
+            aiLabel: widget.aiLabel,
+            aiRevert: widget.aiRevert,
           ),
           message,
         ],
@@ -478,10 +486,107 @@ class _FluidMetrics {
 
   /// The password button's distance from the top of the box.
   double get toggleTop => 26 + labelGrowth + valueGrowth / 2;
+
+  /// The AI label's center from the top of the box: `inset-block-start:
+  /// 2.625rem` with `translateY(-50%)`, level with the password button.
+  double get aiLabelCenter => toggleTop + toggleSize / 2;
+}
+
+/// The parts of the fluid field's value line.
+enum _FluidSlot { value, statusIcon, aiLabel }
+
+/// Lays out the fluid value line: the value, then the status icon and the AI
+/// label at the end.
+///
+/// The label's width varies with its size, text and revert state, so the icon
+/// and the value are placed from its measured width.
+class _FluidValueLine extends MultiChildLayoutDelegate {
+  _FluidValueLine({
+    required this.valueTop,
+    required this.aiLabelCenter,
+    required this.hasTrailing,
+    required this.textDirection,
+  });
+
+  final double valueTop;
+  final double aiLabelCenter;
+  final bool hasTrailing;
+  final TextDirection textDirection;
+
+  @override
+  void performLayout(Size size) {
+    const double start = CarbonSpacing.spacing05;
+
+    void place(_FluidSlot slot, Size child, double end, double top) =>
+        positionChild(
+          slot,
+          Offset(switch (textDirection) {
+            TextDirection.ltr => size.width - end - child.width,
+            TextDirection.rtl => end,
+          }, top),
+        );
+
+    // The end inset of the next part, moving inward from the end edge.
+    double end = hasTrailing
+        ? _FluidMetrics.trailingWidth
+        : CarbonSpacing.spacing05;
+
+    final bool hasLabel = hasChild(_FluidSlot.aiLabel);
+    if (hasLabel) {
+      if (hasTrailing) end += CarbonSpacing.spacing03;
+      final Size label = layoutChild(
+        _FluidSlot.aiLabel,
+        BoxConstraints(
+          maxWidth: math.max(0, size.width - start - end),
+          maxHeight: size.height,
+        ),
+      );
+      // Labels taller than Carbon's `mini` stay inside the box, so they
+      // remain fully tappable.
+      final double top = (aiLabelCenter - label.height / 2)
+          .clamp(0, size.height - label.height)
+          .toDouble();
+      place(_FluidSlot.aiLabel, label, end, top);
+      end += label.width;
+    }
+
+    // Upstream's value insets: `spacing-08` beside a label or the password
+    // button, and `spacing-10` beside a `mini` label with a status icon.
+    double valueEnd = hasLabel || hasTrailing ? CarbonSpacing.spacing08 : end;
+    if (hasLabel) valueEnd = math.max(valueEnd, end);
+    if (hasChild(_FluidSlot.statusIcon)) {
+      final Size icon = layoutChild(
+        _FluidSlot.statusIcon,
+        BoxConstraints.loose(size),
+      );
+      // Beside a label the two share a center, as in CarbonField.
+      final double top = hasLabel ? aiLabelCenter - icon.height / 2 : valueTop;
+      place(_FluidSlot.statusIcon, icon, end, top);
+      valueEnd =
+          end +
+          icon.width +
+          (hasLabel ? CarbonSpacing.spacing03 : CarbonSpacing.spacing05);
+    }
+
+    final Size value = layoutChild(
+      _FluidSlot.value,
+      BoxConstraints.tightFor(
+        width: math.max(0, size.width - start - valueEnd),
+      ),
+    );
+    place(_FluidSlot.value, value, valueEnd, valueTop);
+  }
+
+  @override
+  bool shouldRelayout(_FluidValueLine oldDelegate) =>
+      valueTop != oldDelegate.valueTop ||
+      aiLabelCenter != oldDelegate.aiLabelCenter ||
+      hasTrailing != oldDelegate.hasTrailing ||
+      textDirection != oldDelegate.textDirection;
 }
 
 /// The fluid field box: label inside, editable below, bottom border, focus
-/// ring, status icon and an optional trailing slot
+/// ring, status icon, an optional AI label and an optional trailing slot
 /// (`fluid-text-input/_fluid-text-input.scss`).
 ///
 /// The [trailing] widget fills the 48px-wide end slot for the whole box
@@ -489,22 +594,31 @@ class _FluidMetrics {
 /// `block-size: 4rem`, `inset-block-start: 0`, `inset-inline-end: 0`). The
 /// value then stops `spacing-08` from the end, like `.cds--password-input`,
 /// and the status icon moves inside the slot's start edge.
+///
+/// The [aiLabel] adds the AI aura and the `ai-border-strong` bottom border,
+/// which [aiRevert] and [readOnly] suppress, as in [CarbonField].
 class _FluidField extends StatelessWidget {
   const _FluidField({
     required this.label,
     required this.status,
     required this.disabled,
+    required this.readOnly,
     required this.focused,
     required this.editable,
     required this.trailing,
+    required this.aiLabel,
+    required this.aiRevert,
   });
 
   final String label;
   final CarbonFieldStatus status;
   final bool disabled;
+  final bool readOnly;
   final bool focused;
   final Widget editable;
   final Widget? trailing;
+  final Widget? aiLabel;
+  final bool aiRevert;
 
   @override
   Widget build(BuildContext context) {
@@ -512,24 +626,16 @@ class _FluidField extends StatelessWidget {
     final CarbonLayerTokens layer = CarbonLayer.of(context);
     final _FluidMetrics metrics = _FluidMetrics.of(context);
     final bool invalid = status == CarbonFieldStatus.invalid;
+    final bool ai = aiLabel != null && !aiRevert && !readOnly;
     final Color border = disabled
         ? const Color(0x00000000)
+        : ai
+        ? theme.aiBorderStrong
         : theme.borderStrong01;
 
-    final Widget? statusIcon = status == CarbonFieldStatus.none
-        ? null
-        : CarbonFieldStatusIcon(status);
-    final double iconEnd = trailing == null
-        ? CarbonSpacing.spacing05
-        : _FluidMetrics.trailingWidth;
-    final double editableEnd = statusIcon != null
-        ? iconEnd + CarbonField.statusIconSize + CarbonSpacing.spacing05
-        : trailing == null
-        ? CarbonSpacing.spacing05
-        : CarbonSpacing.spacing08;
-
-    // The editable stays the second child whatever the status or trailing
-    // slot, so neither remounts it.
+    // The value line keeps its place in the stack and its parts are keyed by
+    // slot, so a status, label, revert or trailing change never remounts the
+    // editable.
     Widget box = DecoratedBox(
       decoration: BoxDecoration(
         color: layer.field,
@@ -539,6 +645,17 @@ class _FluidField extends StatelessWidget {
         height: metrics.height,
         child: Stack(
           children: <Widget>[
+            // The aura is translucent, and a BoxDecoration gradient replaces
+            // its color, so it draws over the field background and stops
+            // above the 1px bottom border.
+            Positioned.fill(
+              bottom: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: ai ? CarbonField.aiFieldGradient(theme) : null,
+                ),
+              ),
+            ),
             PositionedDirectional(
               top: _FluidMetrics.labelTop,
               start: CarbonSpacing.spacing05,
@@ -551,18 +668,26 @@ class _FluidField extends StatelessWidget {
                 ),
               ),
             ),
-            PositionedDirectional(
-              top: metrics.valueTop,
-              start: CarbonSpacing.spacing05,
-              end: editableEnd,
-              child: editable,
-            ),
-            if (statusIcon != null)
-              PositionedDirectional(
-                top: metrics.valueTop,
-                end: iconEnd,
-                child: statusIcon,
+            Positioned.fill(
+              child: CustomMultiChildLayout(
+                delegate: _FluidValueLine(
+                  valueTop: metrics.valueTop,
+                  aiLabelCenter: metrics.aiLabelCenter,
+                  hasTrailing: trailing != null,
+                  textDirection: Directionality.of(context),
+                ),
+                children: <Widget>[
+                  LayoutId(id: _FluidSlot.value, child: editable),
+                  if (status != CarbonFieldStatus.none)
+                    LayoutId(
+                      id: _FluidSlot.statusIcon,
+                      child: CarbonFieldStatusIcon(status),
+                    ),
+                  if (aiLabel case final Widget aiLabel)
+                    LayoutId(id: _FluidSlot.aiLabel, child: aiLabel),
+                ],
               ),
+            ),
             if (trailing case final Widget trailing)
               PositionedDirectional(
                 top: 0,
@@ -692,7 +817,9 @@ class CarbonPasswordInput extends StatefulWidget {
   /// An optional AI presence decorator (a `CarbonAILabel`), rendered in
   /// the field per upstream's `decorator` prop; adds the AI aura treatment.
   ///
-  /// The fluid treatment does not render it yet (#494).
+  /// The label sits 8px before the visibility button in both treatments and
+  /// precedes it in keyboard traversal. Upstream's `PasswordInput` takes no
+  /// decorator, so this placement is Carbide's.
   final Widget? aiLabel;
 
   /// Suppresses the aura while the AI label shows its revert control.
