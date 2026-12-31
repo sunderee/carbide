@@ -301,6 +301,11 @@
   activation calls `onExpansionChanged` (or the legacy `onExpandedChanged`)
   once with the full set. It works in sticky and virtualized tables. Localize
   it with `expandAllLabel` and `collapseAllLabel`.
+- `CarbonIconIndicator` paints the exclamation mark of `cautionMajor` and
+  `cautionMinor` black in every theme, as Carbon v11.123.0 does (#511). Before,
+  the mark was a hole that showed the surface behind the icon. It stays black
+  when `statusOrange` or `statusYellow` is overridden. Goldens that show either
+  kind need updating.
 
 ## 0.5.0
 
