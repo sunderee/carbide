@@ -267,6 +267,63 @@ void main() {
     },
   );
 
+  testWidgets('the backward control returns to the first tab', (
+    WidgetTester tester,
+  ) async {
+    final List<int> changes = <int>[];
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        _host(CarbonTabs(tabs: _many, panels: _panels, onChanged: changes.add)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Scroll toward last tab'));
+      await tester.pumpAndSettle();
+      expect(_position(tester).pixels, greaterThan(0));
+      await tester.tap(find.bySemanticsLabel('Scroll toward first tab'));
+      await tester.pumpAndSettle();
+      expect(_position(tester).pixels, closeTo(0, 0.5));
+      expect(changes, isEmpty);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('leaving a manual strip makes the selected tab the Tab stop', (
+    WidgetTester tester,
+  ) async {
+    final FocusNode outside = FocusNode();
+    addTearDown(outside.dispose);
+    await tester.pumpWidget(
+      _host(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            CarbonTabs(
+              tabs: _many,
+              panels: _panels,
+              activation: CarbonTabActivationMode.manual,
+            ),
+            Focus(
+              focusNode: outside,
+              child: const SizedBox.square(dimension: 8),
+            ),
+          ],
+        ),
+      ),
+    );
+    _focus(tester, 0).requestFocus();
+    await tester.pumpAndSettle();
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_focus(tester, 1).hasPrimaryFocus, isTrue);
+    expect(_focus(tester, 1).skipTraversal, isFalse);
+    outside.requestFocus();
+    await tester.pumpAndSettle();
+    expect(find.text('Panel 0'), findsOneWidget);
+    expect(_focus(tester, 0).skipTraversal, isFalse);
+    expect(_focus(tester, 1).skipTraversal, isTrue);
+  });
+
   testWidgets(
     'a resized strip drops controls once its content fits without them',
     (WidgetTester tester) async {

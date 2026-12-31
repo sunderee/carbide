@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,15 @@ const List<Widget> _panels = <Widget>[
   Text('Settings panel'),
   Text('Activity panel'),
 ];
+
+Future<TestGesture> _mouse(WidgetTester tester) async {
+  final TestGesture mouse = await tester.createGesture(
+    kind: PointerDeviceKind.mouse,
+  );
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  return mouse;
+}
 
 void main() {
   final CarbonThemeData theme = CarbonThemeData.white;
@@ -228,6 +238,52 @@ void main() {
     });
   });
 
+  group('hover', () {
+    BoxDecoration decorationOf(WidgetTester tester, String label) =>
+        tester
+                .widget<AnimatedContainer>(
+                  find.ancestor(
+                    of: find.text(label),
+                    matching: find.byType(AnimatedContainer),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+
+    for (final CarbonTabVariant variant in CarbonTabVariant.values) {
+      testWidgets('${variant.name} tab hover chrome follows the pointer', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(CarbonTabs(tabs: _tabs, panels: _panels, variant: variant)),
+        );
+        final BoxDecoration rest = decorationOf(tester, 'Details');
+        final TestGesture mouse = await _mouse(tester);
+        await mouse.moveTo(tester.getCenter(find.text('Details')));
+        await tester.pumpAndSettle();
+        final BoxDecoration hovered = decorationOf(tester, 'Details');
+        if (variant == CarbonTabVariant.line) {
+          expect(
+            (hovered.border! as Border).bottom.color,
+            theme.borderStrong01,
+          );
+        } else {
+          expect(hovered.color, theme.layerAccentHover01);
+        }
+        expect(
+          tester.widget<Text>(find.text('Details')).style!.color,
+          theme.textPrimary,
+        );
+        // A disabled tab ignores the pointer, and the left tab is at rest.
+        final BoxDecoration disabled = decorationOf(tester, 'Settings');
+        await mouse.moveTo(tester.getCenter(find.text('Settings')));
+        await tester.pumpAndSettle();
+        expect(decorationOf(tester, 'Settings'), disabled);
+        expect(decorationOf(tester, 'Details'), rest);
+      });
+    }
+  });
+
   group('semantics', () {
     testWidgets('tabs expose selected state', (WidgetTester tester) async {
       final SemanticsHandle handle = tester.ensureSemantics();
@@ -356,6 +412,80 @@ void main() {
 
       await tester.pumpWidget(verticalHost());
       expect(tester.widget<Text>(find.text('Overview')).maxLines, 2);
+    });
+
+    testWidgets('an unbounded host takes the natural height of the rows', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          SingleChildScrollView(
+            child: CarbonTabsVertical(
+              tabs: _tabs,
+              panels: _panels,
+              size: CarbonTabsVerticalSize.sm,
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(CarbonTabsVertical)).height,
+        _tabs.length * CarbonTabsVerticalSize.sm.height,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('hover strengthens the bar, fill and label of a row', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        verticalHost(
+          tabs: const <CarbonTab>[
+            CarbonTab(label: 'Overview'),
+            CarbonTab(label: 'Details', icon: CarbonIcons.add),
+            CarbonTab(label: 'Settings', disabled: true),
+          ],
+          panels: _panels.sublist(0, 3),
+        ),
+      );
+      Color fill(String label) =>
+          (rowOf(tester, label).decoration! as BoxDecoration).color!;
+      Color bar(String label) => tester
+          .widget<ColoredBox>(
+            find.descendant(
+              of: find.byWidget(rowOf(tester, label)),
+              matching: find.byType(ColoredBox),
+            ),
+          )
+          .color;
+      Color icon() => tester.widget<CarbonIcon>(find.byType(CarbonIcon)).color!;
+      expect(icon(), theme.textSecondary);
+      expect(fill('Details'), theme.layer01);
+      final TestGesture mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(find.text('Details')));
+      await tester.pumpAndSettle();
+      expect(fill('Details'), theme.layerHover01);
+      expect(bar('Details'), theme.borderStrong01);
+      expect(icon(), theme.textPrimary);
+      final Color disabled = fill('Settings');
+      await mouse.moveTo(tester.getCenter(find.text('Settings')));
+      await tester.pumpAndSettle();
+      expect(fill('Settings'), disabled);
+      expect(fill('Details'), theme.layer01);
+      expect(icon(), theme.textSecondary);
+    });
+
+    testWidgets('Up moves back a row and skips the disabled one', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(verticalHost(onChanged: changes.add));
+      await tester.tap(find.text('Activity'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+      expect(changes, <int>[3, 1]);
+      expect(find.text('Details panel'), findsOneWidget);
     });
 
     testWidgets('selected row: interactive bar, heading label, no end border', (
