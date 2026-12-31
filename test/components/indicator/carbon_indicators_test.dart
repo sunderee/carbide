@@ -19,6 +19,31 @@ Widget _host(Widget child, {CarbonThemeData? theme}) => Directionality(
   ),
 );
 
+/// The paths of a [CarbonIconIndicator]'s icon, in paint order.
+///
+/// A foreground painter draws after its child, so those paths come last.
+List<PaintedPath> _iconPaths(WidgetTester tester) {
+  final List<PaintedPath> background = <PaintedPath>[];
+  final List<PaintedPath> foreground = <PaintedPath>[];
+  for (final Element element
+      in find
+          .descendant(
+            of: find.byType(CarbonIconIndicator),
+            matching: find.byType(CustomPaint),
+          )
+          .evaluate()) {
+    final CustomPaint paint = element.widget as CustomPaint;
+    final Size size = element.size!;
+    if (paint.painter case final CustomPainter painter) {
+      background.addAll(paintedPaths(painter, size));
+    }
+    if (paint.foregroundPainter case final CustomPainter painter) {
+      foreground.insertAll(0, paintedPaths(painter, size));
+    }
+  }
+  return <PaintedPath>[...background, ...foreground];
+}
+
 void main() {
   group('badge indicator', () {
     testWidgets('renders a dot when no count is given', (
@@ -117,6 +142,113 @@ void main() {
         tester.widget<Text>(find.text('Normal')).style!.fontSize,
         CarbonTypeStyles.bodyCompact02.fontSize,
       );
+    });
+
+    // Carbon v11.123.0 (472442bb88ab) _icon-indicator.scss:45-59. The points
+    // are the middle of the bar and of the dot, in the 32px artwork.
+    for (final (
+          CarbonIconIndicatorKind kind,
+          Offset bar,
+          Offset dot,
+          Color fill,
+        )
+        in <(CarbonIconIndicatorKind, Offset, Offset, Color)>[
+          (
+            CarbonIconIndicatorKind.cautionMajor,
+            const Offset(16, 10.5),
+            const Offset(16, 18.5),
+            CarbonColors.orange40,
+          ),
+          (
+            CarbonIconIndicatorKind.cautionMinor,
+            const Offset(16, 16.5),
+            const Offset(16, 24.5),
+            CarbonColors.yellow30,
+          ),
+        ]) {
+      void expectBlackMark(WidgetTester tester, Color fill) {
+        final List<PaintedPath> paths = _iconPaths(tester);
+        expect(paths.map((PaintedPath painted) => painted.color), <Color>[
+          fill,
+          fill,
+          CarbonColors.black,
+        ]);
+        for (final Offset point in <Offset>[bar, dot]) {
+          expect(paths.last.path.contains(point), isTrue);
+          for (final PaintedPath painted in paths.take(2)) {
+            expect(painted.path.contains(point), isFalse);
+          }
+        }
+      }
+
+      for (final CarbonThemeVariant variant in CarbonThemeVariant.values) {
+        testWidgets('${kind.name} has a black mark (${variant.label})', (
+          WidgetTester tester,
+        ) async {
+          for (final double size in <double>[16, 20]) {
+            await tester.pumpWidget(
+              _host(
+                CarbonIconIndicator(kind: kind, label: 'Status', size: size),
+                theme: variant.theme,
+              ),
+            );
+            expectBlackMark(tester, fill);
+            for (final Element element
+                in find
+                    .descendant(
+                      of: find.byType(CarbonIconIndicator),
+                      matching: find.byType(CustomPaint),
+                    )
+                    .evaluate()) {
+              expect(element.size, Size.square(size));
+            }
+          }
+        });
+      }
+
+      testWidgets('${kind.name} keeps its black mark with custom colors', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonIconIndicator(kind: kind, label: 'Status'),
+            theme: CarbonThemeData.white.copyWith(
+              statusOrange: CarbonColors.purple50,
+              statusYellow: CarbonColors.purple50,
+            ),
+          ),
+        );
+        expectBlackMark(tester, CarbonColors.purple50);
+      });
+    }
+
+    testWidgets('the other kinds paint only their icon, in one color', (
+      WidgetTester tester,
+    ) async {
+      for (final CarbonIconIndicatorKind kind
+          in CarbonIconIndicatorKind.values) {
+        if (kind == CarbonIconIndicatorKind.cautionMajor ||
+            kind == CarbonIconIndicatorKind.cautionMinor) {
+          continue;
+        }
+        await tester.pumpWidget(
+          _host(CarbonIconIndicator(kind: kind, label: kind.name)),
+        );
+        final CarbonIcon icon = tester.widget<CarbonIcon>(
+          find.byType(CarbonIcon),
+        );
+        final List<PaintedPath> paths = _iconPaths(tester);
+        expect(
+          paths,
+          hasLength(kind.icon.artworkFor(16).shapes.length),
+          reason: kind.name,
+        );
+        expect(
+          paths.map((PaintedPath painted) => painted.color),
+          everyElement(icon.color),
+          reason: kind.name,
+        );
+      }
     });
 
     test('rejects icon sizes other than 16 or 20', () {
@@ -344,7 +476,7 @@ void main() {
         tester,
         name: 'icon_indicator',
         containsText: true,
-        size: const Size(220, 160),
+        size: const Size(220, 280),
         builder: (BuildContext context) => column(const <Widget>[
           CarbonIconIndicator(
             kind: CarbonIconIndicatorKind.failed,
@@ -361,6 +493,24 @@ void main() {
           CarbonIconIndicator(
             kind: CarbonIconIndicatorKind.pending,
             label: 'Pending',
+          ),
+          CarbonIconIndicator(
+            kind: CarbonIconIndicatorKind.cautionMajor,
+            label: 'Caution major',
+          ),
+          CarbonIconIndicator(
+            kind: CarbonIconIndicatorKind.cautionMinor,
+            label: 'Caution minor',
+          ),
+          CarbonIconIndicator(
+            kind: CarbonIconIndicatorKind.cautionMajor,
+            label: 'Caution major',
+            size: 20,
+          ),
+          CarbonIconIndicator(
+            kind: CarbonIconIndicatorKind.cautionMinor,
+            label: 'Caution minor',
+            size: 20,
           ),
         ]),
       );
