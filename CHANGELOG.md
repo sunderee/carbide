@@ -194,6 +194,9 @@
   triggers, and reaches `aria-expanded` on the web. The callout content is not
   added to the trigger's description. Assistive technology can now also focus
   and activate these triggers; before, they had no semantic tap action.
+- `CarbonMenuItem` marks a submenu with a caret, as Carbon v11.123.0 does
+  (#467): `caretRight`, or `caretLeft` in RTL. Before, it used a chevron. Tests
+  that look for the chevron icon need updating.
 
 ## 0.5.0
 
