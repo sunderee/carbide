@@ -166,6 +166,15 @@
   pair is exactly twice the field height there. Undecorated `md` and `lg`
   fields and fluid fields render as before. `CarbonField` gained
   `statusIconSeparator` for this.
+- `CarbonFileUploaderItem` supports `CarbonFieldSize.xs`, a 24px row, and
+  derives its invalid spacing from the row height, as Carbon v11.123.0 does
+  (#463). The gap above the error message and the padding around the row are 0,
+  4, 8 and 12px from `xs` to `lg`; the padding under the divider is 3, 7, 11
+  and 16px, plus 4px below the message at `xs`. Before, every size used 8px
+  around the row and 16px on each side of the divider, so an invalid `md` row
+  is now 13px shorter. Row heights are now minimums, so a row grows with scaled
+  text instead of clipping the file name. Valid rows are unchanged at 1.0×. The
+  default stays `md`, although Carbon's is `lg`.
 
 ## 0.5.0
 

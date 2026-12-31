@@ -55,6 +55,10 @@ stay 24px squares, centered on the line. Because targets do not grow with
 text, `xs` stays below the 48px touch-target guideline at every scale; use
 `CarbonFieldSize.lg` for touch.
 
+`CarbonFileUploaderItem` rows follow the same table. An invalid `xs` row has no
+padding around its filename, so it grows at the same point. The remove control
+stays 24px square at every size, so `lg` does not enlarge that target.
+
 ## Enforcement
 
 `test/scaling/carbon_text_scaling_test.dart` pumps every specimen in
@@ -84,6 +88,8 @@ and 2.0×: the whole value line stays inside the field box, and a number
 input's value, status icon, AI label and steppers never overlap.
 `test/components/number_input/carbon_number_input_spacing_test.dart` repeats the
 overlap check at every size, in both directions.
+`test/components/file_uploader/carbon_file_uploader_test.dart` checks valid and
+invalid file rows with a long name at every size and both scales.
 
 New components join the sweep by adding a specimen to
 `test/support/specimens.dart` — the sweep, the RTL crash guard, and the

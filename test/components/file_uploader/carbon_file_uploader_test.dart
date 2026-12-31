@@ -10,16 +10,56 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/legibility.dart';
 
-Widget _host(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: CarbonTheme(
-    data: CarbonThemeData.white,
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: SizedBox(width: 360, child: child),
+Widget _host(
+  Widget child, {
+  double scale = 1,
+  TextDirection direction = TextDirection.ltr,
+}) => Directionality(
+  textDirection: direction,
+  child: MediaQuery(
+    data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+    child: CarbonTheme(
+      data: CarbonThemeData.white,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 360, child: child),
+      ),
     ),
   ),
+);
+
+const String _longName =
+    'quarterly-financial-report-with-a-very-long-descriptive-name-final.pdf';
+
+CarbonFileUploaderItem _invalidItem(
+  CarbonFieldSize size, {
+  String name = 'bad.exe',
+}) => CarbonFileUploaderItem(
+  name: name,
+  size: size,
+  invalid: true,
+  errorSubject: 'File type invalid',
+  errorBody: 'Only PDFs are allowed.',
+  onDelete: () {},
+);
+
+final Finder _item = find.byType(CarbonFileUploaderItem);
+
+/// The filename row, without the invalid padding or the error message.
+Rect _nameRow(WidgetTester tester) => tester.getRect(
+  find.descendant(of: _item, matching: find.byType(Row)).first,
+);
+
+/// The error block's box, whose top edge is the 1px divider.
+Rect _requirement(WidgetTester tester) => tester.getRect(
+  find
+      .ancestor(
+        of: find.text('File type invalid'),
+        matching: find.byType(DecoratedBox),
+      )
+      .first,
 );
 
 CarbonFocusRing _ringAround(WidgetTester tester, Finder of) =>
@@ -204,33 +244,159 @@ void main() {
       expect(find.byType(CarbonLoading), findsOneWidget);
     });
 
-    testWidgets('sizes set the row height (sm 32 / md 40 / lg 48)', (
+    testWidgets('sizes set the row height (xs 24 / sm 32 / md 40 / lg 48)', (
       WidgetTester tester,
     ) async {
-      for (final (CarbonFieldSize size, double h)
+      for (final (CarbonFieldSize size, double height)
           in <(CarbonFieldSize, double)>[
+            (CarbonFieldSize.xs, 24),
             (CarbonFieldSize.sm, 32),
             (CarbonFieldSize.md, 40),
             (CarbonFieldSize.lg, 48),
           ]) {
-        await tester.pumpWidget(
-          _host(CarbonFileUploaderItem(name: 'f', size: size)),
-        );
-        expect(
-          tester
-              .widget<SizedBox>(
-                find
-                    .descendant(
-                      of: find.byType(CarbonFileUploaderItem),
-                      matching: find.byType(SizedBox),
-                    )
-                    .first,
-              )
-              .height,
-          h,
-        );
+        for (final CarbonFileStatus status in CarbonFileStatus.values) {
+          // An invalid row without a message is as tall as a valid one.
+          for (final bool invalid in <bool>[false, true]) {
+            await tester.pumpWidget(
+              _host(
+                CarbonFileUploaderItem(
+                  name: 'f',
+                  size: size,
+                  status: status,
+                  invalid: invalid,
+                ),
+              ),
+            );
+            expect(
+              tester.getSize(_item).height,
+              height,
+              reason: '${size.name} ${status.name} invalid: $invalid',
+            );
+          }
+        }
       }
     });
+
+    test('the default size is md', () {
+      expect(const CarbonFileUploaderItem(name: 'f').size, CarbonFieldSize.md);
+    });
+
+    // _file-uploader.scss at v11.123.0: `$-file-row-gap` is the row gap and
+    // the invalid `padding-block`; `.cds--form-requirement` has its own
+    // `padding-block` below a 1px divider.
+    for (final (CarbonFieldSize size, double gap, double top, double bottom)
+        in <(CarbonFieldSize, double, double, double)>[
+          (CarbonFieldSize.xs, 0, 3, 4),
+          (CarbonFieldSize.sm, 4, 7, 0),
+          (CarbonFieldSize.md, 8, 11, 0),
+          (CarbonFieldSize.lg, 12, 16, 0),
+        ]) {
+      testWidgets('invalid spacing follows the row height at ${size.name}', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(_host(_invalidItem(size)));
+        final Rect item = tester.getRect(_item);
+        final Rect row = _nameRow(tester);
+        final Rect requirement = _requirement(tester);
+        final Rect title = tester.getRect(find.text('File type invalid'));
+        final Rect body = tester.getRect(find.text('Only PDFs are allowed.'));
+
+        expect(row.top - item.top, gap);
+        expect(row.height, 24);
+        expect(requirement.top - row.bottom, gap);
+        expect(title.top - requirement.top, 1 + top);
+        expect(requirement.bottom - body.bottom, bottom);
+        expect(item.bottom - requirement.bottom, gap);
+      });
+
+      for (final TextDirection direction in TextDirection.values) {
+        testWidgets('invalid ${size.name} row mirrors its content, '
+            '${direction.name}', (WidgetTester tester) async {
+          await tester.pumpWidget(
+            _host(_invalidItem(size), direction: direction),
+          );
+          final Rect item = tester.getRect(_item);
+          final Rect remove = tester.getRect(
+            find.bySemanticsLabel('Remove file'),
+          );
+          final bool ltr = direction == TextDirection.ltr;
+          double start(Rect rect) =>
+              ltr ? rect.left - item.left : item.right - rect.right;
+
+          expect(start(tester.getRect(find.text('bad.exe'))), 16);
+          expect(start(tester.getRect(find.text('File type invalid'))), 16);
+          expect(ltr ? item.right - remove.right : remove.left - item.left, 12);
+        });
+
+        for (final double scale in <double>[1.3, 2]) {
+          testWidgets('${size.name} rows fit a long name at ${scale}x, '
+              '${direction.name}', (WidgetTester tester) async {
+            for (final CarbonFileUploaderItem widget
+                in <CarbonFileUploaderItem>[
+                  CarbonFileUploaderItem(
+                    name: _longName,
+                    size: size,
+                    onDelete: () {},
+                  ),
+                  _invalidItem(size, name: _longName),
+                ]) {
+              await tester.pumpWidget(
+                _host(widget, scale: scale, direction: direction),
+              );
+              expect(tester.takeException(), isNull);
+              expectNoClippedTextAtScale(tester, scale);
+
+              final Rect item = tester.getRect(_item);
+              final Rect name = tester.getRect(find.text(_longName));
+              final Rect remove = tester.getRect(
+                find.bySemanticsLabel('Remove file'),
+              );
+              expect(item.height, greaterThanOrEqualTo(size.height));
+              expect(name.top, greaterThanOrEqualTo(item.top));
+              expect(name.bottom, lessThanOrEqualTo(item.bottom));
+              expect(name.overlaps(remove), isFalse);
+              if (widget.invalid) {
+                expect(
+                  _requirement(tester).top,
+                  greaterThanOrEqualTo(name.bottom),
+                );
+              }
+            }
+          });
+        }
+      }
+
+      testWidgets('${size.name} rows meet the label guideline', (
+        WidgetTester tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        int removed = 0;
+        for (final bool invalid in <bool>[false, true]) {
+          await tester.pumpWidget(
+            _host(
+              CarbonFileUploaderItem(
+                name: 'report.pdf',
+                size: size,
+                invalid: invalid,
+                errorSubject: 'File type invalid',
+                onDelete: () => removed++,
+              ),
+            ),
+          );
+          // The remove control is 24px at every size (`.cds--file-close
+          // { block-size: $spacing-06; inline-size: $spacing-06 }`), and an xs
+          // row is only 24px tall (`layout.use('size', $min: 'xs')`), so no
+          // size can reach the 48dp guideline.
+          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/file-uploader/_file-uploader.scss
+          await expectA11y(tester, tapTargets: false);
+          final Finder remove = find.bySemanticsLabel('Remove file');
+          expect(tester.getSize(remove), const Size.square(24));
+          await tester.tap(remove);
+        }
+        expect(removed, 2);
+        handle.dispose();
+      });
+    }
 
     testWidgets('invalid shows a warning, error text and a 1px error outline', (
       WidgetTester tester,
@@ -464,6 +630,18 @@ void main() {
               ),
             ),
           ),
+        ),
+      );
+    });
+
+    testWidgets('invalid xs item across themes', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'file_uploader_item_xs_invalid',
+        containsText: true,
+        size: const Size(320, 80),
+        builder: (BuildContext context) => Align(
+          child: SizedBox(width: 288, child: _invalidItem(CarbonFieldSize.xs)),
         ),
       );
     });
