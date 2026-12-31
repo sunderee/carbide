@@ -85,9 +85,9 @@ dropdown rows at 2×. Each field canvas covers four themes and both directions.
 `expectThemeGoldens` accepts a `mediaQuery` override for these cases.
 
 The field suite also opens dropdown, select, combo-box, multi-select and the
-time picker's period select at both scales, in both directions. It checks complete editable and
-option line boxes, popup viewport bounds, Escape dismissal and unscaled icon
-artwork. The list-box fold remains bounded and scrollable as rows grow. Viewport
+time picker's period select at both scales, in both directions. It checks
+complete editable and option line boxes, popup viewport bounds, Escape
+dismissal and unscaled icon artwork. The list-box fold remains bounded and scrollable as rows grow. Viewport
 edge collisions and placement after resize are tracked separately in #335.
 
 `test/components/form/field_size_xs_test.dart` checks each `xs` field at 1.3×
