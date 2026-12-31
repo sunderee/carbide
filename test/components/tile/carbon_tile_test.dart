@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -515,5 +516,49 @@ void main() {
         },
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'a tile reads its content, then the next tile, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: SizedBox(
+                width: 480,
+                child: Row(
+                  children: <Widget>[
+                    const Expanded(child: CarbonTile(child: Text('Static'))),
+                    Expanded(
+                      child: CarbonClickableTile(
+                        onPressed: () {},
+                        child: const Text('Clickable'),
+                      ),
+                    ),
+                    Expanded(
+                      child: CarbonSelectableTile(
+                        selected: true,
+                        onChanged: (_) {},
+                        child: const Text('Selectable'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Static',
+            'Clickable',
+            'Selectable',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

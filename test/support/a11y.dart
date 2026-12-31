@@ -48,12 +48,14 @@ Future<void> expectA11y(
 
 /// The labels assistive technology reads, in reading order.
 ///
-/// Nodes without a label, such as layout containers, are left out. The tree
-/// needs an active `SemanticsHandle`.
+/// A merged node reads as one label. Nodes without a label, such as layout
+/// containers, are left out. The tree needs an active `SemanticsHandle`.
 List<String> traversalLabels(WidgetTester tester) => <String>[
   for (final SemanticsNode node
       in tester.semantics.simulatedAccessibilityTraversal())
-    if (node.label.isNotEmpty) node.label,
+    if (node.getSemanticsData().label case final String label
+        when label.isNotEmpty)
+      label,
 ];
 
 /// The WCAG 2.1 contrast ratio between [foreground] and [background],

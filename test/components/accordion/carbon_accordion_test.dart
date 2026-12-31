@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/specimens.dart';
 import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
@@ -447,5 +448,50 @@ void main() {
         },
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets('each heading precedes its open body, ${direction.name}', (
+        tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          carbideSpecimenHost(
+            direction: direction,
+            child: const SizedBox(
+              width: 360,
+              child: CarbonAccordion(
+                children: <Widget>[
+                  CarbonAccordionItem(
+                    title: 'First',
+                    initiallyOpen: true,
+                    child: Text('First body'),
+                  ),
+                  CarbonAccordionItem(
+                    title: 'Second',
+                    child: Text('Second body'),
+                  ),
+                  CarbonAccordionItem(
+                    title: 'Third',
+                    initiallyOpen: true,
+                    child: Text('Third body'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(traversalLabels(tester), <String>[
+          'First',
+          'First body',
+          'Second',
+          'Third',
+          'Third body',
+        ]);
+        handle.dispose();
+      });
+    }
   });
 }

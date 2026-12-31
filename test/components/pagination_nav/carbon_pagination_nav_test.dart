@@ -3,8 +3,11 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 
+import 'dart:ui' show Tristate;
+
 import 'package:carbide/carbide.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/specimens.dart';
 import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
@@ -456,5 +460,83 @@ void main() {
         ),
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'previous precedes the pages, and next follows them, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: CarbonPaginationNav(
+                totalItems: 4,
+                page: 1,
+                onChange: (_) {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Page 2 of 4',
+            'Previous page',
+            'Next page',
+          ]);
+          final List<SemanticsNode> nodes = tester.semantics
+              .simulatedAccessibilityTraversal()
+              .toList();
+          int indexOf(String label) =>
+              nodes.indexWhere((node) => node.label == label);
+          expect(
+            nodes
+                .sublist(indexOf('Previous page') + 1, indexOf('Next page'))
+                .map((node) => node.flagsCollection.isSelected)
+                .where((selected) => selected != Tristate.none),
+            <Tristate>[
+              Tristate.isFalse,
+              Tristate.isTrue,
+              Tristate.isFalse,
+              Tristate.isFalse,
+            ],
+            reason: 'The second of four pages is current.',
+          );
+          handle.dispose();
+        },
+      );
+
+      testWidgets(
+        'each page is announced by its number, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: CarbonPaginationNav(
+                totalItems: 4,
+                page: 1,
+                onChange: (_) {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Page 2 of 4',
+            'Previous page',
+            '1',
+            '2',
+            '3',
+            '4',
+            'Next page',
+          ]);
+          handle.dispose();
+        },
+        // Known defect: page buttons have neither a label nor a tap action in
+        // semantics. Carbon names each button by its number
+        // (PaginationNav.tsx, v11.123.0).
+        skip: true,
+      );
+    }
   });
 }

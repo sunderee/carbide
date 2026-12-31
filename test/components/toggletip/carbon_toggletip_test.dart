@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/specimens.dart';
 import '../../support/tab_traversal.dart';
 
 /// OverlayPortal needs an Overlay ancestor; TapRegion needs a surface.
@@ -448,5 +449,38 @@ void main() {
         },
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets(
+        'the trigger precedes its open content and actions, ${direction.name}',
+        (tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            carbideSpecimenHost(
+              direction: direction,
+              child: Padding(
+                padding: const EdgeInsets.all(160),
+                child: CarbonToggletip(
+                  defaultOpen: true,
+                  content: const Text('Details'),
+                  actions: <Widget>[
+                    CarbonButton(label: 'Learn more', onPressed: () {}),
+                  ],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(traversalLabels(tester), <String>[
+            'Show information',
+            'Details',
+            'Learn more',
+          ]);
+          handle.dispose();
+        },
+      );
+    }
   });
 }

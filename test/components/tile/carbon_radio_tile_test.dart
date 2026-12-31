@@ -8,7 +8,10 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y.dart';
+
 import '../../support/golden.dart';
+import '../../support/specimens.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -643,5 +646,35 @@ void main() {
             CarbonLayer(child: Builder(builder: (_) => specimen())),
       );
     });
+  });
+
+  group('reading order', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets('the legend precedes the options, ${direction.name}', (
+        tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          carbideSpecimenHost(
+            direction: direction,
+            child: SizedBox(
+              width: 360,
+              child: CarbonTileGroup<int>(
+                legend: 'Plan',
+                value: 1,
+                onChanged: (_) {},
+                options: const <(int, Widget)>[
+                  (1, Text('Free')),
+                  (2, Text('Pro')),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(traversalLabels(tester), <String>['Plan', 'Free', 'Pro']);
+        handle.dispose();
+      });
+    }
   });
 }
