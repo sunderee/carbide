@@ -294,6 +294,22 @@ final List<_Pair> _componentPairs = <_Pair>[
   for (final (String surface, _Token bg) in _surfaces)
     for (final (String status, _Token fg) in _supportStatuses)
       (name: 'support$status on $surface', fg: fg, bg: bg, floor: _nonText),
+  // shape-indicator/_shape-indicator.scss: the outline of the medium, low and
+  // cautious shapes separates their pale fills from the surface.
+  for (final (String surface, _Token bg) in _surfaces) ...<_Pair>[
+    (
+      name: 'statusOrangeOutline on $surface',
+      fg: (CarbonThemeData t) => t.statusOrangeOutline!,
+      bg: bg,
+      floor: _nonText,
+    ),
+    (
+      name: 'statusYellowOutline on $surface',
+      fg: (CarbonThemeData t) => t.statusYellowOutline!,
+      bg: bg,
+      floor: _nonText,
+    ),
+  ],
   // AI label callout (slug/_slug.scss) and AI field aura
   // (utilities/_ai-gradient.scss).
   (
@@ -607,6 +623,14 @@ final Map<String, String> _allowlist = <String, String>{
     '$theme: support$status on $layer':
         '${_tokens(theme)} support-${status.toLowerCase()} = {$ink} over '
         '${_layerTokens[layer]} = ${_darkLayers[theme]![layer]}',
+  // The dark themes' status outlines equal their fills.
+  for (final (String status, String ink) in <(String, String)>[
+    ('Orange', 'orange.40'),
+    ('Yellow', 'yellow.30'),
+  ])
+    'g90: status${status}Outline on layer03':
+        '${_tokens('g90', 'status')} status-${status.toLowerCase()}-outline = '
+        '{$ink} over layer-03 = {gray.60}',
   // Warning icons pair yellow-30 with a black-100 inner glyph
   // (text-input/_text-input.scss, notification/_inline-notification.scss,
   // notification/_toast-notification.scss); the yellow-to-surface edge is

@@ -68,6 +68,25 @@ class HighContrastSpecimenState extends State<HighContrastSpecimen> {
                 CarbonTableRow(id: 'sam', cells: [Text('Sam'), Text('Editor')]),
               ],
             ),
+            const SizedBox(height: 24),
+            const Row(
+              children: [
+                CarbonShapeIndicator(
+                  kind: CarbonShapeIndicatorKind.medium,
+                  label: 'Medium',
+                ),
+                SizedBox(width: 24),
+                CarbonShapeIndicator(
+                  kind: CarbonShapeIndicatorKind.low,
+                  label: 'Low',
+                ),
+                SizedBox(width: 24),
+                CarbonShapeIndicator(
+                  kind: CarbonShapeIndicatorKind.cautious,
+                  label: 'Cautious',
+                ),
+              ],
+            ),
           ],
         ),
       ),

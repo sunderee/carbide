@@ -9,11 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/painted_paths.dart';
 
 CarbonThemeData _custom(CarbonThemeData base) => base.copyWith(
   statusRed: CarbonColors.cyan60,
   statusOrange: CarbonColors.purple50,
+  statusOrangeOutline: CarbonColors.purple80,
   statusYellow: CarbonColors.blue50,
+  statusYellowOutline: CarbonColors.blue80,
   statusPurple: CarbonColors.green50,
   statusGreen: CarbonColors.magenta50,
   statusBlue: CarbonColors.red50,
@@ -50,6 +53,36 @@ Color _shapeColor(CarbonShapeIndicatorKind kind, CarbonThemeData theme) =>
       CarbonShapeIndicatorKind.incomplete => theme.statusBlue,
       CarbonShapeIndicatorKind.draft => theme.statusGray,
     };
+
+/// The colors of the shape's paths, in paint order.
+List<Color> _pathColors(WidgetTester tester) => <Color>[
+  for (final PaintedPath painted in paintedPathsOf(
+    tester,
+    find.byType(CarbonShapeIndicator),
+  ))
+    painted.color,
+];
+
+/// A theme without status outlines.
+///
+/// `CarbonThemeData` replaces a null outline with a default, so only a theme
+/// that implements it can report null through the nullable getters.
+class _NoOutlineTheme extends Fake implements CarbonThemeData {
+  @override
+  Color get statusOrange => CarbonColors.purple50;
+
+  @override
+  Color? get statusOrangeOutline => null;
+
+  @override
+  Color get statusYellow => CarbonColors.blue50;
+
+  @override
+  Color? get statusYellowOutline => null;
+
+  @override
+  Color get textPrimary => CarbonColors.gray100;
+}
 
 Widget _host(CarbonThemeData theme, Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -105,10 +138,19 @@ void main() {
           await tester.pumpWidget(
             _host(theme, CarbonShapeIndicator(kind: kind, label: label)),
           );
-          expect(
-            tester.widget<CarbonIcon>(find.byType(CarbonIcon)).color,
-            _shapeColor(kind, theme),
-          );
+          final Color fill = _shapeColor(kind, theme);
+          expect(_pathColors(tester), switch (kind) {
+            CarbonShapeIndicatorKind.medium => <Color>[
+              CarbonColors.purple80,
+              fill,
+            ],
+            CarbonShapeIndicatorKind.low => <Color>[fill, CarbonColors.blue80],
+            CarbonShapeIndicatorKind.cautious => <Color>[
+              CarbonColors.blue80,
+              fill,
+            ],
+            _ => everyElement(fill),
+          }, reason: kind.name);
           expect(find.bySemanticsLabel(label), findsOneWidget);
           expect(find.text(label), findsOneWidget);
         }
@@ -118,6 +160,25 @@ void main() {
       }
     });
   }
+
+  testWidgets('a null outline falls back to the fill', (
+    WidgetTester tester,
+  ) async {
+    for (final (CarbonShapeIndicatorKind kind, Color fill)
+        in <(CarbonShapeIndicatorKind, Color)>[
+          (CarbonShapeIndicatorKind.medium, CarbonColors.purple50),
+          (CarbonShapeIndicatorKind.low, CarbonColors.blue50),
+          (CarbonShapeIndicatorKind.cautious, CarbonColors.blue50),
+        ]) {
+      await tester.pumpWidget(
+        _host(
+          _NoOutlineTheme(),
+          CarbonShapeIndicator(kind: kind, label: kind.name),
+        ),
+      );
+      expect(_pathColors(tester), <Color>[fill, fill], reason: kind.name);
+    }
+  });
 
   testWidgets('custom status colors repaint when the theme changes', (
     WidgetTester tester,

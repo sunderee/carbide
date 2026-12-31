@@ -18,6 +18,7 @@ import '../../foundations/layout.dart';
 import '../../foundations/typography.dart';
 import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icon_data.dart';
+import '../../icons/carbon_icon_painter.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
@@ -42,6 +43,16 @@ enum _Status {
       _Status.blue => theme.statusBlue,
       _Status.gray => theme.statusGray,
     };
+  }
+
+  /// The outline color, or the fill color when there is no outline token.
+  Color resolveOutline(CarbonThemeData theme) {
+    final Color? outline = switch (this) {
+      _Status.orange => theme.statusOrangeOutline,
+      _Status.yellow => theme.statusYellowOutline,
+      _ => null,
+    };
+    return outline ?? resolve(theme);
   }
 }
 
@@ -200,13 +211,13 @@ enum CarbonShapeIndicatorKind {
   high(CarbonIcons.caution, _Status.red),
 
   /// Medium severity.
-  medium(CarbonIcons.diamondFill, _Status.orange),
+  medium(CarbonIcons.diamondFill, _Status.orange, outlineIndex: 0),
 
   /// Low severity.
-  low(CarbonIcons.lowSeverity, _Status.yellow),
+  low(CarbonIcons.lowSeverity, _Status.yellow, outlineIndex: 1),
 
   /// Cautious.
-  cautious(CarbonIcons.caution, _Status.yellow),
+  cautious(CarbonIcons.caution, _Status.yellow, outlineIndex: 0),
 
   /// Undefined.
   undefined(CarbonIcons.diamondFill, _Status.purple),
@@ -223,13 +234,23 @@ enum CarbonShapeIndicatorKind {
   /// Draft.
   draft(CarbonIcons.circleStroke, _Status.gray);
 
-  const CarbonShapeIndicatorKind(this.shape, this._status);
+  const CarbonShapeIndicatorKind(
+    this.shape,
+    this._status, {
+    this._outlineIndex,
+  });
 
   /// The shape icon shown for this kind.
   final CarbonIconData shape;
 
   /// The status colour group for this kind.
   final _Status _status;
+
+  /// The shape path that takes the status outline color, if any.
+  ///
+  /// Zero-based, from the `path:first-of-type` and `path:nth-of-type(2)` rules
+  /// in Carbon v11.123.0 (`472442bb88ab`) `_shape-indicator.scss:53-75`.
+  final int? _outlineIndex;
 }
 
 /// A colour-blind-safe status indicator: a distinct shape followed by [label].
@@ -258,7 +279,7 @@ class CarbonShapeIndicator extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        CarbonIcon(kind.shape, size: 16, color: kind._status.resolve(theme)),
+        _StatusShape(kind),
         const SizedBox(width: CarbonSpacing.spacing03),
         Text(
           label,
@@ -269,6 +290,40 @@ class CarbonShapeIndicator extends StatelessWidget {
                   .copyWith(color: theme.textPrimary),
         ),
       ],
+    );
+  }
+}
+
+/// The 16px shape of a [CarbonShapeIndicator], outlined where Carbon does so.
+///
+/// Decorative: the indicator's label carries the status.
+class _StatusShape extends StatelessWidget {
+  const _StatusShape(this.kind);
+
+  static const double _size = 16;
+
+  final CarbonShapeIndicatorKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    final Color color = kind._status.resolve(theme);
+    final int? outlineIndex = kind._outlineIndex;
+    if (outlineIndex == null) {
+      return CarbonIcon(kind.shape, size: _size, color: color);
+    }
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: _size,
+        child: CustomPaint(
+          painter: OutlinedIconPainter(
+            artwork: kind.shape.artworkFor(_size),
+            color: color,
+            outlineIndex: outlineIndex,
+            outlineColor: kind._status.resolveOutline(theme),
+          ),
+        ),
+      ),
     );
   }
 }

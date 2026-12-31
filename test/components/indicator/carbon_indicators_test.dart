@@ -7,7 +7,9 @@ import 'package:carbide/carbide.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/a11y.dart';
 import '../../support/golden.dart';
+import '../../support/painted_paths.dart';
 
 Widget _host(Widget child, {CarbonThemeData? theme}) => Directionality(
   textDirection: TextDirection.ltr,
@@ -149,6 +151,91 @@ void main() {
       expect(find.text('Stable'), findsOneWidget);
     });
 
+    // Carbon v11.123.0 (472442bb88ab) _shape-indicator.scss:53-75. The points
+    // tell the outline ring from the inner shape, so swapped indexes fail.
+    for (final (
+          CarbonShapeIndicatorKind kind,
+          int outlineIndex,
+          Offset onOutline,
+          Color fill,
+          Color lightOutline,
+        )
+        in <(CarbonShapeIndicatorKind, int, Offset, Color, Color)>[
+          (
+            CarbonShapeIndicatorKind.medium,
+            0,
+            const Offset(8, 1.7),
+            CarbonColors.orange40,
+            CarbonColors.orange60,
+          ),
+          (
+            CarbonShapeIndicatorKind.low,
+            1,
+            const Offset(3.5, 8),
+            CarbonColors.yellow30,
+            CarbonColors.yellow60,
+          ),
+          (
+            CarbonShapeIndicatorKind.cautious,
+            0,
+            const Offset(8, 12.5),
+            CarbonColors.yellow30,
+            CarbonColors.yellow60,
+          ),
+        ]) {
+      for (final CarbonThemeVariant variant in CarbonThemeVariant.values) {
+        testWidgets('${kind.name} per-path colors (${variant.label})', (
+          WidgetTester tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              CarbonShapeIndicator(kind: kind, label: kind.name),
+              theme: variant.theme,
+            ),
+          );
+          final List<PaintedPath> paths = paintedPathsOf(
+            tester,
+            find.byType(CarbonShapeIndicator),
+          );
+          expect(paths, hasLength(2));
+          final PaintedPath outline = paths[outlineIndex];
+          final PaintedPath inner = paths[1 - outlineIndex];
+          final bool isLight = variant.theme.brightness == Brightness.light;
+          expect(outline.color, isLight ? lightOutline : fill);
+          expect(inner.color, fill);
+
+          const Offset center = Offset(8, 9);
+          expect(outline.path.contains(onOutline), isTrue);
+          expect(outline.path.contains(center), isFalse);
+          expect(inner.path.contains(onOutline), isFalse);
+          expect(inner.path.contains(center), isTrue);
+        });
+      }
+    }
+
+    testWidgets('kinds that share an outlined shape stay in one color', (
+      WidgetTester tester,
+    ) async {
+      for (final (CarbonShapeIndicatorKind kind, Color color)
+          in <(CarbonShapeIndicatorKind, Color)>[
+            (CarbonShapeIndicatorKind.high, CarbonColors.red60),
+            (CarbonShapeIndicatorKind.undefined, CarbonColors.purple60),
+            (CarbonShapeIndicatorKind.informative, CarbonColors.blue70),
+          ]) {
+        await tester.pumpWidget(
+          _host(CarbonShapeIndicator(kind: kind, label: kind.name)),
+        );
+        expect(
+          paintedPathsOf(
+            tester,
+            find.byType(CarbonShapeIndicator),
+          ).map((PaintedPath painted) => painted.color),
+          <Color>[color, color],
+          reason: kind.name,
+        );
+      }
+    });
+
     testWidgets('failed and draft use different shapes', (
       WidgetTester tester,
     ) async {
@@ -212,6 +299,31 @@ void main() {
       expect(find.bySemanticsLabel('Stable'), findsOneWidget);
       handle.dispose();
     });
+
+    testWidgets('outlined shapes are decorative and meet the guidelines', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      for (final CarbonShapeIndicatorKind kind in <CarbonShapeIndicatorKind>[
+        CarbonShapeIndicatorKind.medium,
+        CarbonShapeIndicatorKind.low,
+        CarbonShapeIndicatorKind.cautious,
+      ]) {
+        await tester.pumpWidget(
+          _host(CarbonShapeIndicator(kind: kind, label: 'Status')),
+        );
+        expect(find.bySemanticsLabel('Status'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(CarbonShapeIndicator),
+            matching: find.byType(ExcludeSemantics),
+          ),
+          findsOneWidget,
+        );
+        await expectA11y(tester);
+      }
+      handle.dispose();
+    });
   });
 
   group('goldens', () {
@@ -268,6 +380,14 @@ void main() {
           CarbonShapeIndicator(
             kind: CarbonShapeIndicatorKind.medium,
             label: 'Medium',
+          ),
+          CarbonShapeIndicator(
+            kind: CarbonShapeIndicatorKind.low,
+            label: 'Low',
+          ),
+          CarbonShapeIndicator(
+            kind: CarbonShapeIndicatorKind.cautious,
+            label: 'Cautious',
           ),
           CarbonShapeIndicator(
             kind: CarbonShapeIndicatorKind.stable,
