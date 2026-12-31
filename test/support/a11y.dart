@@ -6,7 +6,7 @@
 /// Shared accessibility assertions (#226), mirroring how
 /// `expectThemeGoldens` made goldens a one-liner.
 ///
-/// Two layers:
+/// Three helpers:
 ///
 /// * [expectA11y] — runs Flutter's accessibility guideline matchers
 ///   (tap-target size, labelled tap targets) against the currently pumped
@@ -14,12 +14,15 @@
 ///   its default size; where Carbon deliberately ships a sub-guideline
 ///   size (`sm` = 32px), keep the call off that variant and cite the SCSS
 ///   in a comment instead of skipping silently.
+/// * [traversalLabels] — the labels in screen-reader reading order, for
+///   composite components.
 /// * [wcagContrastRatio] — the WCAG 2.1 relative-luminance contrast ratio,
 ///   used by the token-pair sweep in `test/theme/contrast_test.dart`.
 library;
 
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,6 +45,16 @@ Future<void> expectA11y(
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   }
 }
+
+/// The labels assistive technology reads, in reading order.
+///
+/// Nodes without a label, such as layout containers, are left out. The tree
+/// needs an active `SemanticsHandle`.
+List<String> traversalLabels(WidgetTester tester) => <String>[
+  for (final SemanticsNode node
+      in tester.semantics.simulatedAccessibilityTraversal())
+    if (node.label.isNotEmpty) node.label,
+];
 
 /// The WCAG 2.1 contrast ratio between [foreground] and [background],
 /// in `[1, 21]`.
