@@ -66,18 +66,29 @@ class CarbonIconPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final Paint fill = Paint()..color = color;
+    _paintArtwork(canvas, size, artwork, (int index) => fill);
+  }
+
+  /// Paints each shape of [artwork] in order with the paint [paintAt] returns
+  /// for its index.
+  static void _paintArtwork(
+    Canvas canvas,
+    Size size,
+    CarbonIconArtwork artwork,
+    Paint Function(int index) paintAt,
+  ) {
     final double scale = _min(
       size.width / artwork.viewBoxWidth,
       size.height / artwork.viewBoxHeight,
     );
     final double dx = (size.width - artwork.viewBoxWidth * scale) / 2;
     final double dy = (size.height - artwork.viewBoxHeight * scale) / 2;
-    final Paint fill = Paint()..color = color;
     canvas.save();
     canvas.translate(dx, dy);
     canvas.scale(scale, scale);
-    for (final CarbonIconShape shape in artwork.shapes) {
-      canvas.drawPath(_pathFor(shape), fill);
+    for (final (int index, CarbonIconShape shape) in artwork.shapes.indexed) {
+      canvas.drawPath(_pathFor(shape), paintAt(index));
     }
     canvas.restore();
   }
@@ -87,4 +98,55 @@ class CarbonIconPainter extends CustomPainter {
   @override
   bool shouldRepaint(CarbonIconPainter oldDelegate) =>
       artwork != oldDelegate.artwork || color != oldDelegate.color;
+}
+
+/// Paints one shape of [artwork] in [outlineColor] and the rest in [color].
+///
+/// Internal to Carbide (the package barrel does not export it). Carbon's
+/// `path:nth-of-type()` fills recolor a single path of an icon, which
+/// [CarbonIconPainter] cannot express. Both painters share one paint path and
+/// one path cache.
+class OutlinedIconPainter extends CustomPainter {
+  /// Creates a painter that outlines [artwork] at [outlineIndex].
+  const OutlinedIconPainter({
+    required this.artwork,
+    required this.color,
+    required this.outlineIndex,
+    required this.outlineColor,
+  });
+
+  /// The artwork variant to paint.
+  final CarbonIconArtwork artwork;
+
+  /// The fill color for every shape except the outline.
+  final Color color;
+
+  /// The zero-based index of the outline in the artwork's shapes.
+  final int outlineIndex;
+
+  /// The fill color for the outline shape.
+  final Color outlineColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    assert(
+      outlineIndex >= 0 && outlineIndex < artwork.shapes.length,
+      'outlineIndex must name a shape of the artwork',
+    );
+    final Paint fill = Paint()..color = color;
+    final Paint outline = Paint()..color = outlineColor;
+    CarbonIconPainter._paintArtwork(
+      canvas,
+      size,
+      artwork,
+      (int index) => index == outlineIndex ? outline : fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(OutlinedIconPainter oldDelegate) =>
+      artwork != oldDelegate.artwork ||
+      color != oldDelegate.color ||
+      outlineIndex != oldDelegate.outlineIndex ||
+      outlineColor != oldDelegate.outlineColor;
 }

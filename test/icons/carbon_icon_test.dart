@@ -4,11 +4,14 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:carbide/src/icons/carbon_icon_painter.dart'
+    show OutlinedIconPainter;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/golden.dart';
+import '../support/painted_paths.dart';
 
 Widget _host(Widget child, {CarbonThemeData? theme}) => Directionality(
   textDirection: TextDirection.ltr,
@@ -155,6 +158,48 @@ void main() {
   });
 
   group('painter', () {
+    test('paints every shape in the single color (#465)', () {
+      for (final CarbonIconData icon in <CarbonIconData>[
+        CarbonIcons.diamondFill,
+        CarbonIcons.lowSeverity,
+        CarbonIcons.caution,
+      ]) {
+        final CarbonIconArtwork artwork = icon.artworkFor(16);
+        expect(
+          paintedPaths(
+            CarbonIconPainter(artwork: artwork, color: CarbonColors.blue60),
+            const Size.square(16),
+          ).map((PaintedPath painted) => painted.color),
+          <Color>[CarbonColors.blue60, CarbonColors.blue60],
+          reason: icon.name,
+        );
+      }
+    });
+
+    test('the outlined painter repaints when any input changes', () {
+      OutlinedIconPainter painter({
+        CarbonIconData icon = CarbonIcons.diamondFill,
+        Color color = CarbonColors.orange40,
+        int outlineIndex = 0,
+        Color outlineColor = CarbonColors.orange60,
+      }) => OutlinedIconPainter(
+        artwork: icon.artworkFor(16),
+        color: color,
+        outlineIndex: outlineIndex,
+        outlineColor: outlineColor,
+      );
+      final OutlinedIconPainter base = painter();
+      expect(base.shouldRepaint(painter()), isFalse);
+      for (final OutlinedIconPainter changed in <OutlinedIconPainter>[
+        painter(icon: CarbonIcons.caution),
+        painter(color: CarbonColors.yellow30),
+        painter(outlineIndex: 1),
+        painter(outlineColor: CarbonColors.yellow60),
+      ]) {
+        expect(changed.shouldRepaint(base), isTrue);
+      }
+    });
+
     test('repaints only when artwork or color changes', () {
       final CarbonIconPainter base = CarbonIconPainter(
         artwork: CarbonIcons.add.artworkFor(16),
