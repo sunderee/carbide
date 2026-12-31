@@ -37,6 +37,7 @@
     "test/components/tree_view/carbon_tree_view_state_test.dart",
     "test/components/tree_view/carbon_tree_view_test.dart",
     "test/components/tree_view/carbon_tree_view_tooltip_test.dart",
+    "test/components/file_uploader/carbon_file_uploader_tooltip_test.dart",
     "test/components/link/carbon_link_test.dart",
     "test/components/context_menu/carbon_context_menu_keyboard_test.dart",
     "test/components/dialog/carbon_dialog_test.dart",
