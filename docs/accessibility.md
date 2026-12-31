@@ -105,10 +105,9 @@ hero/content slot are separate visual follow-ups:
 
 ## Dialogs
 
-`CarbonModal` and a modal `CarbonDialog` expose one route node with the dialog
-role, a name and an optional description. A non-modal `CarbonDialog` exposes a
-named group instead: it does not scope a route, claim `aria-modal` or move
-focus.
+`CarbonModal` and a modal `CarbonDialog` expose one route node with a name and
+an optional description. A non-modal `CarbonDialog` exposes a named group
+instead and does not scope a route.
 
 | | Name | Description |
 |---|---|---|
@@ -124,10 +123,16 @@ without a description.
 
 The description is the node's semantics `hint`. Flutter 3.50.4 maps a hint to
 `aria-description` on ordinary nodes, including the non-modal group, but its
-route and dialog roles render only the name. A small web bridge sets
-`aria-description` on the modal element. The gallery's
+route role renders only the name. A small web bridge sets `aria-description` on
+the modal element. The gallery's
 [native web test](../example/integration_test/dialog_focus_test.dart) checks
-both attributes in Chromium. Spoken TalkBack, VoiceOver and desktop
+both attributes in Chromium.
+
+On the web a modal is `role="region"`, not `role="dialog"`. Flutter 3.50.4 pairs
+its dialog role with `aria-modal` and then moves its live region into the dialog
+for each announcement. Overlapping announcements leave it there, and closing the
+dialog removes it, which silences later announcements. The page behind a modal
+is excluded from semantics either way. Spoken TalkBack, VoiceOver and desktop
 screen-reader output has not been evaluated.
 
 ## Code snippets

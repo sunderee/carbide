@@ -478,7 +478,9 @@ void main() {
             namesRoute: modal,
           ),
         );
-        expect(node.role, modal ? SemanticsRole.dialog : SemanticsRole.none);
+        // The dialog role would break web announcements; see
+        // CarbonDialogSemantics.
+        expect(node.role, SemanticsRole.none);
         await tester.pumpAndSettle();
         await expectA11y(tester);
       });

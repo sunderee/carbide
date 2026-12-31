@@ -10,9 +10,9 @@ import 'dart:js_interop';
 /// Copies a modal dialog's semantics hint to its `aria-description`.
 ///
 /// Flutter 3.50.4 maps `Semantics.hint` to `aria-description` through its
-/// generic label behavior, which the engine's route and dialog roles do not
-/// install: they render the name only. The engine never writes this attribute
-/// on those roles, so the two cannot conflict.
+/// generic label behavior, which the engine's route role does not install: it
+/// renders the name only. The engine never writes this attribute on a named
+/// route, so the two cannot conflict.
 /// [identifier] must have no CSS selector metacharacters.
 void syncNativeDialogDescription(String identifier, String? description) {
   final _Element? dialog = _document.querySelector(

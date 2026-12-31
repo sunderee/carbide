@@ -226,7 +226,9 @@ void main() {
             namesRoute: true,
           ),
         );
-        expect(node.role, SemanticsRole.dialog);
+        // The dialog role would break web announcements; see
+        // CarbonDialogSemantics.
+        expect(node.role, SemanticsRole.none);
       });
     }
 

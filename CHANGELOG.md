@@ -179,12 +179,9 @@
   name from the first `CarbonDialogTitle`, or from the new `semanticLabel`, and
   accepts `semanticDescription`. `CarbonModal` also gains
   `semanticDescription`; a `danger` modal is described by its body text unless
-  you set it. Modal surfaces now have the dialog role: on the web they are
-  `role="dialog"` with `aria-modal`, instead of an unnamed element
-  (`CarbonDialog`) or a region (`CarbonModal`). The description reaches
-  `aria-description`. A non-modal dialog is a named group and does not scope a
-  route. Tests that find a dialog title with `find.bySemanticsLabel` now also
-  match the dialog itself.
+  you set it. On the web the description reaches `aria-description`. A
+  non-modal dialog is a named group and does not scope a route. Tests that find
+  a dialog title with `find.bySemanticsLabel` now also match the dialog itself.
 
 ## 0.5.0
 

@@ -183,10 +183,8 @@ void main() {
         surface.getAttribute('aria-description'),
         'Three files will change.',
       );
-      if (kind == DialogKind.nonModalDialog) {
-        expect(surface.getAttribute('aria-modal'), isNull);
-        expect(_document.querySelectorAll('[role="dialog"]').length, 0);
-      }
+      // aria-modal makes the engine strand its live region in the dialog.
+      expect(_document.querySelectorAll('[aria-modal]').length, 0);
       if (kind != DialogKind.modal) {
         // The engine rebuilds the element when the role changes.
         final bool modal = kind == DialogKind.nonModalDialog;
@@ -313,10 +311,10 @@ Future<void> _key(
   await _settle(tester);
 }
 
-/// The single named dialog surface: a dialog, or a group when non-modal.
+/// The single named dialog surface: a route region, or a non-modal group.
 _Element _surface({required bool modal}) {
   final _NodeList nodes = _document.querySelectorAll(
-    'flt-semantics[role="${modal ? 'dialog' : 'group'}"]'
+    'flt-semantics[role="${modal ? 'region' : 'group'}"]'
     '[flt-semantics-identifier^="carbide-dialog-"]',
   );
   expect(nodes.length, 1);

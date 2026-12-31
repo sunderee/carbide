@@ -52,11 +52,16 @@ class _DescriptionMarker {
   const _DescriptionMarker();
 }
 
-/// The semantics node of a dialog surface: its role, name and description.
+/// The semantics node of a dialog surface: its name and description.
 ///
-/// A modal surface is a named route with the dialog role. A non-modal surface
-/// is a named group: it must not scope a route, and the engine's dialog role
-/// would claim `aria-modal` and move focus into it.
+/// A modal surface is a named route; a non-modal surface is a named group that
+/// does not scope a route.
+///
+/// Neither sets `SemanticsRole.dialog`. On the web that role adds `aria-modal`,
+/// and Flutter 3.50.4 then moves its live region into the dialog for each
+/// announcement. Overlapping announcements, such as arrowing through a picker,
+/// leave it there, so closing the dialog silences the rest of the app. The
+/// page behind a modal is already blocked from semantics.
 ///
 /// Titles and bodies are caller-composed, so both fallbacks are read from the
 /// render tree when semantics are assembled. That names the route in the same
@@ -136,7 +141,10 @@ class _RenderDialogSemantics extends RenderProxyBox {
 
   void _reconcile() {
     final (String?, String?) current = (_name, _description);
-    if (_reported != current) markNeedsSemanticsUpdate();
+    if (_reported != current) {
+      _reported = current;
+      markNeedsSemanticsUpdate();
+    }
     if (kIsWeb && _widget.modal) {
       syncNativeDialogDescription(_identifier, current.$2);
     }
@@ -170,7 +178,6 @@ class _RenderDialogSemantics extends RenderProxyBox {
       ..textDirection = _textDirection;
     if (_widget.modal) {
       config
-        ..role = SemanticsRole.dialog
         ..scopesRoute = true
         ..namesRoute = name != null;
     }
