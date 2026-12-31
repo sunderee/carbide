@@ -41,9 +41,18 @@ tables, text blocks — during the first seconds of a load, then disappear.
 
 ```dart
 loading
-    ? const CarbonDataTableSkeleton(rowCount: 5, columnCount: 4)
+    ? const CarbonDataTableSkeleton(
+        columnCount: 4,
+        showHeader: false,
+        showToolbar: false,
+      )
     : CarbonDataTable(columns: _columns, rows: _rows)
 ```
+
+`CarbonDataTableSkeleton` shows title, description and toolbar placeholders by
+default. Turn off the ones the loaded table does not have, and pass its `size`
+and `zebra`, so nothing moves when the data arrives. `toolbarLabel` names the
+toolbar region for assistive technology; localize it.
 
 ## Full-screen loading
 

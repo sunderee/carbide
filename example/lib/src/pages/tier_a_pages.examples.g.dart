@@ -641,8 +641,8 @@ class SkeletonsExample extends StatelessWidget {
         CarbonCheckboxSkeleton(),
         SizedBox(height: 24),
         SizedBox(
-          width: 280,
-          child: CarbonDataTableSkeleton(rowCount: 3, columnCount: 3),
+          width: 480,
+          child: CarbonDataTableSkeleton(rowCount: 3, columnCount: 4),
         ),
         SizedBox(height: 24),
         SizedBox(width: 240, child: CarbonAISkeletonText(paragraph: true)),
