@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Hide the invalid and warning text of a disabled or read-only
+  `CarbonRadioButtonGroup`, as upstream does (#490). The group shows its helper
+  text instead, and that text now uses `textDisabled` whenever the group is
+  disabled. The group follows the #450 precedence, disabled > read-only >
+  invalid > warning, so an invalid group without `invalidText` no longer falls
+  back to `warnText`. Making the group editable again restores the message.
 - Document that Carbon Charts are out of scope for `package:carbide` (#357). A
   later milestone remains open for a charts port. The
   [charts guide](docs/charts.md) shows how to theme a third-party chart library

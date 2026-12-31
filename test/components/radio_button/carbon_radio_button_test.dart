@@ -323,6 +323,112 @@ void main() {
     });
   });
 
+  // #490: RadioButtonGroup.tsx hides both messages on `disabled || readOnly`.
+  group('validation precedence', () {
+    const String helper = 'Monthly billing.';
+    const String error = 'Pick a plan.';
+    const String warning = 'Costs extra.';
+
+    Widget group({
+      bool disabled = false,
+      bool readOnly = false,
+      bool invalid = false,
+      bool warn = false,
+      bool hasCallback = true,
+      String? invalidText = error,
+    }) => _host(
+      CarbonRadioButtonGroup<int>(
+        legend: 'Plan',
+        value: 1,
+        options: const <(int, String)>[(1, 'Free'), (2, 'Pro')],
+        onChanged: hasCallback ? (_) {} : null,
+        disabled: disabled,
+        readOnly: readOnly,
+        invalid: invalid,
+        invalidText: invalidText,
+        warn: warn,
+        warnText: warning,
+        helperText: helper,
+      ),
+    );
+
+    void expectSuppressed(WidgetTester tester, {required bool disabled}) {
+      expect(find.byType(CarbonFieldRequirement), findsNothing);
+      expect(find.text(error), findsNothing);
+      expect(find.text(warning), findsNothing);
+      expect(
+        tester.widget<Text>(find.text(helper)).style!.color,
+        disabled
+            ? CarbonThemeData.white.textDisabled
+            : CarbonThemeData.white.textHelper,
+      );
+    }
+
+    for (final (String state, bool disabled, bool readOnly)
+        in const <(String, bool, bool)>[
+          ('disabled', true, false),
+          ('read-only', false, true),
+          ('disabled + read-only', true, true),
+        ]) {
+      for (final (String kind, bool invalid, bool warn, String message)
+          in const <(String, bool, bool, String)>[
+            ('invalid', true, false, error),
+            ('warn', false, true, warning),
+          ]) {
+        testWidgets('$state hides $kind text until editable again', (
+          WidgetTester tester,
+        ) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(
+            group(
+              disabled: disabled,
+              readOnly: readOnly,
+              invalid: invalid,
+              warn: warn,
+            ),
+          );
+          expectSuppressed(tester, disabled: disabled);
+          // Only a read-only group stays focusable and announces its hint.
+          expect(
+            tester.getSemantics(find.bySemanticsLabel('Free')),
+            isSemantics(
+              isFocusable: !disabled,
+              hasTapAction: false,
+              hint: disabled ? '' : 'Read only',
+            ),
+          );
+          // The row is label-height around an 18px circle, below 48dp.
+          // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/radio-button/_radio-button.scss
+          await expectA11y(tester, tapTargets: false);
+
+          await tester.pumpWidget(group(invalid: invalid, warn: warn));
+          expect(find.text(message), findsOneWidget);
+          expect(find.text(helper), findsNothing);
+          handle.dispose();
+        });
+      }
+    }
+
+    testWidgets('a missing callback hides feedback like disabled', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(group(invalid: true, hasCallback: false));
+      expectSuppressed(tester, disabled: true);
+    });
+
+    testWidgets('invalid wins over warning', (WidgetTester tester) async {
+      await tester.pumpWidget(group(invalid: true, warn: true));
+      expect(find.text(error), findsOneWidget);
+      expect(find.text(warning), findsNothing);
+
+      await tester.pumpWidget(
+        group(invalid: true, warn: true, invalidText: null),
+      );
+      expect(find.text(warning), findsNothing);
+      expect(find.text(helper), findsOneWidget);
+    });
+  });
+
   group('semantics', () {
     testWidgets('radio exposes exclusive-group + checked; group has legend', (
       WidgetTester tester,
