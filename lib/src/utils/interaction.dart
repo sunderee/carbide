@@ -6,6 +6,8 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
+import 'pointer_focus.dart';
+
 /// Builds a widget from the current set of interaction [states].
 typedef CarbonInteractionBuilder = Widget Function(
   BuildContext context,
@@ -21,7 +23,8 @@ typedef CarbonInteractionBuilder = Widget Function(
 ///
 /// Following Carbon, the focus state reflects the *focus highlight* — it is set
 /// for keyboard focus, not for a tap that merely moves focus — so components can
-/// show a focus ring only when appropriate.
+/// show a focus ring only when appropriate. After a tap that moved focus (see
+/// [focusOnTap]), the next key press sets it.
 class CarbonInteraction extends StatefulWidget {
   /// Creates an interactive region driven by [builder].
   const CarbonInteraction({
@@ -32,6 +35,7 @@ class CarbonInteraction extends StatefulWidget {
     this.onPressed,
     this.focusNode,
     this.autofocus = false,
+    this.focusOnTap = false,
     this.mouseCursor,
     this.statesController,
     required this.builder,
@@ -60,6 +64,14 @@ class CarbonInteraction extends StatefulWidget {
   /// Whether to request focus when first built.
   final bool autofocus;
 
+  /// Whether a tap also moves focus here, before calling [onPressed].
+  ///
+  /// Carbon's selection controls (checkbox, radio button, toggle, selectable
+  /// tag and tile) set this, because a browser focuses those inputs on click.
+  /// A read-only region takes focus too; a disabled one does not. The tap
+  /// itself, by mouse or touch, never sets the focused state.
+  final bool focusOnTap;
+
   /// The cursor for the region; defaults to a click cursor when enabled.
   final MouseCursor? mouseCursor;
 
@@ -76,6 +88,11 @@ class CarbonInteraction extends StatefulWidget {
 
 class _CarbonInteractionState extends State<CarbonInteraction> {
   WidgetStatesController? _internalController;
+
+  /// Locates the focus node, which [FocusableActionDetector] may own.
+  final GlobalKey _regionKey = GlobalKey();
+
+  bool _showsHighlight = false;
 
   WidgetStatesController get _states =>
       widget.statesController ??
@@ -110,6 +127,7 @@ class _CarbonInteractionState extends State<CarbonInteraction> {
 
   @override
   void dispose() {
+    PointerFocus.instance.removeListener(_updateFocused);
     _internalController?.dispose();
     super.dispose();
   }
@@ -121,6 +139,35 @@ class _CarbonInteractionState extends State<CarbonInteraction> {
       widget.onPressed?.call();
     }
   }
+
+  FocusNode? get _focusNode {
+    final BuildContext? region = _regionKey.currentContext;
+    return region == null
+        ? null
+        : Focus.maybeOf(region, createDependency: false);
+  }
+
+  void _handleTap() {
+    final FocusNode? node = widget.focusOnTap ? _focusNode : null;
+    // Focus first, so that focus requested by onPressed wins.
+    if (node != null) PointerFocus.instance.request(node);
+    _activate();
+  }
+
+  void _handleFocusHighlight(bool value) {
+    if (value != _showsHighlight) {
+      _showsHighlight = value;
+      value
+          ? PointerFocus.instance.addListener(_updateFocused)
+          : PointerFocus.instance.removeListener(_updateFocused);
+    }
+    _updateFocused();
+  }
+
+  void _updateFocused() => _states.update(
+    WidgetState.focused,
+    _showsHighlight && !PointerFocus.instance.holds(_focusNode),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -136,8 +183,7 @@ class _CarbonInteractionState extends State<CarbonInteraction> {
           (operable ? SystemMouseCursors.click : SystemMouseCursors.basic),
       onShowHoverHighlight: (bool value) =>
           _states.update(WidgetState.hovered, operable && value),
-      onShowFocusHighlight: (bool value) =>
-          _states.update(WidgetState.focused, value),
+      onShowFocusHighlight: _handleFocusHighlight,
       shortcuts: operable
           ? const <ShortcutActivator, Intent>{
               SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
@@ -155,9 +201,10 @@ class _CarbonInteractionState extends State<CarbonInteraction> {
             }
           : <Type, Action<Intent>>{},
       child: GestureDetector(
-        excludeFromSemantics: !widget.includeSemantics,
+        key: _regionKey,
+        excludeFromSemantics: !widget.includeSemantics || !operable,
         behavior: HitTestBehavior.opaque,
-        onTap: operable ? _activate : null,
+        onTap: operable || (enabled && widget.focusOnTap) ? _handleTap : null,
         onTapDown: operable
             ? (TapDownDetails _) => _states.update(WidgetState.pressed, true)
             : null,

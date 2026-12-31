@@ -160,6 +160,20 @@
   or on the first one when nothing is selected, and the next Tab leaves the
   group. Use the arrow keys to move between tiles, as before. A standalone
   `CarbonRadioTile` keeps its own tab stop.
+- Clicking or tapping a selection control now focuses it, as in Carbon (#500):
+  `CarbonCheckbox`, `CarbonRadioButton`, `CarbonToggle`, `CarbonRadioTile`,
+  `CarbonSelectableTile` and `CarbonSelectableTag`. Before, focus stayed where
+  it was. Tab and the arrow keys now continue from the clicked control, a
+  focused text field loses focus, and a partly visible `CarbonRadioTile`
+  scrolls into view. A read-only control takes focus without changing its
+  value, so it now also receives taps that used to reach a tappable parent. A
+  disabled control takes no focus.
+  - The click does not draw the focus ring; the next key press does. This keeps
+    Carbide's rule that the ring marks keyboard focus. Carbon's stylesheets use
+    `:focus`, so there a click draws it. `CarbonInlineCheckbox` and data table
+    row selectors already took focus on click and now follow this rule too.
+  - `CarbonInteraction.focusOnTap` turns this on for custom controls. It is
+    `false` by default, and buttons, links and other actions are unchanged.
 - An interactive `CarbonProgressIndicator` no longer activates its current
   step, as Carbon v11.123.0 does (#457). A tap, Enter, Space or an
   assistive-technology tap on the step at `currentIndex` no longer calls

@@ -114,6 +114,7 @@ class CarbonCheckbox extends StatelessWidget {
         onPressed: enabled ? () => onChanged!(!value) : null,
         focusNode: focus,
         autofocus: autofocus,
+        focusOnTap: true,
         builder: (BuildContext context, Set<WidgetState> states) {
           final bool focused = states.contains(WidgetState.focused);
           final bool disabled = state.isDisabled;
