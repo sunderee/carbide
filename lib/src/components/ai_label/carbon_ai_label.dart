@@ -31,6 +31,7 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
+import '../../utils/surface_outline.dart';
 import '../button/carbon_button.dart';
 import '../popover/carbon_popover.dart';
 
@@ -316,6 +317,7 @@ class _AILabelButtonState extends State<_AILabelButton> {
   Widget _buildDefault(CarbonThemeData theme) {
     final CarbonAILabelSize size = widget.size;
     final bool filled = _hovered || _pressed;
+    final Color outline = surfaceOutlineColor(theme);
     final TextStyle style = _textStyle(
       size.fontSize,
       size.lineHeight,
@@ -344,8 +346,8 @@ class _AILabelButtonState extends State<_AILabelButton> {
       height: dimension,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: filled ? theme.borderInverse : const Color(0x00000000),
-        border: Border.all(color: theme.borderInverse),
+        color: filled ? outline : const Color(0x00000000),
+        border: Border.all(color: outline),
       ),
       child: Text(widget.aiText, style: style),
     );
