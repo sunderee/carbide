@@ -40,6 +40,9 @@ CarbonTooltip(
 )
 ```
 
+`CarbonTreeView` does this for its own node labels: a truncated label gets a
+tooltip, and one that fits does not.
+
 ### Variations
 
 Carbon defines three truncation positions; Flutter's `TextOverflow`

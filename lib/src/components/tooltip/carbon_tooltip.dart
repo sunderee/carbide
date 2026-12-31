@@ -13,6 +13,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -54,6 +55,7 @@ class CarbonTooltip extends StatefulWidget {
     this.excludeFromSemantics = false,
     this.scrollable = false,
     this.onOpenChanged,
+    this.triggerFocused,
   });
 
   /// The tooltip text.
@@ -95,17 +97,27 @@ class CarbonTooltip extends StatefulWidget {
   /// focus events that leave visibility unchanged do not repeat the callback.
   final ValueChanged<bool>? onOpenChanged;
 
+  /// Focus reported by a control that contains this tooltip.
+  ///
+  /// Focus inside [child] opens the tooltip without this. Provide it when
+  /// [child] is only part of a larger focusable control, such as the label of a
+  /// tree row. While the value is true the tooltip behaves as if [child] had
+  /// focus: it opens at once, and Escape closes it without reaching the control.
+  final ValueListenable<bool>? triggerFocused;
+
   @override
   State<CarbonTooltip> createState() => _CarbonTooltipState();
 }
 
 class _CarbonTooltipState extends State<CarbonTooltip> {
-  late bool _open = widget.defaultOpen;
+  late bool _open = widget.defaultOpen || _containerFocused;
   Timer? _timer;
   ScrollController? _scroll;
   bool _triggerHovered = false;
   bool _bubbleHovered = false;
-  bool _focused = false;
+  bool _childFocused = false;
+  bool get _containerFocused => widget.triggerFocused?.value ?? false;
+  bool get _focused => _childFocused || _containerFocused;
   bool _observesEscape = false;
   bool _dismissed = false;
   FocusNode? _dismissedOrigin;
@@ -145,18 +157,46 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
   @override
   void initState() {
     super.initState();
+    widget.triggerFocused?.addListener(_focusChanged);
     _syncEscapeObserver();
+  }
+
+  @override
+  void didUpdateWidget(CarbonTooltip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.triggerFocused == oldWidget.triggerFocused) return;
+    oldWidget.triggerFocused?.removeListener(_focusChanged);
+    widget.triggerFocused?.addListener(_focusChanged);
+    // onOpenChanged must not reach a parent that is still building.
+    if (_focused !=
+        (_childFocused || (oldWidget.triggerFocused?.value ?? false))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusChanged();
+      });
+    }
+  }
+
+  void _focusChanged() {
+    if (_focused) {
+      _show();
+    } else if (!_triggerHovered && !_bubbleHovered) {
+      _hide();
+    }
   }
 
   // A pointer-only tooltip must dismiss on Escape even while another editor
   // owns focus. Observe only while open; never consume that control's key.
+  // A focused container is this tooltip's own trigger, so its key is consumed
+  // just as _onKey does for a focused child.
   KeyEventResult _outsideEscape(KeyEvent event) {
     if (mounted &&
         _open &&
-        !_focused &&
+        !_childFocused &&
         event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape) {
+      final bool ownsKey = _containerFocused;
       _dismiss();
+      if (ownsKey) return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
@@ -173,6 +213,7 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
 
   @override
   void dispose() {
+    widget.triggerFocused?.removeListener(_focusChanged);
     _clearDismissal();
     if (_observesEscape) {
       FocusManager.instance.removeEarlyKeyEventHandler(_outsideEscape);
@@ -281,12 +322,8 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
         skipTraversal: true,
         onKeyEvent: _onKey,
         onFocusChange: (bool focused) {
-          _focused = focused;
-          if (focused) {
-            _show();
-          } else if (!_triggerHovered && !_bubbleHovered) {
-            _hide();
-          }
+          _childFocused = focused;
+          _focusChanged();
         },
         child: CarbonPopover(
           open: _open,

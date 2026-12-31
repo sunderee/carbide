@@ -20,6 +20,9 @@
 // selects all) and the active/selected split (`_treeview.scss`
 // `--tree-node--active` drives the 4px marker, `--tree-node--selected`
 // the layer-selected background).
+//
+// A truncated label shows its full text in a tooltip (#468), as TreeNode.tsx
+// `useEllipsisCheck` and `renderLabelText` do at v11.123.0 (472442bb88ab).
 
 import 'dart:math' as math;
 
@@ -39,6 +42,9 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/keep_focused_row.dart';
 import '../../utils/focus_retaining_sliver.dart';
 import '../../utils/focus_ring.dart';
+import '../../utils/truncation_observer.dart';
+import '../popover/carbon_popover.dart';
+import '../tooltip/carbon_tooltip.dart';
 
 /// The tree row heights (`min-block-size`).
 enum CarbonTreeSize {
@@ -139,6 +145,11 @@ class CarbonTreeNode {
 /// surviving enabled sibling (the following sibling wins a distance tie),
 /// then the first enabled visible row. With no available row, focus returns
 /// to the enclosing scope. Refreshing an unfocused tree does not take focus.
+///
+/// A label too long for its row ends in an ellipsis. Hovering the label, or
+/// moving keyboard focus to the row, then shows the full text in a tooltip
+/// below it. Escape hides the tooltip, and labels that fit have none. The
+/// tooltip needs an [Overlay] ancestor, such as the one in a [Navigator].
 class CarbonTreeView extends StatefulWidget {
   /// Creates a tree view.
   const CarbonTreeView({
@@ -797,6 +808,32 @@ class _TreeRow extends StatefulWidget {
 class _TreeRowState extends State<_TreeRow> {
   bool _hovered = false;
   bool _focused = false;
+  bool _truncated = false;
+  bool _focusedByPointer = false;
+
+  // React puts the tooltip on a button nested in the row, a second Tab stop
+  // that roving focus skips. Rows here have one focus stop, so the row's own
+  // keyboard focus opens it, as in the v11.123.0 web component (tree-node.ts
+  // `_handleNodeFocus`). Clicks do not, like Tooltip.tsx `focusByMouse`.
+  final ValueNotifier<bool> _keyboardFocused = ValueNotifier<bool>(false);
+
+  void _handleFocusChange(bool focused) {
+    setState(() => _focused = focused);
+    if (!focused) _focusedByPointer = false;
+    _keyboardFocused.value = focused && !_focusedByPointer;
+  }
+
+  void _handleTap() {
+    _focusedByPointer = true;
+    _keyboardFocused.value = false;
+    widget.onSelect();
+  }
+
+  @override
+  void dispose() {
+    _keyboardFocused.dispose();
+    super.dispose();
+  }
 
   /// The label's left padding in logical pixels, recreating Carbon's
   /// depth-based indentation (`TreeNode` `calcOffset`, in rem):
@@ -841,6 +878,17 @@ class _TreeRowState extends State<_TreeRow> {
         ? theme.iconPrimary
         : theme.iconSecondary;
 
+    final Widget labelText = Padding(
+      padding: const EdgeInsetsDirectional.only(start: 4),
+      child: Text(
+        node.label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        style: CarbonTypeStyles.bodyCompact01.copyWith(color: text),
+      ),
+    );
+
     final Widget label = Padding(
       padding: EdgeInsetsDirectional.only(start: _indent, end: 16),
       child: Row(
@@ -861,15 +909,20 @@ class _TreeRowState extends State<_TreeRow> {
             CarbonIcon(node.icon!, color: iconColor),
           ],
           Flexible(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4),
-              child: Text(
-                node.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                softWrap: false,
-                style: CarbonTypeStyles.bodyCompact01.copyWith(color: text),
-              ),
+            child: CarbonTruncationObserver(
+              onChanged: (bool value) => setState(() => _truncated = value),
+              // The row's semantics already carry the full label.
+              child: _truncated
+                  ? CarbonTooltip(
+                      label: node.label,
+                      align: CarbonPopoverAlignment.bottom,
+                      // IconButton/index.tsx `leaveDelayMs = 100`.
+                      leaveDelayMs: 100,
+                      excludeFromSemantics: true,
+                      triggerFocused: _keyboardFocused,
+                      child: labelText,
+                    )
+                  : labelText,
             ),
           ),
         ],
@@ -922,13 +975,13 @@ class _TreeRowState extends State<_TreeRow> {
           onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: disabled ? null : widget.onSelect,
+            onTap: disabled ? null : _handleTap,
             child: Focus(
               focusNode: widget.focusNode,
               includeSemantics: false,
               canRequestFocus: !disabled,
               onKeyEvent: (FocusNode _, KeyEvent e) => widget.onKey(e),
-              onFocusChange: (bool f) => setState(() => _focused = f),
+              onFocusChange: _handleFocusChange,
               child: CarbonFocusRing(
                 visible: _focused,
                 inset: true,

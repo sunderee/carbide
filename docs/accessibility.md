@@ -74,6 +74,23 @@ Select and Dropdown also retain their existing support for a multi-character
 single-character cycling. Editable ComboBox and MultiSelect use their text
 query filters; this navigation policy does not change those filters.
 
+## Tree views
+
+A `CarbonTreeView` row always exposes its full label as its accessible name,
+even when the visible label ends in an ellipsis. A truncated label also shows
+its full text in a tooltip when the pointer hovers the label or the row gains
+focus by any means other than a click or touch. Moving focus to another row or
+pressing Escape hides it. That Escape does not reach an enclosing dialog; the
+next one does. The tooltip is excluded from semantics, so assistive technology
+reads the label once, and it adds no Tab stop.
+
+[Carbon v11.123.0](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/react/src/components/TreeView/TreeNode.tsx#L314-L342)
+(`472442bb88ab`) puts the React tooltip on a button nested in the row. Hovering
+the label opens it, but arrow keys do not: a keyboard user has to press Tab
+again to reach that button. Carbide rows have one focus stop, so row focus opens
+the tooltip, as in Carbon's
+[web component](https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/web-components/src/components/tree-view/tree-node.ts#L108-L119).
+
 ## Page headers
 
 `CarbonPageHeader` exposes its full title as a heading even when the visible

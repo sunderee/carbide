@@ -198,6 +198,41 @@ void main() {
     expect(state.proposals, isEmpty);
   });
 
+  _test('native truncated row is named once while its tooltip is open', (
+    tester,
+  ) async {
+    const String long =
+        'A deliberately long node label that cannot fit in a tree this narrow';
+    final state = await _mount(tester);
+    state.replace(const <CarbonTreeNode>[
+      CarbonTreeNode(id: 'long', label: long),
+      CarbonTreeNode(id: 'short', label: 'Short'),
+    ]);
+    await _settle(tester);
+    expect(find.byType(CarbonTooltip), findsOneWidget);
+    expect(_exposures(long), 1);
+
+    _row(long).focus();
+    await _settle(tester);
+    expect(find.text(long), findsNWidgets(2));
+    expect(_exposures(long), 1);
+    expect(_activeName, long);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text(long), findsOneWidget);
+    expect(_activeName, long);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await _settle(tester);
+    expect(_activeName, 'Short');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await _settle(tester);
+    expect(_activeName, long);
+    expect(find.text(long), findsNWidgets(2));
+    expect(state.selections, isEmpty);
+  });
+
   _test('refreshing one native tree does not steal focus from another', (
     tester,
   ) async {
@@ -262,10 +297,12 @@ Future<_FixtureState> _mount(WidgetTester tester, {bool second = false}) async {
       color: const Color(0xffffffff),
       builder: (_, _) => CarbonTheme(
         data: CarbonThemeData.white,
-        child: Center(
-          child: SizedBox(
-            width: 400,
-            child: _Fixture(key: key, second: second),
+        child: Overlay.wrap(
+          child: Center(
+            child: SizedBox(
+              width: 400,
+              child: _Fixture(key: key, second: second),
+            ),
           ),
         ),
       ),
@@ -368,6 +405,29 @@ _Element _row(String name) {
   throw StateError('Missing native row $name');
 }
 
+/// How many times the semantics DOM exposes [text], as content or attribute.
+int _exposures(String text) {
+  final nodes = _document.querySelectorAll(
+    'flt-semantics-host, flt-semantics-host *',
+  );
+  int count = 0;
+  for (int i = 0; i < nodes.length; i++) {
+    final node = nodes.item(i)!;
+    if (node.childElementCount == 0 &&
+        (node.textContent?.contains(text) ?? false)) {
+      count++;
+    }
+    for (final String name in const <String>[
+      'aria-label',
+      'aria-description',
+      'title',
+    ]) {
+      if (node.getAttribute(name)?.contains(text) ?? false) count++;
+    }
+  }
+  return count;
+}
+
 String? get _activeName =>
     _document.activeElement?.getAttribute('aria-label') ??
     _document.activeElement?.textContent?.trim();
@@ -386,6 +446,7 @@ extension type _NodeList(JSObject _) implements JSObject {
 
 extension type _Element(JSObject _) implements JSObject {
   external String? get textContent;
+  external int get childElementCount;
   external String? getAttribute(String name);
   external void focus();
 }
