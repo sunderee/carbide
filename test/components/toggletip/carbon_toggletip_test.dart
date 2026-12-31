@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 /// OverlayPortal needs an Overlay ancestor; TapRegion needs a surface.
 Widget _host(Widget child) => Directionality(
@@ -43,6 +44,11 @@ Widget _host(Widget child) => Directionality(
     ),
   ),
 );
+
+const Key _edgeTrigger = ValueKey<String>('edge trigger');
+
+/// The trigger button pads its icon by spacing-02 on every side.
+const double _edgeOutset = CarbonSpacing.spacing02;
 
 void main() {
   setUp(() {
@@ -128,6 +134,167 @@ void main() {
         greaterThan(tester.getTopLeft(find.text('Body')).dy),
       );
     });
+  });
+
+  group('keyboard', () {
+    Finder trigger() => find.byType(CarbonIcon);
+
+    Widget withActions(List<String> ran) => _host(
+      tabTraversal(
+        CarbonToggletip(
+          content: const Text('Body'),
+          actions: <Widget>[
+            CarbonLink(label: 'Learn more', onPressed: () => ran.add('link')),
+            CarbonButton(
+              label: 'Apply',
+              // Ghost buttons hug their label; other kinds fill up to 320px
+              // and do not fit beside the link.
+              kind: CarbonButtonKind.ghost,
+              size: CarbonButtonSize.sm,
+              onPressed: () => ran.add('apply'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    testWidgets('Enter and Space both open and close from the trigger', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(withActions(<String>[]));
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, trigger()).hasPrimaryFocus, isTrue);
+      for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+        LogicalKeyboardKey.enter,
+        LogicalKeyboardKey.space,
+      ]) {
+        await pressKey(tester, key);
+        expect(find.text('Body'), findsOneWidget);
+        await pressKey(tester, key);
+        expect(find.text('Body'), findsNothing);
+      }
+    });
+
+    testWidgets('Tab reaches each action; Enter and Space run them', (
+      WidgetTester tester,
+    ) async {
+      final List<String> ran = <String>[];
+      await tester.pumpWidget(withActions(ran));
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(
+        focusNodeOf(tester, find.text('Learn more')).hasPrimaryFocus,
+        isTrue,
+      );
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(focusNodeOf(tester, find.text('Apply')).hasPrimaryFocus, isTrue);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(ran, <String>['link', 'apply']);
+      // Running an action does not dismiss the toggletip.
+      expect(find.text('Body'), findsOneWidget);
+    });
+
+    for (final String origin in <String>['trigger', 'Learn more', 'Apply']) {
+      testWidgets('Escape from $origin closes and focuses the trigger', (
+        WidgetTester tester,
+      ) async {
+        final List<String> ran = <String>[];
+        await tester.pumpWidget(withActions(ran));
+        await tester.pumpAndSettle();
+        await pressKey(tester, LogicalKeyboardKey.tab);
+        await pressKey(tester, LogicalKeyboardKey.enter);
+        if (origin != 'trigger') {
+          focusNodeOf(tester, find.text(origin)).requestFocus();
+          await tester.pumpAndSettle();
+        }
+        await pressKey(tester, LogicalKeyboardKey.escape);
+        expect(find.text('Body'), findsNothing);
+        expect(focusNodeOf(tester, trigger()).hasPrimaryFocus, isTrue);
+        expect(ran, isEmpty);
+      });
+    }
+  });
+
+  group('edge flip', () {
+    // A trigger parked at the requested side has no room there, so autoAlign
+    // moves the surface to the opposite side and keeps the Start/End edge.
+    for (final CarbonPopoverAlignment align in CarbonPopoverAlignment.values) {
+      for (final bool autoAlign in <bool>[true, false]) {
+        testWidgets('${align.name} with autoAlign=$autoAlign', (
+          WidgetTester tester,
+        ) async {
+          final String name = align.name;
+          final Alignment edge = name.startsWith('top')
+              ? Alignment.topCenter
+              : name.startsWith('bottom')
+              ? Alignment.bottomCenter
+              : name.startsWith('left')
+              ? Alignment.centerLeft
+              : Alignment.centerRight;
+          await tester.pumpWidget(
+            _host(
+              SizedBox.expand(
+                child: Align(
+                  alignment: edge,
+                  child: CarbonToggletip(
+                    align: align,
+                    autoAlign: autoAlign,
+                    defaultOpen: true,
+                    content: const Text('Information'),
+                    button: const SizedBox.square(
+                      key: _edgeTrigger,
+                      dimension: 40,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final Rect trigger = tester.getRect(find.byKey(_edgeTrigger));
+          final Rect surface = tester.getRect(
+            find
+                .ancestor(
+                  of: find.text('Information'),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          );
+          final bool vertical = edge.x == 0;
+          final bool before = vertical ? edge.y < 0 : edge.x < 0;
+          // Unflipped, the surface leaves the viewport on the requested side.
+          if (vertical) {
+            before == autoAlign
+                ? expect(surface.top, greaterThanOrEqualTo(trigger.bottom))
+                : expect(surface.bottom, lessThanOrEqualTo(trigger.top));
+          } else {
+            before == autoAlign
+                ? expect(surface.left, greaterThanOrEqualTo(trigger.right))
+                : expect(surface.right, lessThanOrEqualTo(trigger.left));
+          }
+          final (double surfaceStart, double surfaceEnd) = vertical
+              ? (surface.left, surface.right)
+              : (surface.top, surface.bottom);
+          final (double triggerStart, double triggerEnd) = vertical
+              ? (trigger.left - _edgeOutset, trigger.right + _edgeOutset)
+              : (trigger.top - _edgeOutset, trigger.bottom + _edgeOutset);
+          if (name.endsWith('Start')) {
+            expect(surfaceStart, closeTo(triggerStart, 0.01));
+          } else if (name.endsWith('End')) {
+            expect(surfaceEnd, closeTo(triggerEnd, 0.01));
+          } else {
+            expect(
+              surfaceStart + surfaceEnd,
+              closeTo(triggerStart + triggerEnd, 0.01),
+            );
+          }
+        });
+      }
+    }
   });
 
   group('semantics', () {

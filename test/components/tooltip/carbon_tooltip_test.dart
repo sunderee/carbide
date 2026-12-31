@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -36,6 +37,11 @@ Widget _trigger(FocusNode node) => Focus(
     child: ColoredBox(color: Color(0xFF8A3FFC)),
   ),
 );
+
+const Key _edgeTrigger = ValueKey<String>('edge trigger');
+
+/// The tooltip anchors to its child's own bounds.
+const double _edgeOutset = 0;
 
 void main() {
   testWidgets(
@@ -171,6 +177,119 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Info'), findsNothing);
     });
+  });
+
+  group('keyboard', () {
+    testWidgets('Tab moves the tooltip between triggers', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode first = FocusNode();
+      final FocusNode second = FocusNode();
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+      await tester.pumpWidget(
+        _host(
+          tabTraversal(
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                CarbonTooltip(label: 'First', child: _trigger(first)),
+                CarbonTooltip(label: 'Second', child: _trigger(second)),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(first.hasPrimaryFocus, isTrue);
+      expect(find.text('First'), findsOneWidget);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(second.hasPrimaryFocus, isTrue);
+      expect(find.text('First'), findsNothing);
+      expect(find.text('Second'), findsOneWidget);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      expect(find.text('Second'), findsNothing);
+      expect(second.hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('edge flip', () {
+    // A trigger parked at the requested side has no room there, so autoAlign
+    // moves the surface to the opposite side and keeps the Start/End edge.
+    for (final CarbonPopoverAlignment align in CarbonPopoverAlignment.values) {
+      for (final bool autoAlign in <bool>[true, false]) {
+        testWidgets('${align.name} with autoAlign=$autoAlign', (
+          WidgetTester tester,
+        ) async {
+          final String name = align.name;
+          final Alignment edge = name.startsWith('top')
+              ? Alignment.topCenter
+              : name.startsWith('bottom')
+              ? Alignment.bottomCenter
+              : name.startsWith('left')
+              ? Alignment.centerLeft
+              : Alignment.centerRight;
+          await tester.pumpWidget(
+            _host(
+              SizedBox.expand(
+                child: Align(
+                  alignment: edge,
+                  child: CarbonTooltip(
+                    label: 'Information',
+                    align: align,
+                    autoAlign: autoAlign,
+                    defaultOpen: true,
+                    child: const SizedBox.square(
+                      key: _edgeTrigger,
+                      dimension: 40,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final Rect trigger = tester.getRect(find.byKey(_edgeTrigger));
+          final Rect surface = tester.getRect(
+            find
+                .ancestor(
+                  of: find.text('Information'),
+                  matching: find.byType(DecoratedBox),
+                )
+                .first,
+          );
+          final bool vertical = edge.x == 0;
+          final bool before = vertical ? edge.y < 0 : edge.x < 0;
+          // Unflipped, the surface leaves the viewport on the requested side.
+          if (vertical) {
+            before == autoAlign
+                ? expect(surface.top, greaterThanOrEqualTo(trigger.bottom))
+                : expect(surface.bottom, lessThanOrEqualTo(trigger.top));
+          } else {
+            before == autoAlign
+                ? expect(surface.left, greaterThanOrEqualTo(trigger.right))
+                : expect(surface.right, lessThanOrEqualTo(trigger.left));
+          }
+          final (double surfaceStart, double surfaceEnd) = vertical
+              ? (surface.left, surface.right)
+              : (surface.top, surface.bottom);
+          final (double triggerStart, double triggerEnd) = vertical
+              ? (trigger.left - _edgeOutset, trigger.right + _edgeOutset)
+              : (trigger.top - _edgeOutset, trigger.bottom + _edgeOutset);
+          if (name.endsWith('Start')) {
+            expect(surfaceStart, closeTo(triggerStart, 0.01));
+          } else if (name.endsWith('End')) {
+            expect(surfaceEnd, closeTo(triggerEnd, 0.01));
+          } else {
+            expect(
+              surfaceStart + surfaceEnd,
+              closeTo(triggerStart + triggerEnd, 0.01),
+            );
+          }
+        });
+      }
+    }
   });
 
   group('triggerFocused', () {
