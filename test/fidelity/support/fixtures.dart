@@ -375,7 +375,418 @@ fidelityBuilders = <String, Widget Function()>{
     ],
   ),
   'link': () => const CarbonLink(label: 'Link', onPressed: _noop),
+  'dialog': () => const _DialogStory(),
+  'ui-shell': () => const _HeaderStory(),
+  'time-picker': () => CarbonTimePicker(
+    labelText: 'Select a time',
+    children: <Widget>[
+      CarbonTimePickerSelect<String>(
+        labelText: 'AM/PM',
+        width: 85,
+        value: 'AM',
+        onChanged: (String _) {},
+        items: const <CarbonSelectItem<String>>[
+          CarbonSelectItem<String>(value: 'AM', label: 'AM'),
+          CarbonSelectItem<String>(value: 'PM', label: 'PM'),
+        ],
+      ),
+      CarbonTimePickerSelect<int>(
+        labelText: 'Time zone',
+        width: 143,
+        value: 1,
+        onChanged: (int _) {},
+        items: const <CarbonSelectItem<int>>[
+          CarbonSelectItem<int>(value: 1, label: 'Time zone 1'),
+          CarbonSelectItem<int>(value: 2, label: 'Time zone 2'),
+        ],
+      ),
+    ],
+  ),
+  'text-area': () => const SizedBox(
+    width: 1196,
+    child: CarbonTextArea(
+      labelText: 'TextArea label',
+      helperText: 'TextArea helper text',
+      enableCounter: true,
+      maxCount: 500,
+    ),
+  ),
+  // Upstream keeps the empty file list's 16px top margin.
+  'file-uploader': () => const Padding(
+    padding: EdgeInsets.only(bottom: 16),
+    child: CarbonFileUploader(
+      labelTitle: 'Upload files',
+      labelDescription: 'Max file size is 1 MB. Only .jpg files are supported.',
+      child: IntrinsicWidth(child: CarbonFileUploaderButton(onPressed: _noop)),
+    ),
+  ),
+  'menu': () => const _MenuStory(),
+  'popover': () => const _PopoverStory(),
+  'toggletip': () => Builder(
+    builder: (BuildContext context) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          'Toggletip label',
+          style: CarbonTypeStyles.label01.copyWith(
+            color: CarbonTheme.of(context).textSecondary,
+          ),
+        ),
+        const SizedBox(width: 8),
+        const CarbonToggletip(
+          autoAlign: true,
+          content: Text(_toggletipBody),
+          actions: <Widget>[
+            CarbonLink(label: 'Link action', onPressed: _noop),
+            CarbonButton(
+              label: 'Button',
+              size: CarbonButtonSize.sm,
+              onPressed: _noop,
+            ),
+          ],
+        ),
+      ],
+    ),
+  ),
+  'ai-label': () => const Padding(
+    padding: EdgeInsets.only(left: 32, bottom: 96),
+    child: CarbonAILabel(
+      size: CarbonAILabelSize.md,
+      content: Text('AI Explained'),
+    ),
+  ),
+  'contained-list': () => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      for (int list = 0; list < 4; list++) ...<Widget>[
+        if (list > 0) const SizedBox(height: 16),
+        CarbonContainedList(
+          label: const Text('List title'),
+          size: CarbonContainedListSize.lg,
+          children: <Widget>[
+            for (int item = 0; item < 8; item++)
+              const CarbonContainedListItem(child: Text('List item')),
+          ],
+        ),
+      ],
+    ],
+  ),
+  'pagination-nav': () => SizedBox(
+    width: 800,
+    child: CarbonPaginationNav(totalItems: 25, page: 0, onChange: (int _) {}),
+  ),
+  'icon-button': () => const Align(
+    alignment: Alignment.topLeft,
+    child: Padding(
+      padding: EdgeInsets.only(left: 64, top: 336),
+      child: CarbonIconButton(
+        icon: CarbonIcons.edit,
+        label: 'Custom label',
+        align: CarbonPopoverAlignment.bottom,
+        onPressed: _noop,
+      ),
+    ),
+  ),
+  'password-input': () => const SizedBox(
+    width: 300,
+    child: CarbonPasswordInput(
+      labelText: 'Password',
+      placeholder: 'Enter your password',
+      helperText: 'Use at least 8 characters',
+    ),
+  ),
 };
+
+const String _toggletipBody =
+    'Lorem ipsum dolor sit amet, di os consectetur adipiscing elit, sed do '
+    'eiusmod tempor incididunt ut fsil labore et dolore magna aliqua.';
+
+const String _dialogBody =
+    'Elit hic at labore culpa itaque fugiat. Consequuntur iure autem autem '
+    'officiis dolores facilis nulla earum! Neque quia nemo sequi assumenda '
+    'ratione officia Voluptate beatae eligendi placeat nemo laborum, ratione.';
+
+/// Stories that paint through the Overlay or outside the Storybook root.
+///
+/// They place themselves in the full viewport. The comparison uses the
+/// recorded `clip`, or the story root when the story fits inside it.
+const Set<String> fidelitySceneStories = <String>{
+  'modal',
+  'dialog',
+  'ui-shell',
+  'menu',
+  'popover',
+  'icon-button',
+};
+
+/// The open modal Dialog story over its launcher.
+class _DialogStory extends StatelessWidget {
+  const _DialogStory();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: <Widget>[
+      const Positioned(
+        left: 42,
+        top: 42,
+        child: IntrinsicWidth(
+          child: CarbonButton(label: 'Toggle open', onPressed: _noop),
+        ),
+      ),
+      CarbonDialog(
+        open: true,
+        onRequestClose: _noop,
+        children: <Widget>[
+          const CarbonDialogHeader(
+            controls: CarbonDialogControls(
+              children: <Widget>[CarbonDialogCloseButton(onPressed: _noop)],
+            ),
+            children: <Widget>[
+              CarbonDialogSubtitle('Configure dialog settings'),
+              CarbonDialogTitle('Modal Dialog Example'),
+            ],
+          ),
+          CarbonDialogBody(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (int i = 0; i < 2; i++)
+                  const Text(_dialogBody, style: CarbonTypeStyles.body02),
+                const CarbonTextInput(
+                  labelText: 'Name',
+                  placeholder: 'Enter your name',
+                ),
+                CarbonSelect<String>(
+                  labelText: 'Region',
+                  value: 'us-south',
+                  onChanged: (String? _) {},
+                  items: const <CarbonSelectItem<String>>[
+                    CarbonSelectItem(value: 'us-south', label: 'US South'),
+                    CarbonSelectItem(value: 'us-east', label: 'US East'),
+                  ],
+                ),
+                for (int i = 0; i < 6; i++)
+                  const Text(_dialogBody, style: CarbonTypeStyles.body02),
+              ],
+            ),
+          ),
+          const CarbonDialogFooter(
+            children: <Widget>[
+              CarbonButton(
+                label: 'Cancel',
+                kind: CarbonButtonKind.secondary,
+                onPressed: _noop,
+              ),
+              CarbonButton(label: 'Save', onPressed: _noop),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// The header with navigation and actions; the page copy is outside the clip.
+class _HeaderStory extends StatelessWidget {
+  const _HeaderStory();
+
+  @override
+  Widget build(BuildContext context) => const Align(
+    alignment: Alignment.topLeft,
+    child: CarbonHeader(
+      name: CarbonHeaderName(
+        prefix: 'IBM',
+        name: '[Platform]',
+        onPressed: _noop,
+      ),
+      navigation: <Widget>[
+        CarbonHeaderMenuItem(label: 'Link 1', onPressed: _noop),
+        CarbonHeaderMenuItem(label: 'Link 2', onPressed: _noop),
+        CarbonHeaderMenuItem(label: 'Link 3', onPressed: _noop),
+        CarbonHeaderMenu(
+          label: 'Link 4',
+          selected: true,
+          items: <Widget>[
+            CarbonHeaderMenuItem(label: 'Sub-link 1', onPressed: _noop),
+            CarbonHeaderMenuItem(label: 'Sub-link 2', onPressed: _noop),
+            CarbonHeaderMenuItem(label: 'Sub-link 3', onPressed: _noop),
+          ],
+        ),
+      ],
+      globalActions: <Widget>[
+        CarbonHeaderGlobalAction(
+          icon: CarbonIcons.search,
+          label: 'Search',
+          onPressed: _noop,
+        ),
+        CarbonHeaderGlobalAction(
+          icon: CarbonIcons.notification,
+          label: 'Notifications',
+          onPressed: _noop,
+        ),
+        CarbonHeaderGlobalAction(
+          icon: CarbonIcons.switcher,
+          label: 'App Switcher',
+          onPressed: _noop,
+        ),
+      ],
+    ),
+  );
+}
+
+/// The open Menu story, which upstream keeps 8px from the viewport edge.
+class _MenuStory extends StatelessWidget {
+  const _MenuStory();
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topLeft,
+    child: Padding(
+      padding: const EdgeInsets.all(8),
+      child: IntrinsicWidth(
+        child: CarbonMenu(
+          onClose: _noop,
+          children: <Widget>[
+            CarbonMenuItem(
+              label: 'Share with',
+              icon: CarbonIcons.folderShared,
+              submenu: <Widget>[
+                CarbonMenuItemRadioGroup<String>(
+                  label: 'Share with',
+                  value: 'Product team',
+                  onChanged: (String _) {},
+                  options: const <(String, String)>[
+                    ('None', 'None'),
+                    ('Product team', 'Product team'),
+                    ('Organization', 'Organization'),
+                    ('Company', 'Company'),
+                  ],
+                ),
+              ],
+            ),
+            const CarbonMenuItemDivider(),
+            const CarbonMenuItem(
+              label: 'Cut',
+              shortcut: '⌘X',
+              icon: CarbonIcons.cut,
+              onPressed: _noop,
+            ),
+            const CarbonMenuItem(
+              label: 'Copy',
+              shortcut: '⌘C',
+              icon: CarbonIcons.copy,
+              onPressed: _noop,
+            ),
+            const CarbonMenuItem(
+              label: 'Paste',
+              shortcut: '⌘V',
+              icon: CarbonIcons.paste,
+              disabled: true,
+              onPressed: _noop,
+            ),
+            const CarbonMenuItemDivider(),
+            CarbonMenuItemGroup(
+              label: 'Font style',
+              children: <Widget>[
+                CarbonMenuItemSelectable(
+                  label: 'Bold',
+                  selected: true,
+                  onChanged: (bool _) {},
+                ),
+                CarbonMenuItemSelectable(
+                  label: 'Italic',
+                  selected: false,
+                  onChanged: (bool _) {},
+                ),
+              ],
+            ),
+            const CarbonMenuItemDivider(),
+            CarbonMenuItemRadioGroup<String>(
+              label: 'Text decoration',
+              value: 'None',
+              onChanged: (String _) {},
+              options: const <(String, String)>[
+                ('None', 'None'),
+                ('Overline', 'Overline'),
+                ('Line-through', 'Line-through'),
+                ('Underline', 'Underline'),
+              ],
+            ),
+            const CarbonMenuItemDivider(),
+            const CarbonMenuItem(
+              label: 'Delete',
+              shortcut: '⌫',
+              icon: CarbonIcons.trashCan,
+              kind: CarbonMenuItemKind.danger,
+              onPressed: _noop,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// The open Popover story around its 32px playground trigger.
+class _PopoverStory extends StatelessWidget {
+  const _PopoverStory();
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 624, top: 106),
+        child: CarbonPopover(
+          open: true,
+          content: Padding(
+            key: fidelityPopoverContent,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'Available storage',
+                  style: CarbonTypeStyles.headingCompact01.copyWith(
+                    color: theme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'This server has 150 GB of block storage remaining.',
+                  style: CarbonTypeStyles.bodyCompact01.copyWith(
+                    color: theme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          child: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: theme.background,
+              border: Border.all(color: theme.borderSubtle00),
+            ),
+            child: CarbonIcon(
+              CarbonIcons.checkbox,
+              size: 16,
+              color: theme.backgroundInverse,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Identifies the measured surface of the Popover story.
+const Key fidelityPopoverContent = ValueKey<String>('popover-content');
 
 const List<CarbonTreeNode> fidelityTreeNodes = <CarbonTreeNode>[
   CarbonTreeNode(

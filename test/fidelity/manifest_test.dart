@@ -16,7 +16,7 @@ void main() {
         File('tool/fidelity/stories.json').readAsStringSync(),
       ) as Map<String, dynamic>;
       final List<dynamic> stories = manifest['stories'] as List<dynamic>;
-      expect(stories.length, 33);
+      expect(stories.length, 46);
       expect(
         stories
             .map(
@@ -24,7 +24,7 @@ void main() {
             )
             .toSet()
             .length,
-        33,
+        46,
       );
       for (final dynamic item in stories) {
         final Map<String, dynamic> story = item as Map<String, dynamic>;

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 
 import 'package:carbide/carbide.dart';
 import 'package:carbide/src/utils/dialog_semantics.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,12 +19,39 @@ Size fidelityControlSize(
   String component,
   Widget fixture,
 ) {
-  final Finder target = component == 'modal'
-      ? find.byType(CarbonDialogSemantics)
-      : component == 'tooltip'
-      ? find.byType(FidelityTooltipTrigger)
-      : find.byWidget(fixture);
+  final Finder target = switch (component) {
+    'modal' || 'dialog' => find.byType(CarbonDialogSemantics),
+    'tooltip' => find.byType(FidelityTooltipTrigger),
+    'ui-shell' => find.byType(CarbonHeader),
+    'menu' => find.byType(CarbonMenu),
+    'popover' => find.byKey(fidelityPopoverContent),
+    'ai-label' => find.byType(CarbonAILabel),
+    'icon-button' => find.byType(CarbonIconButton),
+    _ => find.byWidget(fixture),
+  };
   return tester.getSize(target);
+}
+
+/// Reproduces the interaction state that a story captures.
+///
+/// IconButton's story opens its tooltip without hovering the button. Carbide
+/// has no equivalent option, so the pointer opens the tooltip and leaves; the
+/// frame falls inside the 100ms leave delay, after the 70ms hover fade.
+Future<void> settleFidelityStory(WidgetTester tester, String component) async {
+  if (component == 'icon-button') {
+    final TestGesture mouse = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.addPointer(location: const Offset(1200, 700));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byType(CarbonIconButton)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    await mouse.moveTo(const Offset(1200, 700));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+  }
 }
 
 /// Locks the measured control dimensions and important semantic token fills.
@@ -47,39 +75,84 @@ Future<void> checkFidelityStructure(
     closeTo((expectedSize[1] as num).toDouble(), tolerance),
     reason: '$component structural height',
   );
-  final (Offset, Color)? colour = switch (component) {
-    'button' => (const Offset(5, 24), theme.buttonPrimary),
-    'notification' => (const Offset(5, 5), theme.backgroundInverse),
+  final List<(Offset, Color)> colours = switch (component) {
+    'button' => <(Offset, Color)>[(const Offset(5, 24), theme.buttonPrimary)],
+    'notification' => <(Offset, Color)>[
+      (const Offset(5, 5), theme.backgroundInverse),
+    ],
     'text-input' ||
     'dropdown' ||
     'multiselect' ||
     'number-input' ||
     'select' ||
     'combo-box' ||
-    'date-picker' => (const Offset(5, 40), theme.field01),
-    'search' => (const Offset(5, 10), theme.field01),
-    'content-switcher' => (const Offset(5, 20), theme.layerSelectedInverse),
-    'tile' || 'code-snippet' => (const Offset(5, 5), theme.layer01),
-    'tooltip' => (Offset(image.width / 4, image.height / 4), theme.iconPrimary),
-    'overflow-menu' => (const Offset(20, 20), theme.iconPrimary),
-    'progress-bar' => (const Offset(5, 30), theme.interactive),
-    _ => null,
+    'time-picker' ||
+    'text-area' ||
+    'password-input' ||
+    'date-picker' => <(Offset, Color)>[(const Offset(5, 40), theme.field01)],
+    'search' => <(Offset, Color)>[(const Offset(5, 10), theme.field01)],
+    'content-switcher' => <(Offset, Color)>[
+      (const Offset(5, 20), theme.layerSelectedInverse),
+    ],
+    'tile' ||
+    'code-snippet' => <(Offset, Color)>[(const Offset(5, 5), theme.layer01)],
+    'tooltip' => <(Offset, Color)>[
+      (Offset(image.width / 4, image.height / 4), theme.iconPrimary),
+    ],
+    'overflow-menu' => <(Offset, Color)>[
+      (const Offset(20, 20), theme.iconPrimary),
+    ],
+    'progress-bar' => <(Offset, Color)>[
+      (const Offset(5, 30), theme.interactive),
+    ],
+    'dialog' => <(Offset, Color)>[
+      (const Offset(600, 90), theme.layer01),
+      (const Offset(976, 80), theme.focus),
+      (const Offset(400, 640), theme.buttonSecondary),
+      (const Offset(900, 640), theme.buttonPrimary),
+    ],
+    'file-uploader' => <(Offset, Color)>[
+      (const Offset(5, 80), theme.buttonPrimary),
+    ],
+    'menu' => <(Offset, Color)>[
+      (const Offset(100, 10), theme.layer01),
+      (const Offset(9, 28), theme.focus),
+      (const Offset(100, 48.5), theme.borderSubtle00),
+    ],
+    'popover' => <(Offset, Color)>[
+      (const Offset(30, 66), theme.layer01),
+      (const Offset(184.5, 32), theme.borderSubtle00),
+    ],
+    'ai-label' => <(Offset, Color)>[(const Offset(52, 0), theme.borderInverse)],
+    'contained-list' => <(Offset, Color)>[
+      (const Offset(600, 47.5), theme.borderSubtle00),
+    ],
+    'pagination-nav' => <(Offset, Color)>[
+      (const Offset(72, 47), theme.borderInteractive),
+    ],
+    'icon-button' => <(Offset, Color)>[
+      (const Offset(68, 68), theme.buttonPrimary),
+      (const Offset(36, 131), theme.backgroundInverse),
+    ],
+    _ => const <(Offset, Color)>[],
   };
-  if (colour != null) {
+  if (colours.isNotEmpty) {
     final ByteData pixels = (await tester.runAsync<ByteData?>(
       () => image.toByteData(format: ui.ImageByteFormat.rawRgba),
     ))!;
-    final int x = (colour.$1.dx * 2).round(), y = (colour.$1.dy * 2).round();
-    final int index = (y * image.width + x) * 4;
-    final int rgb =
-        (pixels.getUint8(index) << 16) |
-        (pixels.getUint8(index + 1) << 8) |
-        pixels.getUint8(index + 2);
-    expect(
-      rgb,
-      colour.$2.toARGB32() & 0xffffff,
-      reason: '$component structural token colour at ${colour.$1}',
-    );
+    for (final (Offset point, Color colour) in colours) {
+      final int x = (point.dx * 2).round(), y = (point.dy * 2).round();
+      final int index = (y * image.width + x) * 4;
+      final int rgb =
+          (pixels.getUint8(index) << 16) |
+          (pixels.getUint8(index + 1) << 8) |
+          pixels.getUint8(index + 2);
+      expect(
+        rgb,
+        colour.toARGB32() & 0xffffff,
+        reason: '$component structural token colour at $point',
+      );
+    }
   }
   switch (component) {
     case 'button':
@@ -146,6 +219,74 @@ Future<void> checkFidelityStructure(
             )
             .value,
         1,
+      );
+    case 'dialog':
+      final CarbonDialog dialog = tester.widget(find.byType(CarbonDialog));
+      expect(dialog.open, isTrue);
+      expect(dialog.modal, isTrue);
+      expect(find.text('Modal Dialog Example'), findsOneWidget);
+    case 'ui-shell':
+      final CarbonHeader header = tester.widget(find.byType(CarbonHeader));
+      expect(header.navigation.length, 4);
+      expect(header.globalActions.length, 3);
+      expect(
+        tester.widget<CarbonHeaderMenu>(find.byType(CarbonHeaderMenu)).selected,
+        isTrue,
+      );
+    case 'time-picker':
+      expect(find.text('AM'), findsOneWidget);
+      expect(find.text('Time zone 1'), findsOneWidget);
+    case 'text-area':
+      expect(find.text('0/500'), findsOneWidget);
+    case 'file-uploader':
+      expect(
+        tester
+            .widget<CarbonFileUploader>(find.byType(CarbonFileUploader))
+            .items,
+        isEmpty,
+      );
+    case 'menu':
+      expect(find.byType(CarbonMenuItemDivider), findsNWidgets(4));
+      expect(find.text('Product team'), findsNothing);
+    case 'popover':
+      final CarbonPopover popover = tester.widget(find.byType(CarbonPopover));
+      expect(popover.open, isTrue);
+      expect(popover.caret, isTrue);
+      expect(popover.align, CarbonPopoverAlignment.bottom);
+    case 'toggletip':
+      expect(
+        tester
+            .widget<CarbonToggletip>(find.byType(CarbonToggletip))
+            .defaultOpen,
+        isFalse,
+      );
+      expect(find.text('Link action'), findsNothing);
+      expect(
+        tester.widget<CarbonIcon>(find.byType(CarbonIcon)).color,
+        theme.iconSecondary,
+      );
+    case 'ai-label':
+      expect(
+        tester.widget<CarbonAILabel>(find.byType(CarbonAILabel)).size,
+        CarbonAILabelSize.md,
+      );
+      expect(find.text('AI Explained'), findsNothing);
+    case 'contained-list':
+      expect(find.byType(CarbonContainedList), findsNWidgets(4));
+      expect(find.byType(CarbonContainedListItem), findsNWidgets(32));
+    case 'pagination-nav':
+      final CarbonPaginationNav nav = tester.widget(
+        find.byType(CarbonPaginationNav),
+      );
+      expect(nav.page, 0);
+      expect(nav.totalItems, 25);
+      expect(nav.itemsShown, 10);
+    case 'icon-button':
+      expect(find.text('Custom label'), findsOneWidget);
+    case 'password-input':
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).obscureText,
+        isTrue,
       );
     default:
       break;

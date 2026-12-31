@@ -1,6 +1,6 @@
 {
   "source": "https://react.carbondesignsystem.com",
-  "capturedAt": "2026-12-30T01:47:38.471Z",
+  "capturedAt": "2026-12-31T14:59:47.224Z",
   "carbonReactVersion": "1.123.0",
   "themes": [
     "white",
@@ -1499,6 +1499,398 @@
         "sizeTolerance": 3,
         "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
       }
+    },
+    {
+      "component": "dialog",
+      "storyId": "preview-preview-dialog--modal",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Dialog/Dialog.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "clip": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 720
+        },
+        "target": "dialog[open]",
+        "finding": "Match the open modal story in the full viewport: launcher, header, both fields, eight 16px/24px paragraphs, footer and focused Close. Known differences: Carbide does not raise the fields to the next layer, shows no Close tooltip, and lets body copy run to the footer where upstream keeps 48px of bottom padding."
+      },
+      "structural": {
+        "size": [
+          768,
+          604.8
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Dialog surface bounds, excluding the backdrop and launcher. A 3px allowance covers fractional layout rounding; surface size changes fail."
+      }
+    },
+    {
+      "component": "ui-shell",
+      "storyId": "components-ui-shell-header--header-w-navigation-and-actions",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/UIShell/UIShell.HeaderBase.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 838
+        },
+        "clip": {
+          "x": 0,
+          "y": 0,
+          "width": 1280,
+          "height": 48
+        },
+        "target": "header.cds--header",
+        "finding": "Capture the fixed 48px header bar, which paints outside the story root; the page copy is not part of the component. Known differences: Carbide draws no navigation divider or menu chevron, uses text-primary for links and 16px instead of 20px action icons."
+      },
+      "structural": {
+        "size": [
+          1280,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Header bar bounds across the full viewport. A 3px allowance covers fractional layout rounding; bar height changes fail."
+      }
+    },
+    {
+      "component": "time-picker",
+      "storyId": "components-timepicker--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/TimePicker/TimePicker.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 64
+        },
+        "finding": "Match the empty hh:mm field and the AM and Time zone 1 selects at their upstream 85px and 143px widths."
+      },
+      "structural": {
+        "size": [
+          310,
+          64
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "text-area",
+      "storyId": "components-textarea--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/TextArea/TextArea.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 143.9219
+        },
+        "finding": "Match the full-width four-row field with its 0/500 counter and helper. Known difference: the Carbide field is 94px tall and upstream is 100px, and Carbide draws no resize handle."
+      },
+      "structural": {
+        "size": [
+          1196,
+          138
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "file-uploader",
+      "storyId": "components-fileuploader--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/FileUploader/FileUploader.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 116
+        },
+        "finding": "Match the title, description and medium primary button, including the empty file list's 16px margin. Known difference: Carbide adds an add icon to the button."
+      },
+      "structural": {
+        "size": [
+          320.609955,
+          116
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "menu",
+      "storyId": "components-menu--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Menu/Menu.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 0
+        },
+        "clip": {
+          "x": 0,
+          "y": 0,
+          "width": 216,
+          "height": 420
+        },
+        "target": ".cds--menu--open",
+        "finding": "Capture the open menu, which paints outside its 0px story root, with focus on Share with and its submenu closed. Known differences: Carbide shares one column between checkmarks and icons, fills the focused row, and gives selectable items no icon or shortcut. The test font has no command or delete symbols, and test shadows are solid."
+      },
+      "structural": {
+        "size": [
+          192,
+          396
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Menu surface bounds, excluding its shadow and viewport inset. A 3px allowance covers glyph metrics and rounding; row height or padding changes fail."
+      }
+    },
+    {
+      "component": "popover",
+      "storyId": "components-popover--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Popover/Popover.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 96
+        },
+        "clip": {
+          "x": 440,
+          "y": 90,
+          "width": 400,
+          "height": 144
+        },
+        "target": ".cds--popover-content",
+        "finding": "Capture the open popover, which paints below its story root: 32px trigger, caret, title and one-line detail. Test shadows are solid."
+      },
+      "structural": {
+        "size": [
+          358.597961,
+          70
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Popover surface bounds, excluding the trigger, caret and shadow. A 3px allowance covers intrinsic Plex glyph metrics; padding changes fail."
+      }
+    },
+    {
+      "component": "toggletip",
+      "storyId": "components-toggletip--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/Toggletip/Toggletip.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 16
+        },
+        "finding": "Match the closed toggletip beside its 12px label. Known difference: Carbide pads the 16px icon to a 24px target, so the row is 8px taller than upstream."
+      },
+      "structural": {
+        "size": [
+          115.640045,
+          24
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "ai-label",
+      "storyId": "components-ailabel--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/AILabel/AILabel.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 136
+        },
+        "finding": "Match the closed 40px label at its 32px inset, with the 96px example margin below it."
+      },
+      "structural": {
+        "size": [
+          40,
+          40
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Label bounds, excluding the story's inset and margin. A 3px allowance covers fractional layout rounding; size changes fail."
+      }
+    },
+    {
+      "component": "contained-list",
+      "storyId": "components-containedlist--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/ContainedList/ContainedList.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 1748
+        },
+        "finding": "Match four large on-page lists of eight items with 16px between lists. The root is taller than the viewport and is captured whole. Known difference: Carbide stacks dividers between rows where upstream overlaps them, so the story is 1804px tall instead of 1748px."
+      },
+      "structural": {
+        "size": [
+          1196,
+          1804.00064
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "pagination-nav",
+      "storyId": "components-paginationnav--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/PaginationNav/PaginationNav.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 48
+        },
+        "finding": "Match page 1 of 25 with ten items shown in an 800px container. Known differences: Carbide underlines the whole 48px page button where upstream centers a 16px bar, and its ellipsis is vertical."
+      },
+      "structural": {
+        "size": [
+          800,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
+    },
+    {
+      "component": "icon-button",
+      "storyId": "components-iconbutton--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/IconButton/IconButton.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 0,
+          "y": 272,
+          "width": 1280,
+          "height": 176
+        },
+        "finding": "Match the large primary Edit button with its tooltip open and the button not hovered. Known difference: Carbide uses the 16px standard tooltip padding where upstream uses 2px for icon tooltips, so the bubble is 50px tall instead of 22px."
+      },
+      "structural": {
+        "size": [
+          48,
+          48
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Button bounds, excluding the tooltip. A 3px allowance covers fractional layout rounding; button size changes fail."
+      }
+    },
+    {
+      "component": "password-input",
+      "storyId": "components-passwordinput--default",
+      "fixture": {
+        "carbonTag": "v11.123.0",
+        "source": "documentation/carbon/packages/react/src/components/TextInput/PasswordInput.stories.js",
+        "auditDate": "2026-12-31",
+        "viewport": [
+          1280,
+          720
+        ],
+        "root": {
+          "x": 42,
+          "y": 42,
+          "width": 1196,
+          "height": 83.9844
+        },
+        "finding": "Match the empty 300px password field with its visibility toggle, placeholder and helper."
+      },
+      "structural": {
+        "size": [
+          300,
+          84
+        ],
+        "sizeTolerance": 3,
+        "rationale": "Actual control bounds, excluding the forced Storybook background width. A 3px allowance covers intrinsic Plex glyph metrics and fractional layout rounding; large padding/height changes fail."
+      }
     }
   ],
   "results": [
@@ -2161,6 +2553,266 @@
       "component": "link",
       "theme": "g100",
       "ok": true
+    },
+    {
+      "component": "dialog",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "dialog",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "dialog",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "dialog",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "ui-shell",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "ui-shell",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "ui-shell",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "ui-shell",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "time-picker",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "time-picker",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "time-picker",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "time-picker",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "text-area",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "text-area",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "text-area",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "text-area",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "file-uploader",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "file-uploader",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "file-uploader",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "file-uploader",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "menu",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "menu",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "menu",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "menu",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "popover",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "popover",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "popover",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "popover",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "toggletip",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "toggletip",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "toggletip",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "toggletip",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "ai-label",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "ai-label",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "ai-label",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "ai-label",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "contained-list",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "contained-list",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "contained-list",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "contained-list",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "pagination-nav",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "pagination-nav",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "pagination-nav",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "pagination-nav",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "icon-button",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "icon-button",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "icon-button",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "icon-button",
+      "theme": "g100",
+      "ok": true
+    },
+    {
+      "component": "password-input",
+      "theme": "white",
+      "ok": true
+    },
+    {
+      "component": "password-input",
+      "theme": "g10",
+      "ok": true
+    },
+    {
+      "component": "password-input",
+      "theme": "g90",
+      "ok": true
+    },
+    {
+      "component": "password-input",
+      "theme": "g100",
+      "ok": true
     }
   ],
   "captures": [
@@ -2203,12 +2855,32 @@
         "overflow-menu",
         "link"
       ]
+    },
+    {
+      "capturedAt": "2026-12-31T14:59:47.224Z",
+      "carbonReactVersion": "1.123.0",
+      "versionBasis": "Version observed in deployed Carbon Welcome story",
+      "components": [
+        "dialog",
+        "ui-shell",
+        "time-picker",
+        "text-area",
+        "file-uploader",
+        "menu",
+        "popover",
+        "toggletip",
+        "ai-label",
+        "contained-list",
+        "pagination-nav",
+        "icon-button",
+        "password-input"
+      ]
     }
   ],
   "referenceReview": {
     "carbonCommit": "472442bb88ab79334bf413b51665615cb06d44bd",
     "carbonReactVersion": "1.123.0",
-    "reviewedAt": "2026-12-30T01:47:38.471Z"
+    "reviewedAt": "2026-12-31T14:59:47.224Z"
   },
   "imageSha256": {
     "button/white.png": "3a7d0323e71db7f1b1482051a85bc7215c78b3c10fb52e45dc3fe9e1d218edcd",
@@ -2342,6 +3014,58 @@
     "link/white.png": "e1adecd0fdfcbacb5a8a2254b8b1cf8b083f4f44874d598869eb1a60a344d474",
     "link/g10.png": "d379fd97d3fedc297e28b77cbf97b12aa80bfd70c4b9b86920ef35d5dbb484ee",
     "link/g90.png": "e9639925d387b4d65612e45a9ba8ecb75deac60b9d38ef7bf0af17e2c19a8235",
-    "link/g100.png": "d02b85d3c629547dad4e51279cd4e6813d6fb0d13b9ea5e4453dddbf83243a09"
+    "link/g100.png": "d02b85d3c629547dad4e51279cd4e6813d6fb0d13b9ea5e4453dddbf83243a09",
+    "dialog/white.png": "abdf67b850cefaa17fcaec6dfc89f2975af89d28bf3f2ccf04c2396a72ba954f",
+    "dialog/g10.png": "17fbfaa70ef54195f0a43490074b83f1cb6c54407ed787f97312493c256ad562",
+    "dialog/g90.png": "f57b8346465d0cd45da107dcfe1e32a064cf3fd903cb7d0da18c14fc3f9f1909",
+    "dialog/g100.png": "fd0b6fa00299d1349ead2c25904ac27f6c8c2f0c77572e747e8d74033ce16c27",
+    "ui-shell/white.png": "49ecad053881865ed9a876454fd8ea986637d2506e747fe0596de699b92ae55b",
+    "ui-shell/g10.png": "c58d08e5068fe58ab388432e50837e6952f5047c7feca38d8ce9dfab17679738",
+    "ui-shell/g90.png": "dbee90f4b69f445fbf0f5aacaa60693f0849fcdfac638180bb52dd049c419fa3",
+    "ui-shell/g100.png": "0f153dfa340b8676fc4e6732e3ba92e707da22d89eef2c99b5741d9fa4d3c823",
+    "time-picker/white.png": "0430944ee348096b9110a0e252ebb4c649f501da25b1e3cca771c3966bc13c9a",
+    "time-picker/g10.png": "6ad2da6160b7e4ec269a290e7368093f9b7e7b14dec3fdb2fee3e3f8b029ef6e",
+    "time-picker/g90.png": "7b32e1fe2b1187e9117938a95fdbc577fee5056d539af380d8ea4a4b60a4f54e",
+    "time-picker/g100.png": "88fec254902fa0c30f682b8b07fb1680cc720a472c73c38e9580bc51e6a703df",
+    "text-area/white.png": "9a988fa5f0cb3422d6912a10893f188bd56a0bd8a04606a251a1a77376874962",
+    "text-area/g10.png": "edb82e1b7d67f2871c4b2f415e17099c80a8f03ec7b54cb8010ecbe814bc5b89",
+    "text-area/g90.png": "cf43de4defbe6b670b45ecd16488c5a3ed718a2f222611df894a808ea3c4c3f5",
+    "text-area/g100.png": "f36f828d88b3ad67f687a58e6d9d9201daf88aa9549b0a0894cbdfaf5831441b",
+    "file-uploader/white.png": "bfa46725983938ba28285be4297bdbc95f4d4771bb1247ffe116002fefe91306",
+    "file-uploader/g10.png": "6b2adf4f91ca58946989019b34714e7a55314284990329b1c20245aed3726344",
+    "file-uploader/g90.png": "b6d75079f42a81cf2f2366b7b728dbb6637fa0b42ae0893f92843714ae60a158",
+    "file-uploader/g100.png": "243503a76b169cf09b95a90ff3f595e405858b38654f1cb739ddfc678a19d1f5",
+    "menu/white.png": "ce9cdf6c1003711f76e4d1fb0d81fb78888e24d4b83d716c6a43e6819c54bd2c",
+    "menu/g10.png": "d7e4d8d6f9e7c7f2ca32a62566b64db4065dc30e37909518c382e98937a646b3",
+    "menu/g90.png": "31330fba3e7772a3d1ee9a6ec0c69c64d01f48d3740f3f095f5a1fd5a125d7a1",
+    "menu/g100.png": "b82278234ed092b3fd976b1454948a0ec7b1a1659f12b41c431466d15847a3b7",
+    "popover/white.png": "6fe3da660256e79e6f83c250959f1d5a3f3b0a77dafe09cf1b10dce87439f0e1",
+    "popover/g10.png": "d29f7d258da1013a90550c52ba8f0782f96c2241a6db17736834bc0a07b5b44a",
+    "popover/g90.png": "6b46d2d4873db7872012177048025d37e18d174afa4ae3ec9ffdce7339531924",
+    "popover/g100.png": "b31875321c5218295a39bfe3d5b0dd019820f5703c67cd5eba2021623e042ba2",
+    "toggletip/white.png": "e6bf2667ad9d0436dfd3b407d0d7449255a9f9617c7393bd801f4ff61a3f2d2e",
+    "toggletip/g10.png": "08233b300557b723db549617ad2589fb24731d060b0af76d7f8cf2c429e0949e",
+    "toggletip/g90.png": "73c8d286beb39f57b0ce935f0bdf019ddfbe4d12977c581443ee8e7a34d3af71",
+    "toggletip/g100.png": "0d69fdda00bbbae0504a36a5a152ade84cf88ae5459bf0a0f7dbb24ccecc756a",
+    "ai-label/white.png": "7d31ba31a67c888da23b7906b565c701564b5626b33f1496643723fa4f10ebc4",
+    "ai-label/g10.png": "ce0a83759e5c77f1b232ff0375f82ba55391b08c0cd4eda0b21991a0b10cc831",
+    "ai-label/g90.png": "f3d717f529937e80dab3b237c5d9bdc9ead69393c575dc102666eb0b753bc254",
+    "ai-label/g100.png": "def070564bcef27a60bcb4b8b09ed286028b15ee782f74b41c9f3e88c8e8ea17",
+    "contained-list/white.png": "ded43472705402ce461c77e521e38da964f57efa14379ecd8cac4f313ea79273",
+    "contained-list/g10.png": "09c6dd80e73893559355d33960b0ab8027548832d0150f48e079b0a957b06438",
+    "contained-list/g90.png": "2de5cf1e66136bc83246e085bd825d75872844d1a45a7330a9a5cb96c23426fe",
+    "contained-list/g100.png": "86505f8dc49a41bb863151d4d35a59dae759613366199fe79c6c378bf27729ff",
+    "pagination-nav/white.png": "ace771bd0c54929dc69b034b4904d21e07a80c50692a9fb385b567c8e1d3da8c",
+    "pagination-nav/g10.png": "76c3492830975c99a9e6de69f2b4fc8656cdcabcba2ed782fb2b9f5dafa097be",
+    "pagination-nav/g90.png": "a6908ba5b8f17b9557ba02f475d1f7358f12ef8c4dc67b300ce6471aa0d0ae80",
+    "pagination-nav/g100.png": "21980937ed7774ce26e67b5c83eea72ca8e7f0aeafcf852c7c4fdd8973de757c",
+    "icon-button/white.png": "1ebd697f40519594c4966c45636000df62e031a8ec37dc44b4aaf96e35f54ea2",
+    "icon-button/g10.png": "d1738b17f720a4fa6b22c3de5a06cb563dd80530e14c86d0cd26c68eae762f93",
+    "icon-button/g90.png": "e7e1bf97fdaa4605546c05255ecf45ace1afd4602c6125d023ce876f902a40b8",
+    "icon-button/g100.png": "687f9b9c20c64e9a90f6995a6db01def755a7934d65c5a10d776bccafea83679",
+    "password-input/white.png": "6de014828cb725362fe12838ed540453345335e04308de5964c747fd108a88e3",
+    "password-input/g10.png": "f675b9af7b14629c28d7ad8a76ecdb843ac7f4fd16f8516f9184cdb73fc3fa47",
+    "password-input/g90.png": "097c7b6095481a0a36ca0112ff27e343e188f04b27dfd50e3a778692f3329f24",
+    "password-input/g100.png": "66e3baaadd7456e44f0f9bf4319598330e9a7eaec042c7a8dd705c415b4f7067"
   }
 }

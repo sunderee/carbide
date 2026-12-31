@@ -359,14 +359,27 @@ Future<(ui.Image, Size)> _renderCarbide(
     (dimensions[0] as num).toDouble(),
     (dimensions[1] as num).toDouble(),
   );
-  final Map<String, dynamic> rect = fixture['root'] as Map<String, dynamic>;
-  final Rect storyRoot = Rect.fromLTWH(
-    (rect['x'] as num).toDouble(),
-    (rect['y'] as num).toDouble(),
-    (rect['width'] as num).toDouble(),
-    (rect['height'] as num).toDouble(),
+  final Rect storyRoot = _rect(fixture['root'] as Map<String, dynamic>);
+  final bool isScene = fidelitySceneStories.contains(component);
+  final Rect crop = fixture['clip'] == null
+      ? storyRoot
+      : _rect(fixture['clip'] as Map<String, dynamic>);
+  // A story can be taller than the viewport; upstream captures its whole root.
+  await tester.binding.setSurfaceSize(
+    Size(
+      viewport.width,
+      viewport.height +
+          (storyRoot.bottom > viewport.height ? storyRoot.bottom : 0),
+    ),
   );
-  await tester.binding.setSurfaceSize(viewport);
+  if (component == 'dialog' || component == 'menu') {
+    // Both stories open with keyboard focus on their first control.
+    final FocusHighlightStrategy previous =
+        FocusManager.instance.highlightStrategy;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy = previous);
+  }
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final Widget root = RepaintBoundary(
     key: key,
@@ -399,7 +412,7 @@ Future<(ui.Image, Size)> _renderCarbide(
                   child: Overlay(
                     initialEntries: <OverlayEntry>[
                       managedOverlayEntry(
-                        builder: (_) => component == 'modal'
+                        builder: (_) => isScene
                             ? child
                             : component == 'tooltip'
                             ? Center(child: root)
@@ -426,42 +439,47 @@ Future<(ui.Image, Size)> _renderCarbide(
   );
   await tester.pump(const Duration(milliseconds: 16));
   await tester.pump(const Duration(milliseconds: 300));
+  await settleFidelityStory(tester, component);
   final Size controlSize = fidelityControlSize(tester, component, child);
   debugPrint(
     'FIDELITY-SIZE $component $themeSlug ${controlSize.width.toStringAsFixed(6)} ${controlSize.height.toStringAsFixed(6)}',
   );
   final RenderRepaintBoundary boundary =
-      (component == 'modal' ? scene : key).currentContext!.findRenderObject()!
+      (isScene ? scene : key).currentContext!.findRenderObject()!
           as RenderRepaintBoundary;
   final ui.Image rendered = (await tester.runAsync<ui.Image>(
     () => boundary.toImage(pixelRatio: 2),
   ))!;
-  if (component != 'modal') return (rendered, controlSize);
-  // Storybook screenshots #storybook-root, a 48px launcher-sized rectangle,
-  // even though its open modal paints across the viewport. Keep that original
-  // crop; also retain the full scene so humans can inspect the complete form.
-  await _writePng(tester, rendered, '$_outDir/modal_full_$themeSlug.png');
+  if (!isScene) return (rendered, controlSize);
+  if (component == 'modal') {
+    // This reference is #storybook-root, a 48px launcher-sized rectangle, even
+    // though the open modal paints across the viewport. Keep that original
+    // crop; also retain the full scene so humans can inspect the complete form.
+    await _writePng(tester, rendered, '$_outDir/modal_full_$themeSlug.png');
+  }
   final ui.PictureRecorder recorder = ui.PictureRecorder();
   Canvas(recorder).drawImageRect(
     rendered,
-    Rect.fromLTWH(
-      storyRoot.left * 2,
-      storyRoot.top * 2,
-      storyRoot.width * 2,
-      storyRoot.height * 2,
-    ),
-    Rect.fromLTWH(0, 0, storyRoot.width * 2, storyRoot.height * 2),
+    Rect.fromLTWH(crop.left * 2, crop.top * 2, crop.width * 2, crop.height * 2),
+    Rect.fromLTWH(0, 0, crop.width * 2, crop.height * 2),
     Paint(),
   );
   final ui.Picture picture = recorder.endRecording();
   final ui.Image cropped = await picture.toImage(
-    (storyRoot.width * 2).ceil(),
-    (storyRoot.height * 2).ceil(),
+    (crop.width * 2).ceil(),
+    (crop.height * 2).ceil(),
   );
   picture.dispose();
   rendered.dispose();
   return (cropped, controlSize);
 }
+
+Rect _rect(Map<String, dynamic> bounds) => Rect.fromLTWH(
+  (bounds['x'] as num).toDouble(),
+  (bounds['y'] as num).toDouble(),
+  (bounds['width'] as num).toDouble(),
+  (bounds['height'] as num).toDouble(),
+);
 
 Future<ui.Image> _decodePng(WidgetTester tester, Uint8List bytes) async {
   return (await tester.runAsync<ui.Image>(() async {

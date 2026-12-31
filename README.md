@@ -156,7 +156,7 @@ code snippets and application-supplied context.
   generated artifacts are checked in CI.
 
 <!-- carbide-readme:fidelity:start -->
-**33 curated default stories** compare selected families with committed upstream Carbon Storybook images. Their 24×24 luminance-grid scores, control dimensions, token colors and state contracts detect reviewed drift; they do not establish pixel identity or all-variant coverage. Other family specimens use Linux golden regression baselines and behavior/accessibility tests. The [parity matrix](docs/carbon-parity.md) records these distinct tiers and implementation boundaries.
+**46 curated default stories** compare selected families with committed upstream Carbon Storybook images. Their 24×24 luminance-grid scores, control dimensions, token colors and state contracts detect reviewed drift; they do not establish pixel identity or all-variant coverage. Other family specimens use Linux golden regression baselines and behavior/accessibility tests. The [parity matrix](docs/carbon-parity.md) records these distinct tiers and implementation boundaries.
 <!-- carbide-readme:fidelity:end -->
 
 ## Principles

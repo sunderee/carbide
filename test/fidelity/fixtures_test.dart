@@ -30,7 +30,7 @@ Future<void> _story(
                 child: Overlay(
                   initialEntries: <OverlayEntry>[
                     managedOverlayEntry(
-                      builder: (_) => slug == 'modal'
+                      builder: (_) => fidelitySceneStories.contains(slug)
                           ? fidelityBuilders[slug]!()
                           : Align(
                               alignment: Alignment.topLeft,
@@ -58,8 +58,8 @@ Future<void> _story(
 
 void main() {
   test(
-    'all 33 curated components have one fixture',
-    () => expect(fidelityBuilders.length, 33),
+    'all 46 curated components have one fixture',
+    () => expect(fidelityBuilders.length, 46),
   );
   testWidgets('tree fixture includes its visible label', (tester) async {
     await _story(tester, 'tree-view', () {
@@ -231,6 +231,137 @@ void main() {
       expect(group.value, 1);
       expect(group.legend, 'Radio Button group');
       expect(group.helperText, 'Helper text');
+    });
+  });
+  testWidgets('Dialog story is the open modal with its complete form', (
+    tester,
+  ) async {
+    await _story(tester, 'dialog', () {
+      final CarbonDialog dialog = tester.widget(find.byType(CarbonDialog));
+      expect(dialog.open, isTrue);
+      expect(dialog.modal, isTrue);
+      for (final String label in <String>[
+        'Toggle open',
+        'Configure dialog settings',
+        'Modal Dialog Example',
+        'Name',
+        'Region',
+        'Cancel',
+        'Save',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.textContaining('Elit hic at labore'), findsNWidgets(8));
+    });
+  });
+  testWidgets('UIShell story keeps its navigation and three actions', (
+    tester,
+  ) async {
+    await _story(tester, 'ui-shell', () {
+      for (final String label in <String>[
+        'Link 1',
+        'Link 2',
+        'Link 3',
+        'Link 4',
+      ]) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.byType(CarbonHeaderGlobalAction), findsNWidgets(3));
+      expect(tester.getTopLeft(find.byType(CarbonHeader)), Offset.zero);
+    });
+  });
+  testWidgets('Menu story starts focused with its submenu closed', (
+    tester,
+  ) async {
+    await _story(tester, 'menu', () {
+      expect(tester.getTopLeft(find.byType(CarbonMenu)), const Offset(8, 8));
+      expect(
+        Focus.of(tester.element(find.text('Share with'))).hasFocus,
+        isTrue,
+      );
+      expect(find.text('Organization'), findsNothing);
+      expect(find.byType(CarbonMenuItemDivider), findsNWidgets(4));
+    });
+  });
+  testWidgets('Popover story is open below its 32px trigger', (tester) async {
+    await _story(tester, 'popover', () {
+      expect(find.text('Available storage'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(fidelityPopoverContent)).dy,
+        greaterThan(138),
+      );
+    });
+  });
+  test('Contained list story repeats four lists of eight items', () {
+    final Column lists = fidelityBuilders['contained-list']!() as Column;
+    expect(lists.children.whereType<CarbonContainedList>().length, 4);
+    expect(
+      lists.children.whereType<CarbonContainedList>().every(
+        (CarbonContainedList list) =>
+            list.children.length == 8 &&
+            list.size == CarbonContainedListSize.lg,
+      ),
+      isTrue,
+    );
+  });
+  testWidgets('closed Toggletip and AILabel stories hide their callouts', (
+    tester,
+  ) async {
+    await _story(tester, 'toggletip', () {
+      expect(find.text('Toggletip label'), findsOneWidget);
+      expect(find.text('Link action'), findsNothing);
+    });
+    await _story(tester, 'ai-label', () {
+      expect(find.text('AI'), findsOneWidget);
+      expect(find.text('AI Explained'), findsNothing);
+    });
+  });
+  testWidgets('field stories keep their upstream labels and values', (
+    tester,
+  ) async {
+    await _story(tester, 'time-picker', () {
+      expect(find.text('Select a time'), findsOneWidget);
+      expect(find.text('AM'), findsOneWidget);
+      expect(find.text('Time zone 1'), findsOneWidget);
+    });
+    await _story(tester, 'text-area', () {
+      expect(find.text('0/500'), findsOneWidget);
+      expect(find.text('TextArea helper text'), findsOneWidget);
+    });
+    await _story(tester, 'password-input', () {
+      expect(find.text('Use at least 8 characters'), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).obscureText,
+        isTrue,
+      );
+    });
+    await _story(tester, 'file-uploader', () {
+      expect(find.text('Upload files'), findsOneWidget);
+      expect(find.text('Add file'), findsOneWidget);
+    });
+  });
+  testWidgets('PaginationNav story shows page 1 of 25', (tester) async {
+    await _story(tester, 'pagination-nav', () {
+      final CarbonPaginationNav nav = tester.widget(
+        find.byType(CarbonPaginationNav),
+      );
+      expect(nav.page, 0);
+      expect(nav.totalItems, 25);
+      expect(find.text('8'), findsOneWidget);
+      expect(find.text('9'), findsNothing);
+      expect(find.text('25'), findsOneWidget);
+    });
+  });
+  testWidgets('IconButton story is the large primary Edit button', (
+    tester,
+  ) async {
+    await _story(tester, 'icon-button', () {
+      final CarbonIconButton button = tester.widget(
+        find.byType(CarbonIconButton),
+      );
+      expect(button.kind, CarbonButtonKind.primary);
+      expect(button.size, CarbonButtonSize.lg);
+      expect(button.label, 'Custom label');
     });
   });
   test('ProgressIndicator fixture retains optional and invalid labels', () {
