@@ -6,17 +6,27 @@
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   react/src/components/*/*.Skeleton.tsx and DataTableSkeleton
 //   styles/scss/components/skeleton-styles/_skeleton-styles.scss
+//   styles/scss/components/data-table/skeleton/_data-table-skeleton.scss
+//   styles/scss/components/data-table/_data-table.scss
+//   styles/scss/components/data-table/action/_data-table-action.scss
 //
 // Component-specific loading skeletons, composed from CarbonSkeleton. Each
 // mimics the footprint of its component (a label + field bar, a selection
 // control, or a structural grid of shimmer cells).
 
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter/widgets.dart';
 
-import '../../theme/carbon_layer.dart';
 import '../../foundations/layout.dart';
+import '../../foundations/typography.dart';
+import '../../theme/carbon_layer.dart';
+import '../../theme/carbon_theme.dart';
+import '../../theme/carbon_theme_data.dart';
+import '../data_table/carbon_data_table.dart' show CarbonTableSize;
 import '../form/carbon_form.dart' show CarbonFieldSize;
 import 'carbon_skeleton.dart';
+import 'carbon_skeleton_shapes.dart' show CarbonButtonSkeleton;
 
 // A label placeholder bar (label-01 line) used above form fields.
 Widget _label() => const CarbonSkeleton(width: 75, height: 14);
@@ -458,12 +468,45 @@ class CarbonStructuredListSkeleton extends StatelessWidget {
 }
 
 /// A loading placeholder for a data table.
+///
+/// By default it stands in for a table with a title, a description and a
+/// toolbar: header bars, a toolbar region, a header row and [rowCount] body
+/// rows. Turn off the regions the loaded table does not have, and pass its
+/// [size] and [zebra], so nothing moves when the data arrives.
+///
+/// Rows have the same heights, dividers and striping as a `CarbonDataTable`.
+/// Bars are 64×16 and shrink in columns too narrow for them. The width must be
+/// bounded.
+///
+/// The bars are hidden from assistive technology. Only the toolbar region's
+/// [toolbarLabel] and any [headers] are announced.
+///
+/// ```dart
+/// loading
+///     ? const CarbonDataTableSkeleton(
+///         showToolbar: false,
+///         columnCount: 2,
+///         headers: <String>['Name', 'Status'],
+///       )
+///     : CarbonDataTable(
+///         title: 'Routines',
+///         description: 'Nightly jobs',
+///         columns: columns,
+///         rows: rows,
+///       )
+/// ```
 class CarbonDataTableSkeleton extends StatelessWidget {
   /// Creates a data-table skeleton.
   const CarbonDataTableSkeleton({
     super.key,
     this.rowCount = 5,
-    this.columnCount = 4,
+    this.columnCount = 5,
+    this.headers,
+    this.showHeader = true,
+    this.showToolbar = true,
+    this.toolbarLabel = 'data table toolbar',
+    this.size = CarbonTableSize.lg,
+    this.zebra = false,
   });
 
   /// The number of body rows.
@@ -472,34 +515,242 @@ class CarbonDataTableSkeleton extends StatelessWidget {
   /// The number of columns.
   final int columnCount;
 
+  /// Column labels shown in the header row instead of shimmer bars.
+  ///
+  /// [columnCount] still sets the number of columns: extra labels are ignored
+  /// and columns without a label stay blank.
+  final List<String>? headers;
+
+  /// Whether to show placeholders for the table's title and description.
+  final bool showHeader;
+
+  /// Whether to show a placeholder for the table's toolbar.
+  final bool showToolbar;
+
+  /// The accessible name of the toolbar region.
+  ///
+  /// Supply a localized name in apps that are not in English. An empty name
+  /// leaves the region out of the semantics tree.
+  final String toolbarLabel;
+
+  /// The row height, matching the table this stands in for.
+  final CarbonTableSize size;
+
+  /// Whether even rows are tinted.
+  final bool zebra;
+
   @override
-  Widget build(BuildContext context) =>
-      _SkeletonGrid(rowCount: rowCount, columnCount: columnCount, header: true);
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: CarbonLayer.of(context).layer,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (showHeader) const _TableSkeletonTitle(),
+          if (showToolbar) _TableSkeletonToolbar(label: toolbarLabel),
+          _TableSkeletonHeaderRow(
+            columnCount: columnCount,
+            headers: headers,
+            size: size,
+          ),
+          for (int row = 0; row < rowCount; row++)
+            _TableSkeletonBodyRow(
+              columnCount: columnCount,
+              size: size,
+              // CSS counts rows from 1, so its even rows are odd indices.
+              tinted: zebra && row.isOdd,
+              isLast: row == rowCount - 1,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
-/// A grid of shimmer cells shared by the table and structured-list skeletons.
-class _SkeletonGrid extends StatelessWidget {
-  const _SkeletonGrid({
-    required this.rowCount,
-    required this.columnCount,
-    this.header = false,
-  });
+/// The title (120×24) and description (160×16) bars above the table.
+class _TableSkeletonTitle extends StatelessWidget {
+  const _TableSkeletonTitle();
 
-  final int rowCount;
-  final int columnCount;
-  final bool header;
-
-  Widget _row({required bool isHeader}) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 1),
-    child: Row(
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(
+      CarbonSpacing.spacing05,
+      CarbonSpacing.spacing05,
+      CarbonSpacing.spacing05,
+      CarbonSpacing.spacing06,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        for (int c = 0; c < columnCount; c++) ...<Widget>[
-          if (c > 0) const SizedBox(width: CarbonSpacing.spacing05),
-          Expanded(child: CarbonSkeleton(height: isHeader ? 16 : 14)),
-        ],
+        CarbonSkeleton(width: 120, height: 24),
+        SizedBox(height: CarbonSpacing.spacing03),
+        CarbonSkeleton(width: 160, height: 16),
       ],
     ),
   );
+}
+
+/// The toolbar region with its trailing action placeholder.
+///
+/// Upstream gives the placeholder the `btn--sm` class, but that class no
+/// longer sets a height: the button fills the 48px toolbar at every table
+/// size.
+class _TableSkeletonToolbar extends StatelessWidget {
+  const _TableSkeletonToolbar({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    const Widget action = Align(
+      alignment: AlignmentDirectional.centerEnd,
+      heightFactor: 1,
+      child: CarbonButtonSkeleton(),
+    );
+    if (label.isEmpty) return action;
+    return Semantics(
+      container: true,
+      role: SemanticsRole.region,
+      label: label,
+      child: action,
+    );
+  }
+}
+
+/// The header row: column labels, or shimmer bars when there are none.
+class _TableSkeletonHeaderRow extends StatelessWidget {
+  const _TableSkeletonHeaderRow({
+    required this.columnCount,
+    required this.headers,
+    required this.size,
+  });
+
+  final int columnCount;
+  final List<String>? headers;
+  final CarbonTableSize size;
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    final List<String>? labels = headers;
+    final Widget cells = _TableSkeletonCells(
+      columnCount: columnCount,
+      minHeight: size.height,
+      cellBuilder: (int column) => labels == null
+          ? const _TableSkeletonBar()
+          : Text(
+              column < labels.length ? labels[column] : '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CarbonTypeStyles.headingCompact01.copyWith(
+                color: theme.textPrimary,
+              ),
+            ),
+    );
+    return ColoredBox(
+      color: CarbonLayer.of(context).layerAccent,
+      // Upstream swaps the two skeleton colors in header cells, so the bars
+      // stand out from the accent fill.
+      child: CarbonTheme(
+        data: theme.copyWith(
+          skeletonBackground: theme.skeletonElement,
+          skeletonElement: theme.skeletonBackground,
+        ),
+        child: cells,
+      ),
+    );
+  }
+}
+
+/// A body row of shimmer bars with the table's divider and zebra fill.
+class _TableSkeletonBodyRow extends StatelessWidget {
+  const _TableSkeletonBodyRow({
+    required this.columnCount,
+    required this.size,
+    required this.tinted,
+    required this.isLast,
+  });
+
+  final int columnCount;
+  final CarbonTableSize size;
+  final bool tinted;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonLayerTokens layer = CarbonLayer.of(context);
+    // As in CarbonDataTable, the 1px divider sits below the row height and is
+    // transparent on the last row.
+    return Container(
+      decoration: BoxDecoration(
+        color: tinted ? layer.layerAccent : layer.layer,
+        border: Border(
+          bottom: BorderSide(
+            color: isLast ? const Color(0x00000000) : layer.borderSubtle,
+          ),
+        ),
+      ),
+      child: _TableSkeletonCells(
+        columnCount: columnCount,
+        minHeight: size.height,
+        cellBuilder: (_) => const _TableSkeletonBar(),
+      ),
+    );
+  }
+}
+
+/// Equal-width table cells, at least [minHeight] tall.
+class _TableSkeletonCells extends StatelessWidget {
+  const _TableSkeletonCells({
+    required this.columnCount,
+    required this.minHeight,
+    required this.cellBuilder,
+  });
+
+  final int columnCount;
+  final double minHeight;
+  final Widget Function(int column) cellBuilder;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: minHeight),
+    child: Row(
+      children: <Widget>[
+        for (int column = 0; column < columnCount; column++)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: CarbonSpacing.spacing05,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1,
+                child: cellBuilder(column),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The 64×16 bar that stands in for a cell's content.
+class _TableSkeletonBar extends StatelessWidget {
+  const _TableSkeletonBar();
+
+  @override
+  Widget build(BuildContext context) =>
+      const CarbonSkeleton(width: 64, height: 16);
+}
+
+/// The grid of full-width shimmer cells of the structured-list skeleton.
+class _SkeletonGrid extends StatelessWidget {
+  const _SkeletonGrid({required this.rowCount, required this.columnCount});
+
+  final int rowCount;
+  final int columnCount;
 
   @override
   Widget build(BuildContext context) {
@@ -507,12 +758,18 @@ class _SkeletonGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (header) ...<Widget>[
-          SizedBox(height: 40, child: Center(child: _row(isHeader: true))),
-          const SizedBox(height: CarbonSpacing.spacing03),
-        ],
         for (int r = 0; r < rowCount; r++)
-          SizedBox(height: 40, child: Center(child: _row(isHeader: false))),
+          SizedBox(
+            height: 40,
+            child: Row(
+              children: <Widget>[
+                for (int c = 0; c < columnCount; c++) ...<Widget>[
+                  if (c > 0) const SizedBox(width: CarbonSpacing.spacing05),
+                  const Expanded(child: CarbonSkeleton(height: 14)),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }

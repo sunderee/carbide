@@ -90,16 +90,6 @@ void main() {
       );
       expect(find.byType(CarbonSkeleton), findsOneWidget);
     });
-
-    testWidgets('a data table skeleton fills header + body cells', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        _host(const CarbonDataTableSkeleton(rowCount: 3, columnCount: 4)),
-      );
-      // header (4) + 3 rows × 4 columns = 16 cells.
-      expect(find.byType(CarbonSkeleton), findsNWidgets(16));
-    });
   });
 
   group('variants', () {
@@ -175,15 +165,6 @@ void main() {
           ),
         );
         expect(find.byType(CarbonSkeleton), findsNWidgets(rows * columns));
-
-        // The data table adds one header row.
-        await tester.pumpWidget(
-          _host(CarbonDataTableSkeleton(rowCount: rows, columnCount: columns)),
-        );
-        expect(
-          find.byType(CarbonSkeleton),
-          findsNWidgets((rows + 1) * columns),
-        );
       }
     });
 
@@ -218,6 +199,9 @@ void main() {
       // label or an action into the semantics tree.
       final SemanticsHandle handle = tester.ensureSemantics();
       for (final MapEntry<String, Widget> entry in all.entries) {
+        // The data table skeleton names its toolbar region, as upstream does;
+        // data_table_skeleton_test.dart covers its semantics.
+        if (entry.value is CarbonDataTableSkeleton) continue;
         await tester.pumpWidget(_host(entry.value));
         final Iterable<SemanticsNode> leaked = tester.semantics
             .simulatedAccessibilityTraversal()
@@ -271,7 +255,7 @@ void main() {
         builder: (BuildContext context) => stack(320, const <Widget>[
           CarbonTabsSkeleton(count: 3),
           CarbonAccordionSkeleton(count: 3),
-          CarbonDataTableSkeleton(rowCount: 3, columnCount: 3),
+          CarbonStructuredListSkeleton(rowCount: 3),
         ]),
       );
     });

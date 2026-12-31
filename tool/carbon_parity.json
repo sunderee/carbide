@@ -733,7 +733,7 @@
         "CarbonDataTableSkeleton"
       ],
       "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "note": "Header bars, a labelled toolbar region, all five sizes, zebra striping and optional header labels are implemented. Row heights, dividers and vertical centring follow CarbonDataTable. Header labels are strings, and the placeholder rows expose no table semantics."
     },
     "DatePicker": {
       "state": "Present",

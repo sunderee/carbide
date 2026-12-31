@@ -215,6 +215,23 @@
   readers still hear the name once. The name now ends at least 4px before the
   status icons, which leaves room for its focus outline. A row with a truncated
   name needs an `Overlay` ancestor, as described for `CarbonTreeView` above.
+- **Changed defaults:** `CarbonDataTableSkeleton` is now a port of Carbon
+  v11.123.0's `DataTableSkeleton` (#470). By default it shows title and
+  description bars, a 48px toolbar region with a button placeholder, 5 columns
+  instead of 4, and `lg` rows (48px plus the table's 1px divider) instead of
+  40px ones. Cells are 64×16 bars instead of full-width ones, on the table's
+  own fills and dividers. The new `showHeader`, `showToolbar`, `size`, `zebra`
+  and `headers` match the skeleton to the table that replaces it. The toolbar
+  region is announced as "data table toolbar"; localize it with `toolbarLabel`.
+  The constructor stays source compatible. To migrate:
+  - If the loaded table has no title or toolbar, pass `showHeader: false` and
+    `showToolbar: false`.
+  - If you relied on 4 columns, pass `columnCount: 4`.
+  - For rows close to the old height, pass `size: CarbonTableSize.md`.
+  - The full-width bars have no replacement in this widget;
+    `CarbonStructuredListSkeleton` still draws them.
+  - Update goldens, and tests that count `CarbonSkeleton` widgets or expect the
+    skeleton to have no semantics.
 
 ## 0.5.0
 
