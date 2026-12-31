@@ -108,6 +108,18 @@ gives every row a button named "AI Show information".
 Reading and Tab order within a row is AI label, expansion, selection, then the
 cells, in LTR and RTL.
 
+## Pointer focus
+
+Clicking or tapping a checkbox, radio button, toggle, selectable tag, selectable
+tile or radio tile focuses it, as in Carbon, where the browser focuses the
+input. Read-only controls take focus too; disabled ones do not. Tab and the
+arrow keys then continue from that control.
+
+The focus ring marks keyboard focus only. A click or tap leaves it off, and
+hides it on a control that already had keyboard focus; the next key other than a
+modifier shows it. Carbon's stylesheets use `:focus`, so Carbon also draws the
+ring after a click. Custom controls opt in with `CarbonInteraction.focusOnTap`.
+
 ## Tree views
 
 A `CarbonTreeView` row always exposes its full label as its accessible name,
