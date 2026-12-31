@@ -8,10 +8,10 @@
 // and a manifest at test/fidelity/references/manifest.json.
 
 import { chromium } from 'playwright';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, copyFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
-import {versionFromWelcome, validateCapture} from './capture_metadata.mjs';
+import {versionFromWelcome, validateCapture, selectStories, mergeManifest} from './capture_metadata.mjs';
 import { dirname, join } from 'node:path';
 
 const BASE =
@@ -22,9 +22,13 @@ const pin = JSON.parse(readFileSync(new URL('../carbon_reference.lock.json', imp
 // Carbon Storybook theme globals.
 const THEMES = ['white', 'g10', 'g90', 'g100'];
 
-const { stories } = JSON.parse(
+const { stories: allStories } = JSON.parse(
   readFileSync(new URL('./stories.json', import.meta.url)),
 );
+// ONLY=slug,slug captures new or changed stories and keeps every other
+// reference with its own capture provenance.
+const partial = Boolean(process.env.ONLY);
+const stories = selectStories(allStories, process.env.ONLY);
 
 let browser;
 try {
@@ -54,15 +58,22 @@ try {
       try {
         await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 });
         const root = page.locator('#storybook-root');
-        await root.waitFor({ state: 'visible', timeout: 15000 });
+        // Overlay stories paint outside the root, which can even be 0px tall.
+        const clip = story.fixture?.clip;
+        await root.waitFor({ state: clip ? 'attached' : 'visible', timeout: 15000 });
         // Let fonts/animations settle.
         await page.waitForTimeout(700);
-        const box = await root.boundingBox();
-        if (!box || box.width < 2 || box.height < 2) {
-          throw new Error('empty #storybook-root');
-        }
         mkdirSync(dirname(out), { recursive: true });
-        await root.screenshot({ path: out });
+        if (clip) {
+          await page.locator(story.fixture.target).first().waitFor({ state: 'visible', timeout: 15000 });
+          await page.screenshot({ path: out, clip });
+        } else {
+          const box = await root.boundingBox();
+          if (!box || box.width < 2 || box.height < 2) {
+            throw new Error('empty #storybook-root');
+          }
+          await root.screenshot({ path: out });
+        }
         results.push({ component: story.component, theme, ok: true });
         console.log(`OK   ${story.component} ${theme}`);
       } catch (err) {
@@ -90,24 +101,23 @@ try {
     imageSha256[relative] = createHash('sha256').update(readFileSync(source)).digest('hex');
   }
   mkdirSync(OUT, { recursive: true });
-  writeFileSync(
-    join(OUT, 'manifest.json'),
-    JSON.stringify(
-      {
-        source: BASE,
-        capturedAt: new Date().toISOString(),
-        carbonReactVersion,
-        themes: THEMES,
-        stories,
-        results,
-        captures: [{capturedAt: new Date().toISOString(), carbonReactVersion, versionBasis: 'Version observed in deployed Carbon Welcome story', components: stories.map(s => s.component)}],
-        referenceReview: {carbonCommit: pin.carbonCommit, carbonReactVersion, reviewedAt: new Date().toISOString()},
-        imageSha256,
-      },
-      null,
-      2,
-    ) + '\n',
-  );
+  const manifestPath = join(OUT, 'manifest.json');
+  const capturedAt = new Date().toISOString();
+  const batch = {
+    source: BASE,
+    capturedAt,
+    carbonReactVersion,
+    themes: THEMES,
+    stories,
+    results,
+    captures: [{capturedAt, carbonReactVersion, versionBasis: 'Version observed in deployed Carbon Welcome story', components: stories.map(s => s.component)}],
+    referenceReview: {carbonCommit: pin.carbonCommit, carbonReactVersion, reviewedAt: capturedAt},
+    imageSha256,
+  };
+  const manifest = partial && existsSync(manifestPath)
+    ? mergeManifest(JSON.parse(readFileSync(manifestPath)), batch)
+    : batch;
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   console.log(`\n${ok}/${results.length} references captured -> ${OUT}`);
 
 } finally {
