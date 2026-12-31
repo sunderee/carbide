@@ -25,6 +25,9 @@ SHA-256 image hashes. A missing/unknown version or partial capture fails.
 # Local Playwright (simplest):
 tool/fidelity/capture.sh
 
+# Only new or changed stories; other references and provenance are kept:
+ONLY=dialog,menu tool/fidelity/capture.sh
+
 # Or fully hermetic, version-matched Docker image:
 docker run --rm -v "$PWD":/work -w /work/tool/fidelity \
   -e HOME=/work/tool/fidelity -e OUT=/work/test/fidelity/references \
@@ -44,12 +47,18 @@ and unreviewed pin changes fail. Patch differences within a minor are allowed.
 Run `dart run tool/check_reference_freshness.dart` and
 `python3 tool/check_reference_images.py` before committing.
 
-The December 2026 batch recaptured all 33 curated stories, including the two
-loading animations, from the deployed 1.123.0 Storybook in one run. Each batch
+The first December 2026 batch recaptured the original 33 curated stories,
+including the two loading animations, from the deployed 1.123.0 Storybook in one run. Each batch
 records the version observed in the deployed Welcome story and must be reviewed
 before its images are committed. When reviewing a batch, compare the new images
 with the committed ones: unchanged story renders reproduce byte for byte, so
 only changed stories and animation phases appear in the diff.
+
+A second batch added 13 stories (#474): Dialog, UIShell, TimePicker, TextArea,
+FileUploader, Menu, Popover, Toggletip, AILabel, ContainedList, PaginationNav,
+IconButton and PasswordInput. PageHeader has no curated story. The only
+deprecated PageHeader story at 1.123.0 is a migration notice without the band
+that `CarbonPageHeader` implements, and the compound header is tracked in #476.
 
 ## 2. Compare (offline, runs in CI)
 
@@ -59,7 +68,7 @@ same `component` slug) and writes a side-by-side
 `Carbon | Carbide` image to `test/fidelity/comparisons/<component>_<theme>.png`.
 CI uploads those as an artifact on every PR.
 
-**This is a coarse drift gate over 33 curated default stories.** The metric is
+**This is a coarse drift gate over 46 curated default stories.** The metric is
 mean absolute luminance difference on a 24×24 grid, not SSIM or pixel identity.
 Each entry records all four measured Linux scores, their maximum, a stated
 margin and a machine-readable rationale. Every rendered control also has a
@@ -76,12 +85,18 @@ and browser contracts until additional upstream stories are promoted.
 
 ## Matching fixtures
 
-Each of the 33 entries records its pinned story source, capture viewport, root
+Each of the 46 entries records its pinned story source, capture viewport, root
 bounds and audit finding in `stories.json`. The fixtures share their builders
 with anatomy tests, so the comparison cannot silently substitute another
 component or lose a selected/disabled state. The 1280×720 capture environment,
 Plex typography, full story-root width and decorators are reproduced; reference
 images remain unchanged when only a Carbide fixture is corrected.
+
+Some stories paint outside `#storybook-root`, which can even be 0px tall. Their
+fixtures set `clip`, the captured viewport rectangle, and `target`, the selector
+that must be visible before capture. Dialog, UIShell, Menu and Popover use this.
+A new overlay story should set a `clip`. Add any story that paints through the
+Overlay to `fidelitySceneStories`, or the harness leaves the overlay out.
 
 The existing Modal reference is a 48px story-root crop across the open dialog.
 The harness also writes `modal_full_<theme>.png` for complete form review; the
@@ -95,7 +110,8 @@ so failed cases are available for review.
 
 1. Add the component/story id and its `fixture` source, viewport, root bounds
    and audit finding to `stories.json` (ids are in Storybook's `index.json`).
-2. Capture only the new or changed upstream story; preserve unchanged references.
+2. Capture only the new or changed upstream story with `ONLY=<slug>`; preserve
+   unchanged references.
 3. Add its matching builder to `fidelityBuilders` in
    `test/fidelity/support/fixtures.dart` and independent anatomy/state checks.
 4. Measure all four themes on Linux using the emitted `FIDELITY-SCORE` and

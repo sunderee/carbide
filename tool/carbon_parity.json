@@ -522,8 +522,9 @@
       "apis": [
         "CarbonAILabel"
       ],
-      "tier": "golden-locked",
-      "note": "Popover body/actions are caller-supplied content rather than separate React sections."
+      "tier": "curated story",
+      "note": "Popover body/actions are caller-supplied content rather than separate React sections.",
+      "story": "ai-label"
     },
     "AISkeleton": {
       "state": "Present",
@@ -670,8 +671,9 @@
       "apis": [
         "CarbonContainedList"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "contained-list"
     },
     "ContentSwitcher": {
       "state": "Partial",
@@ -764,8 +766,9 @@
       "apis": [
         "CarbonDialog"
       ],
-      "tier": "golden-locked",
-      "note": "Controlled Flutter dialog with caller-composed sections and modal/nonmodal focus policy."
+      "tier": "curated story",
+      "note": "Controlled Flutter dialog with caller-composed sections and modal/nonmodal focus policy.",
+      "story": "dialog"
     },
     "Dropdown": {
       "state": "Present",
@@ -801,8 +804,9 @@
       "apis": [
         "CarbonFileUploader"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "file-uploader"
     },
     "FluidComboBox": {
       "state": "Consolidated",
@@ -986,8 +990,9 @@
       "apis": [
         "CarbonIconButton"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "icon-button"
     },
     "IconIndicator": {
       "state": "Present",
@@ -1076,8 +1081,9 @@
       "apis": [
         "CarbonMenu"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "menu"
     },
     "MenuButton": {
       "state": "Present",
@@ -1214,24 +1220,27 @@
       "apis": [
         "CarbonPaginationNav"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "pagination-nav"
     },
     "PasswordInput": {
       "state": "Present",
       "apis": [
         "CarbonPasswordInput"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition. Sizes xs (24px) to lg (48px) are supported.",
+      "story": "password-input"
     },
     "Popover": {
       "state": "Present",
       "apis": [
         "CarbonPopover"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "popover"
     },
     "PrimaryButton": {
       "state": "Consolidated",
@@ -1469,8 +1478,9 @@
       "apis": [
         "CarbonTextArea"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "text-area"
     },
     "TextInput": {
       "state": "Present",
@@ -1513,8 +1523,9 @@
       "apis": [
         "CarbonTimePicker"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "time-picker"
     },
     "TimePickerSelect": {
       "state": "Present",
@@ -1556,8 +1567,9 @@
       "apis": [
         "CarbonToggletip"
       ],
-      "tier": "golden-locked",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition."
+      "tier": "curated story",
+      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "story": "toggletip"
     },
     "Tooltip": {
       "state": "Present",
@@ -1592,8 +1604,9 @@
         "CarbonSkipToContent",
         "CarbonSwitcher"
       ],
-      "tier": "golden-locked",
-      "note": "Header/navigation/switcher/skip controls are Flutter composition; React HeaderContainer state and auxiliary DOM wrappers become caller state and widgets."
+      "tier": "curated story",
+      "note": "Header/navigation/switcher/skip controls are Flutter composition; React HeaderContainer state and auxiliary DOM wrappers become caller state and widgets.",
+      "story": "ui-shell"
     },
     "UnorderedList": {
       "state": "Present",

@@ -7,6 +7,10 @@
   and #477 land. ADR 0002 records `enable-v12-autoalign`: the pickers and
   overflow menu keep their automatic placement, and the popover family keeps
   `autoAlign: false` until v12 (#447).
+- Compare 13 more families with captured Carbon React 1.123.0 stories (#474):
+  AILabel, ContainedList, Dialog, FileUploader, IconButton, Menu, PaginationNav,
+  PasswordInput, Popover, TextArea, TimePicker, Toggletip and UIShell. The parity
+  matrix now lists them as curated stories.
 - Regenerate icons and pictograms from Carbon v11.123.0 (#445): 15 new icons
   (2,788 in total) and 8 new pictograms (1,584 in total).
 - Deprecate `CarbonIcons.ibmQuantumSafeAdvisor` and
