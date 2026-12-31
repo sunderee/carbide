@@ -580,6 +580,15 @@ final List<_Pair> _highContrastPairs = [
     bg: (t) => t.backgroundInverse,
     floor: _nonText,
   ),
+  // content-switcher/_content-switcher.scss, slug/_slug.scss and
+  // tag/_tag.scss draw border-inverse outlines on normal surfaces.
+  for (final (surface, bg) in _surfaces.take(2))
+    (
+      name: 'borderInverse on $surface',
+      fg: (t) => t.borderInverse,
+      bg: bg,
+      floor: _nonText,
+    ),
   (
     name: 'inverse focus',
     fg: (t) => t.focusInverse,

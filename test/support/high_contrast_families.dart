@@ -28,6 +28,7 @@ const List<String> highContrastFamilies = <String>[
   'time picker',
   'tabs (contained)',
   'content switcher',
+  'ai label',
   'tag',
   'dismissible tag',
   'notification',
@@ -128,6 +129,27 @@ final Map<String, HighContrastScene> highContrastScenes =
               ],
             ),
           ],
+        ]),
+        open: null,
+      ),
+      'outlines': (
+        size: const Size(720, 400),
+        builder: (_) => _columns(<List<Widget>>[
+          for (
+            int level = CarbonLayer.minLevel;
+            level <= CarbonLayer.maxLevel;
+            level++
+          )
+            <Widget>[
+              CarbonLayer(
+                level: level,
+                withBackground: true,
+                child: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: BorderInverseOutlines(),
+                ),
+              ),
+            ],
         ]),
         open: null,
       ),
@@ -240,6 +262,36 @@ final Map<String, HighContrastScene> highContrastScenes =
         open: null,
       ),
     };
+
+/// The controls Carbon outlines with `border-inverse` on normal surfaces.
+class BorderInverseOutlines extends StatelessWidget {
+  /// Creates the outlined controls.
+  const BorderInverseOutlines({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    spacing: 16,
+    children: <Widget>[
+      CarbonContentSwitcher(
+        selectedIndex: 0,
+        onChanged: (_) {},
+        switches: const <CarbonSwitch>[
+          CarbonSwitch(text: 'All'),
+          CarbonSwitch(text: 'Mine'),
+          CarbonSwitch(text: 'New'),
+        ],
+      ),
+      const CarbonAILabel(),
+      CarbonSelectableTag(
+        label: 'Available',
+        selected: false,
+        onChanged: (_) {},
+      ),
+    ],
+  );
+}
 
 /// Hosts [child] with the high-contrast preference on, in an [Overlay].
 Widget highContrastHost({
