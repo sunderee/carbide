@@ -10,6 +10,7 @@
     "test/components/content_switcher/content_switcher_readability_test.dart",
     "test/components/data_table/carbon_data_table_identity_test.dart",
     "test/components/data_table/carbon_data_table_accessibility_test.dart",
+    "test/components/data_table/carbon_data_table_expand_all_test.dart",
     "test/components/modal/dialog_focus_test.dart",
     "test/components/ui_shell/responsive_shell_test.dart",
     "test/components/pagination/pagination_policy_test.dart",
