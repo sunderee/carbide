@@ -6,7 +6,8 @@
   at the trigger from the first frame (#531). It was drawn at the centre of the
   surface unless `autoAlign` was set. `CarbonToggletip` and `CarbonTooltip` with
   `defaultOpen` are fixed too. Centred popovers and popovers that open later are
-  unchanged.
+  unchanged. As with those, the caret can sit beside a surface much narrower
+  than its trigger (#580).
 - `CarbonTimePickerSelect` widens with the text scale, so its value stays
   visible at 1.3× and above (#530). `width` is now the width at 1.0×, like
   `CarbonTimePicker.periodWidth`: if you already multiply it by the text scale,
