@@ -102,10 +102,16 @@ CarbonModal(
 - **Scrolling.** `CarbonModal` sizes come from `CarbonModalSize`; when
   content exceeds the max height the body scrolls while header and
   footer stay fixed. In `CarbonDialog`, the `CarbonDialogBody` slot owns
-  the scrollable middle row. A shared modal boundary consumes page wheel and
+  the scrollable middle row. Overflowing content fades out and leaves 48px
+  clear above the footer, unless the body is 356px tall or less. A shared modal boundary consumes page wheel and
   drag gestures, including when the overlay is inside a scrollable ancestor.
   The body still scrolls; wheel events at its limit do not scroll the page.
   Non-modal dialogs permit page scrolling and pointer interaction.
+- **Layer.** `CarbonDialogBody` content is one `CarbonLayer` above the dialog
+  surface. Do not wrap it in another `CarbonLayer` to make fields stand out.
+- **Close tooltip.** `CarbonDialogCloseButton` shows its `label` on hover and
+  focus, including the initial focus of a modal dialog. One Escape hides the
+  tooltip and requests close.
 - **Validation.** Validate before closing. Keep the dialog open on
   error, mark the field with `invalid` + `invalidText`, and surface
   server-side failures as a `CarbonInlineNotification` inside the body.

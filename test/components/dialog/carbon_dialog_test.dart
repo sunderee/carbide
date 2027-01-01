@@ -5,6 +5,7 @@
 
 import 'package:carbide/carbide.dart';
 import 'package:carbide/src/utils/dialog_semantics.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart'
     show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -327,6 +328,218 @@ void main() {
         find.descendant(of: scroll, matching: find.byType(Scrollable)),
       );
       expect(state.position.maxScrollExtent, greaterThan(0));
+    });
+  });
+
+  group('layer, close tooltip and body clearance (#533)', () {
+    // Dialog.tsx:DialogBody renders a Layer; DialogCloseButton is an
+    // IconButton with align="left"; _dialog.scss --dialog-scroll-content.
+    Finder tooltip() => find.text('Close');
+
+    Future<void> show(
+      WidgetTester tester, {
+      Widget? body,
+      int layers = 0,
+      TextDirection direction = TextDirection.ltr,
+      VoidCallback? onRequestClose,
+    }) async {
+      Widget dialog = CarbonDialog(
+        open: true,
+        onRequestClose: onRequestClose,
+        children: _slots(onClose: () {}, body: body),
+      );
+      for (int i = 0; i < layers; i++) {
+        dialog = CarbonLayer(child: dialog);
+      }
+      await tester.pumpWidget(
+        _host(Directionality(textDirection: direction, child: dialog)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (int layers, int body) in <(int, int)>[(0, 1), (1, 2), (2, 2)]) {
+      testWidgets('body content is on layer $body of a dialog on $layers', (
+        WidgetTester tester,
+      ) async {
+        await show(
+          tester,
+          layers: layers,
+          body: const CarbonTextInput(labelText: 'Name'),
+        );
+        int levelAt(Type type) =>
+            CarbonLayer.levelOf(tester.element(find.byType(type)));
+        expect(levelAt(CarbonTextInput), body);
+        expect(levelAt(CarbonDialogHeader), layers);
+        expect(
+          find.byWidgetPredicate(
+            (Widget w) =>
+                w is DecoratedBox &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    CarbonLayerTokens.resolve(
+                      CarbonThemeData.white,
+                      layers,
+                    ).layer,
+          ),
+          findsWidgets,
+        );
+      });
+    }
+
+    testWidgets('initial focus shows the tooltip left of the button', (
+      WidgetTester tester,
+    ) async {
+      await show(tester);
+      final Rect button = tester.getRect(find.byType(CarbonDialogCloseButton));
+      final Rect label = tester.getRect(tooltip());
+      expect(label.right, lessThan(button.left));
+      expect(label.center.dy, closeTo(button.center.dy, 0.5));
+    });
+
+    testWidgets('the tooltip moves right when the left has no room', (
+      WidgetTester tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await show(tester, direction: TextDirection.rtl);
+      final Rect button = tester.getRect(find.byType(CarbonDialogCloseButton));
+      expect(tester.getRect(tooltip()).left, greaterThan(button.right));
+    });
+
+    testWidgets('hover shows and hides the tooltip', (
+      WidgetTester tester,
+    ) async {
+      await show(
+        tester,
+        body: CarbonButton(label: 'Save', autofocus: true, onPressed: () {}),
+      );
+      expect(tooltip(), findsNothing);
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(
+        tester.getCenter(find.byType(CarbonDialogCloseButton)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(tooltip(), findsOneWidget);
+      await mouse.moveTo(Offset.zero);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(tooltip(), findsNothing);
+    });
+
+    testWidgets('one Escape hides the tooltip and requests close once', (
+      WidgetTester tester,
+    ) async {
+      int closes = 0;
+      await show(tester, onRequestClose: () => closes++);
+      expect(tooltip(), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(closes, 1);
+      expect(tooltip(), findsNothing);
+      // The dialog stayed open; without a tooltip the next press still counts.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      expect(closes, 2);
+    });
+
+    _a11yTest('the tooltip does not repeat the accessible name', (
+      WidgetTester tester,
+    ) async {
+      await show(tester);
+      expect(tooltip(), findsOneWidget);
+      expect(find.bySemanticsLabel('Close'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Close')).tooltip,
+        isEmpty,
+      );
+    });
+
+    const Key contentKey = ValueKey<String>('content');
+    Widget content(double height) => SizedBox(key: contentKey, height: height);
+    Finder scrollView() => find.descendant(
+      of: find.byType(CarbonDialogBody),
+      matching: find.byType(SingleChildScrollView),
+    );
+    ScrollPosition position(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find.descendant(of: scrollView(), matching: find.byType(Scrollable)),
+        )
+        .position;
+    // The mask is painted by the body's own render object.
+    Finder fade() => find.byType(CarbonDialogBody);
+
+    testWidgets('fitting content keeps 48px below it and is not masked', (
+      WidgetTester tester,
+    ) async {
+      await show(tester, body: content(330));
+      expect(position(tester).maxScrollExtent, 0);
+      expect(
+        tester.getRect(find.byType(CarbonDialogBody)).bottom -
+            tester.getRect(find.byKey(contentKey)).bottom,
+        48,
+      );
+      expect(fade(), isNot(paints..rect()));
+    });
+
+    testWidgets('overflowing content is masked above the footer', (
+      WidgetTester tester,
+    ) async {
+      await show(tester, body: content(1000));
+      final Size body = tester.getSize(find.byType(CarbonDialogBody));
+      expect(body.height, greaterThan(356));
+      // The band spares the surface border and the scrollbar gutter.
+      expect(
+        fade(),
+        paints..rect(
+          rect: Rect.fromLTRB(
+            2,
+            body.height - 80,
+            body.width - 16,
+            body.height - 2,
+          ),
+        ),
+      );
+      // 48px padding plus the 24px last-child margin.
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await tester.pump();
+      expect(
+        tester.getRect(find.byType(CarbonDialogBody)).bottom -
+            tester.getRect(find.byKey(contentKey)).bottom,
+        closeTo(72, 0.001),
+      );
+    });
+
+    testWidgets('the mask follows content and viewport changes', (
+      WidgetTester tester,
+    ) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final ValueNotifier<double> height = ValueNotifier<double>(330);
+      addTearDown(height.dispose);
+      await show(
+        tester,
+        body: ValueListenableBuilder<double>(
+          valueListenable: height,
+          builder: (BuildContext context, double value, Widget? child) =>
+              content(value),
+        ),
+      );
+      expect(fade(), isNot(paints..rect()));
+      height.value = 1000;
+      await tester.pumpAndSettle();
+      expect(fade(), paints..rect());
+      height.value = 330;
+      await tester.pumpAndSettle();
+      expect(fade(), isNot(paints..rect()));
+      expect(position(tester).maxScrollExtent, 0);
+      // --dialog-scroll-content--no-fade: a content box of at most 300px.
+      await tester.binding.setSurfaceSize(const Size(800, 400));
+      await tester.pumpAndSettle();
+      expect(position(tester).maxScrollExtent, greaterThan(0));
+      expect(fade(), isNot(paints..rect()));
     });
   });
 
@@ -669,6 +882,38 @@ void main() {
         afterPump: (WidgetTester tester) async {
           await tester.pumpAndSettle();
         },
+      );
+    });
+
+    testWidgets('scrolling body with fields across themes', (
+      WidgetTester tester,
+    ) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'dialog_scrolling',
+        containsText: true,
+        size: const Size(760, 560),
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => CarbonDialog(
+                open: true,
+                children: _slots(
+                  onClose: () {},
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CarbonSpacing.spacing05,
+                    children: <Widget>[
+                      const CarbonTextInput(labelText: 'Name'),
+                      for (int i = 1; i <= 16; i++) Text('Paragraph $i'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
       );
     });
 

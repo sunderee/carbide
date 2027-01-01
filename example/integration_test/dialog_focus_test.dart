@@ -7,6 +7,7 @@ import 'dart:js_interop';
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +151,32 @@ void main() {
       await _settle(tester);
       expect(_activeName, 'After');
     });
+
+    if (kind == DialogKind.nonModalDialog) {
+      _test('native focus survives hovering Close (#533)', (
+        WidgetTester tester,
+      ) async {
+        await _mount(tester, kind);
+        final Finder close = find.byType(CarbonDialogCloseButton);
+        final TestGesture mouse = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+        );
+        await mouse.addPointer(location: Offset.zero);
+        for (final String name in <String>['After', 'First inside']) {
+          _button(name).focus();
+          await _settle(tester);
+          for (final bool hovered in <bool>[true, false]) {
+            await mouse.moveTo(hovered ? tester.getCenter(close) : Offset.zero);
+            // Outlast the 100ms enter and 300ms leave delays.
+            await Future<void>.delayed(const Duration(milliseconds: 400));
+            await _settle(tester);
+            expect(find.text('Close'), hovered ? findsOneWidget : findsNothing);
+            expect(_activeName, name);
+          }
+        }
+        await mouse.removePointer();
+      });
+    }
 
     if (kind != DialogKind.modal) {
       _test('native ${kind.name}: changing modal mode reconciles live focus', (

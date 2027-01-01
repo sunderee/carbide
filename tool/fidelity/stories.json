@@ -1495,7 +1495,7 @@
     {
       "component": "dialog",
       "storyId": "preview-preview-dialog--modal",
-      "threshold": 0.032957,
+      "threshold": 0.029566,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Dialog/Dialog.stories.js",
@@ -1517,21 +1517,21 @@
           "height": 720
         },
         "target": "dialog[open]",
-        "finding": "Match the open modal story in the full viewport: launcher, header, both fields, eight 16px/24px paragraphs, footer and focused Close. Known differences: Carbide does not raise the fields to the next layer, shows no Close tooltip, and lets body copy run to the footer where upstream keeps 48px of bottom padding."
+        "finding": "Match the open modal story in the full viewport: launcher, header, both fields, eight 16px/24px paragraphs, footer and focused Close. Body fields use the next layer, the focused Close shows its tooltip, and body copy fades out 48px above the footer. Known difference: the tooltip uses the standard 16px padding where upstream's icon tooltip is compact (#535)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "1956f9583bcfbdce863003561f5fe79c36d2f0a9",
         "themes": {
-          "white": 0.022571,
-          "g10": 0.022319,
-          "g90": 0.02102,
-          "g100": 0.022957
+          "white": 0.018925,
+          "g10": 0.019566,
+          "g90": 0.016264,
+          "g100": 0.018929
         },
-        "maximum": 0.022957,
+        "maximum": 0.019566,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",

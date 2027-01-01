@@ -363,7 +363,7 @@
     "CarbonDialogCloseButton": {
       "source": "lib/src/components/dialog/carbon_dialog.dart",
       "kind": "class",
-      "base": "StatelessWidget",
+      "base": "StatefulWidget",
       "visual": true
     },
     "CarbonDialogControls": {

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- `CarbonDialog` matches Carbon's body and close control (#533).
+  - `CarbonDialogBody` content sits one `CarbonLayer` above the dialog surface,
+    so fields stand out from it. Anything in the body that reads the layer
+    changes color with it.
+  - `CarbonDialogCloseButton` shows its `label` in a tooltip on hover and focus.
+    A modal dialog normally focuses Close when it opens, so the tooltip is then
+    visible from the start. One Escape still closes the dialog, and assistive
+    technology still reads the label once. Tests that use `find.text('Close')`
+    can now match the tooltip.
+  - Content that overflows a tall body leaves the last 48px above the footer
+    clear and fades out over the 32px before that. It also has 24px more space
+    at its end. An overflowing body of 356px or less no longer fades, as in
+    Carbon. The size of a dialog is unchanged.
 - The caret of a start- or end-aligned `CarbonPopover` that mounts open points
   at the trigger from the first frame (#531). It was drawn at the centre of the
   surface unless `autoAlign` was set. `CarbonToggletip` and `CarbonTooltip` with
