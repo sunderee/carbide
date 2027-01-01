@@ -65,6 +65,8 @@ class CarbonComboBoxItem<T> {
 /// open popup, preserving the value. Enter without a selectable highlight and
 /// Escape with no popup continue to ancestor form or dialog handlers. The clear
 /// (X) control resets the value; arbitrary filter text is not a selection.
+/// A mouse press focuses the clear control, keeping the menu as it was; Enter
+/// or Space then activates it, and clearing returns focus to the input.
 ///
 /// See the [forms pattern](https://github.com/sunderee/carbide/blob/master/docs/patterns/forms.md#disabled-and-read-only-controls)
 /// for the shared disabled and read-only contract.
@@ -230,6 +232,11 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
   late final TextEditingController _controller;
   late final OwnedFocusNode _focusOwner;
   FocusNode get _focus => _focusOwner.value;
+  final FocusNode _clearFocus = FocusNode(debugLabel: 'CarbonComboBox clear');
+
+  /// Whether the input or its clear control holds focus. Both belong to one
+  /// editing session, so moving between them keeps the menu state.
+  bool get _fieldHasFocus => _focus.hasFocus || _clearFocus.hasFocus;
   int _highlighted = -1;
   List<CarbonComboBoxItem<T>> get _items => widget.itemBuilder == null
       ? widget.items
@@ -241,6 +248,7 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
   double _triggerWidth = 0;
   bool _hovered = false;
   bool _dismissedWhileFocused = false;
+  bool _inputHadFocus = false;
 
   CarbonComboBoxItem<T>? get _selected {
     for (final CarbonComboBoxItem<T> item in _items) {
@@ -281,6 +289,7 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
       external: widget.focusNode,
       onChanged: _onFocusChange,
     );
+    _clearFocus.addListener(_onFocusChange);
   }
 
   @override
@@ -306,17 +315,24 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
   void dispose() {
     _overlay.dispose();
     _focusOwner.dispose();
+    _clearFocus.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   void _onFocusChange() {
     if (!mounted) return;
-    if (!_focus.hasFocus &&
+    if (!_fieldHasFocus &&
         FocusManager.instance.primaryFocus != FocusManager.instance.rootScope &&
         FocusManager.instance.primaryFocus != _focus.enclosingScope) {
       _dismissedWhileFocused = false;
     }
+    // A closed menu stays closed when focus returns from the clear control:
+    // that return continues the session instead of entering the field.
+    if (_inputHadFocus && _clearFocus.hasFocus && !_overlay.isShowing) {
+      _dismissedWhileFocused = true;
+    }
+    _inputHadFocus = _focus.hasFocus;
     if (_focus.hasFocus &&
         !_dismissedWhileFocused &&
         !_overlay.isShowing &&
@@ -359,7 +375,7 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
     // Restoring this editor must preserve a user's dismissed popup. Leaving
     // for a different framework control permits the usual focus-open behavior.
     _dismissedWhileFocused =
-        _focus.hasFocus ||
+        _fieldHasFocus ||
         FocusManager.instance.primaryFocus == FocusManager.instance.rootScope;
     _overlay.hide();
     setState(() {});
@@ -502,8 +518,6 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
   Widget _buildField(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool focused = _focus.hasFocus;
-
     final Color background = _controlState.isReadOnly
         ? const Color(0x00000000)
         : _controlState.canActivate && _hovered
@@ -561,7 +575,9 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
           onEnter: (_) => setState(() => _hovered = true),
           onExit: (_) => setState(() => _hovered = false),
           child: CarbonFocusRing(
-            visible: focused,
+            // The field keeps its focus styling while the clear control holds
+            // focus, as the filterable multi-select does.
+            visible: _fieldHasFocus,
             inset: true,
             child: AnimatedContainer(
               duration: carbonDuration(context, CarbonDuration.fast01),
@@ -630,7 +646,17 @@ class _CarbonComboBoxState<T> extends State<CarbonComboBox<T>> {
                         if (_controller.text.isNotEmpty &&
                             _controlState.canActivate) ...<Widget>[
                           const SizedBox(width: CarbonSpacing.spacing03),
-                          CarbonListBoxSelection(onClear: _clear),
+                          // The field's TapRegion already puts a press in
+                          // the menu's group. This adds the editor's group,
+                          // whose outside-tap blur would otherwise override
+                          // the press's focus request.
+                          TextFieldTapRegion(
+                            groupId: _focus,
+                            child: CarbonListBoxSelection(
+                              focusNode: _clearFocus,
+                              onClear: _clear,
+                            ),
+                          ),
                         ],
                       ],
                     ),
