@@ -1547,7 +1547,7 @@
     {
       "component": "ui-shell",
       "storyId": "components-ui-shell-header--header-w-navigation-and-actions",
-      "threshold": 0.026358,
+      "threshold": 0.023508,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/UIShell/UIShell.HeaderBase.stories.js",
@@ -1576,14 +1576,14 @@
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "8432bd0fb1cc45a96783fd9c7ff51950082e91e7",
         "themes": {
-          "white": 0.016358,
-          "g10": 0.015399,
-          "g90": 0.013748,
-          "g100": 0.015117
+          "white": 0.013508,
+          "g10": 0.012679,
+          "g90": 0.009955,
+          "g100": 0.011008
         },
-        "maximum": 0.016358,
+        "maximum": 0.013508,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
