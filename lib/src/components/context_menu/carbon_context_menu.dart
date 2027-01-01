@@ -14,6 +14,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../utils/dialog_fade.dart';
 import '../../utils/native_control_focus.dart';
 import '../../utils/overlay_focus_repair.dart';
 import '../menu/carbon_menu.dart';
@@ -272,11 +273,13 @@ class _CarbonContextMenuState extends State<CarbonContextMenu> {
           child: FocusScope(
             node: _scope,
             onKeyEvent: _onMenuKey,
-            child: CarbonMenu(
-              autofocus: false,
-              size: widget.size,
-              onClose: _close,
-              children: widget.items,
+            child: CarbonDialogPopupFade(
+              child: CarbonMenu(
+                autofocus: false,
+                size: widget.size,
+                onClose: _close,
+                children: widget.items,
+              ),
             ),
           ),
         ),
