@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,14 @@ Widget _host(Widget child) => Directionality(
       ],
     ),
   ),
+);
+
+/// A [WidgetsApp] host: unlike [_host], it installs the tap-region surface
+/// that outside-tap dismissal and the editor's outside-tap blur rely on.
+Widget _appHost(Widget child) => WidgetsApp(
+  color: const Color(0xFFFFFFFF),
+  builder: (BuildContext context, Widget? _) =>
+      ColoredBox(color: const Color(0xFFFFFFFF), child: _host(child)),
 );
 
 const List<CarbonComboBoxItem<String>> _items = <CarbonComboBoxItem<String>>[
@@ -144,6 +153,272 @@ void main() {
         tester.widget<EditableText>(find.byType(EditableText)).controller.text,
         '',
       );
+    });
+  });
+
+  // Also runs in the PR Chrome subset, where the editor blurs on any pointer
+  // down outside its tap region.
+  group('clear focus (#504)', () {
+    Finder clear() => find.byType(CarbonListBoxSelection);
+    Finder menu() => find.byType(CarbonListBoxMenu);
+    String text(WidgetTester tester) =>
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+    FocusNode clearNode(WidgetTester tester) =>
+        tester.widget<CarbonListBoxSelection>(clear()).focusNode!;
+    bool clearRing(WidgetTester tester) => tester
+        .widget<CarbonFocusRing>(
+          find.descendant(of: clear(), matching: find.byType(CarbonFocusRing)),
+        )
+        .visible;
+    bool fieldRing(WidgetTester tester) => tester
+        .widget<CarbonFocusRing>(
+          find
+              .ancestor(
+                of: find.byType(CarbonListBoxMenuIcon),
+                matching: find.byType(CarbonFocusRing),
+              )
+              .first,
+        )
+        .visible;
+
+    /// Pumps a combo box holding Banana beside another focusable control.
+    Future<({FocusNode input, FocusNode other, List<String?> changes})>
+    pumpCombo(WidgetTester tester) async {
+      final FocusNode input = FocusNode();
+      final FocusNode other = FocusNode();
+      addTearDown(input.dispose);
+      addTearDown(other.dispose);
+      final List<String?> changes = <String?>[];
+      await tester.pumpWidget(
+        _appHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Focus(focusNode: other, child: const SizedBox(height: 8)),
+              _Tracked(focusNode: input, onChanged: changes.add),
+            ],
+          ),
+        ),
+      );
+      return (input: input, other: other, changes: changes);
+    }
+
+    Future<TestGesture> press(WidgetTester tester) async {
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(clear()),
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      return gesture;
+    }
+
+    Future<void> cancelledPress(WidgetTester tester) async {
+      final TestGesture gesture = await press(tester);
+      await gesture.moveBy(const Offset(-120, 0));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(clearNode(tester).hasPrimaryFocus, isTrue);
+    }
+
+    Future<void> focus(WidgetTester tester, FocusNode node) async {
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+    }
+
+    testWidgets(
+      'a mouse press focuses the X and keeps the menu and value; release '
+      'clears and returns focus to the input',
+      (WidgetTester tester) async {
+        final (:input, other: _, :changes) = await pumpCombo(tester);
+        await focus(tester, input);
+        expect(menu(), findsOneWidget);
+        expect(clearRing(tester), isFalse);
+
+        final TestGesture gesture = await press(tester);
+        expect(clearNode(tester).hasPrimaryFocus, isTrue);
+        expect(input.hasFocus, isFalse);
+        expect(clearRing(tester), isTrue);
+        expect(fieldRing(tester), isTrue);
+        expect(menu(), findsOneWidget);
+        expect(text(tester), 'Banana');
+        expect(changes, isEmpty);
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(changes, <String?>[null]);
+        expect(text(tester), isEmpty);
+        expect(clear(), findsNothing);
+        expect(input.hasPrimaryFocus, isTrue);
+        expect(fieldRing(tester), isTrue);
+        expect(menu(), findsOneWidget);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets('a touch press leaves focus in the input', (
+      WidgetTester tester,
+    ) async {
+      final (:input, other: _, :changes) = await pumpCombo(tester);
+      await focus(tester, input);
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(clear()),
+      );
+      await tester.pump();
+      expect(input.hasPrimaryFocus, isTrue);
+      expect(menu(), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(changes, <String?>[null]);
+      expect(input.hasPrimaryFocus, isTrue);
+    });
+
+    for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+    ]) {
+      testWidgets(
+        'a cancelled press keeps the open menu; ${key.debugName} then clears',
+        (WidgetTester tester) async {
+          final (:input, other: _, :changes) = await pumpCombo(tester);
+          await focus(tester, input);
+          await cancelledPress(tester);
+          expect(menu(), findsOneWidget);
+          expect(text(tester), 'Banana');
+          expect(changes, isEmpty);
+
+          // The X claims the key before the field could select the
+          // highlighted option.
+          await pressKey(tester, key);
+          expect(changes, <String?>[null]);
+          expect(text(tester), isEmpty);
+          expect(input.hasPrimaryFocus, isTrue);
+          expect(menu(), findsOneWidget);
+        },
+        variant: TargetPlatformVariant.desktop(),
+      );
+    }
+
+    testWidgets(
+      'a dismissed menu stays closed through a cancelled press and the '
+      'return to the input',
+      (WidgetTester tester) async {
+        final (:input, :other, :changes) = await pumpCombo(tester);
+        await focus(tester, input);
+        await pressKey(tester, LogicalKeyboardKey.escape);
+        expect(menu(), findsNothing);
+
+        await cancelledPress(tester);
+        expect(menu(), findsNothing);
+        expect(fieldRing(tester), isTrue);
+        await focus(tester, input);
+        expect(menu(), findsNothing);
+
+        // Leaving from the X ends the session, so entering opens again.
+        await cancelledPress(tester);
+        await focus(tester, other);
+        expect(fieldRing(tester), isFalse);
+        await focus(tester, input);
+        expect(menu(), findsOneWidget);
+        expect(changes, isEmpty);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    testWidgets('activating the X opens a dismissed menu', (
+      WidgetTester tester,
+    ) async {
+      final (:input, other: _, :changes) = await pumpCombo(tester);
+      await focus(tester, input);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      await cancelledPress(tester);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(changes, <String?>[null]);
+      expect(input.hasPrimaryFocus, isTrue);
+      expect(menu(), findsOneWidget);
+    });
+
+    testWidgets('dismissing the menu from the X keeps it closed', (
+      WidgetTester tester,
+    ) async {
+      final (:input, other: _, :changes) = await pumpCombo(tester);
+      await focus(tester, input);
+      await cancelledPress(tester);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      expect(menu(), findsNothing);
+      await focus(tester, input);
+      expect(menu(), findsNothing);
+
+      // Choosing an option while the X holds focus also closes for good.
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await cancelledPress(tester);
+      expect(menu(), findsOneWidget);
+      await tester.tap(find.text('Cherry'));
+      await tester.pumpAndSettle();
+      expect(changes, <String?>['c']);
+      expect(input.hasPrimaryFocus, isTrue);
+      expect(menu(), findsNothing);
+    });
+
+    testWidgets('a press on an unfocused field does not open the menu; '
+        'entering the input still does', (WidgetTester tester) async {
+      final (:input, other: _, changes: _) = await pumpCombo(tester);
+      await cancelledPress(tester);
+      expect(menu(), findsNothing);
+      expect(fieldRing(tester), isTrue);
+      await focus(tester, input);
+      expect(menu(), findsOneWidget);
+    });
+
+    testWidgets('a menu that never opened stays closed on the return', (
+      WidgetTester tester,
+    ) async {
+      final (:input, other: _, changes: _) = await pumpCombo(tester);
+      final _TrackedState field = tester.state(find.byType(_Tracked));
+      // Focusing a read-only field opens nothing.
+      field.update(readOnly: true);
+      await tester.pumpAndSettle();
+      await focus(tester, input);
+      field.update(readOnly: false);
+      await tester.pumpAndSettle();
+      expect(menu(), findsNothing);
+      await cancelledPress(tester);
+      await focus(tester, input);
+      expect(menu(), findsNothing);
+    });
+
+    testWidgets('removing the focused X returns focus to the input', (
+      WidgetTester tester,
+    ) async {
+      final (:input, other: _, :changes) = await pumpCombo(tester);
+      await focus(tester, input);
+      await pressKey(tester, LogicalKeyboardKey.escape);
+      await cancelledPress(tester);
+      tester.state<_TrackedState>(find.byType(_Tracked)).select(null);
+      await tester.pumpAndSettle();
+      expect(clear(), findsNothing);
+      expect(input.hasPrimaryFocus, isTrue);
+      expect(menu(), findsNothing);
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('exposes the X as a labelled button', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await pumpCombo(tester);
+      expect(
+        tester.getSemantics(clear()),
+        isSemantics(
+          label: 'Clear selection',
+          isButton: true,
+          isEnabled: true,
+          isFocusable: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
     });
   });
 
@@ -323,6 +598,46 @@ void main() {
       );
     });
 
+    testWidgets('focused clear control across themes (#504)', (
+      WidgetTester tester,
+    ) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'combo_box_clear_focus',
+        containsText: true,
+        size: const Size(340, 120),
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => const Center(
+                child: SizedBox(
+                  width: 300,
+                  child: CarbonComboBox<String>(
+                    titleText: 'Clear focused',
+                    items: _items,
+                    selectedItem: 'b',
+                    onChanged: _noop,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        // The input never takes focus, so the menu stays closed and no caret
+        // is captured.
+        afterPump: (WidgetTester tester) async {
+          tester
+              .widget<CarbonListBoxSelection>(
+                find.byType(CarbonListBoxSelection),
+              )
+              .focusNode!
+              .requestFocus();
+          await tester.pumpAndSettle();
+          expect(find.byType(CarbonListBoxMenu), findsNothing);
+        },
+      );
+    });
+
     testWidgets('open menu across themes', (WidgetTester tester) async {
       // The focused field must not capture its caret mid-blink.
       EditableText.debugDeterministicCursor = true;
@@ -369,3 +684,37 @@ void main() {
 }
 
 void _noop(String? _) {}
+
+/// A controlled combo box that starts with Banana selected.
+class _Tracked extends StatefulWidget {
+  const _Tracked({required this.focusNode, required this.onChanged});
+
+  final FocusNode focusNode;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  State<_Tracked> createState() => _TrackedState();
+}
+
+class _TrackedState extends State<_Tracked> {
+  String? _value = 'b';
+
+  bool _readOnly = false;
+
+  void select(String? value) => setState(() => _value = value);
+
+  void update({required bool readOnly}) => setState(() => _readOnly = readOnly);
+
+  @override
+  Widget build(BuildContext context) => CarbonComboBox<String>(
+    titleText: 'Fruit',
+    items: _items,
+    selectedItem: _value,
+    readOnly: _readOnly,
+    focusNode: widget.focusNode,
+    onChanged: (String? value) {
+      widget.onChanged(value);
+      select(value);
+    },
+  );
+}
