@@ -273,7 +273,7 @@ class _CarbonContextMenuState extends State<CarbonContextMenu> {
           child: FocusScope(
             node: _scope,
             onKeyEvent: _onMenuKey,
-            child: CarbonDialogPopupFade(
+            child: CarbonDialogFade(
               child: CarbonMenu(
                 autofocus: false,
                 size: widget.size,

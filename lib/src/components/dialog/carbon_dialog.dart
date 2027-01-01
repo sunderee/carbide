@@ -81,8 +81,9 @@ import '../tooltip/carbon_tooltip.dart';
 ///
 /// Closing uses the expressive exit curve for the same moderate-02 duration.
 /// The surface remains mounted, with focus and semantics intact, until exit
-/// completes. Tooltips, popovers and menus opened from inside the dialog fade
-/// out with it. Modal focus restores only after removal; reopening cancels exit.
+/// completes. Tooltips, popovers, menus and nested dialogs or modals opened from
+/// inside the dialog fade out with it. Modal focus restores only after removal;
+/// reopening cancels exit.
 /// Reduced motion removes the surface immediately. Modal mode also blocks page
 /// wheel/touch gestures and pointer interaction while present.
 ///
@@ -361,7 +362,6 @@ class _CarbonDialogState extends State<CarbonDialog> {
             // transform: translateY(-$spacing-06) while hidden.
             offset: _entered ? Offset.zero : const Offset(0, -0.05),
             child: CarbonDialogFade(
-              entered: _entered,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: _maxWidth(constraints.maxWidth),
@@ -438,7 +438,6 @@ class _CarbonDialogState extends State<CarbonDialog> {
                 Positioned.fill(
                   child: ExcludeSemantics(
                     child: CarbonDialogFade(
-                      entered: _entered,
                       child: ColoredBox(color: theme.overlay),
                     ),
                   ),
