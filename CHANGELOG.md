@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Tab and Shift+Tab in an open `CarbonOverflowMenu`, `CarbonMenuButton` or
+  `CarbonComboButton` menu close it and return focus to the trigger, as in
+  Carbon (#597). Focus moved through the items and into the page, and the menu
+  stayed open.
 - `CarbonHeader` matches Carbon's interaction states, spacing and menu behavior
   (#589).
   - `CarbonHeaderGlobalAction` icons are `icon-secondary` at rest, and

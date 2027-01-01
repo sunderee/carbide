@@ -261,6 +261,74 @@ void main() {
     });
   });
 
+  group('Tab in an open menu (#597)', () {
+    final Map<String, (Widget, CarbonIconData)> triggers =
+        <String, (Widget, CarbonIconData)>{
+          'CarbonOverflowMenu': (
+            CarbonOverflowMenu(items: items((_) {})),
+            CarbonIcons.overflowMenuVertical,
+          ),
+          'CarbonMenuButton': (
+            CarbonMenuButton(label: 'Actions', items: items((_) {})),
+            CarbonIcons.chevronDown,
+          ),
+          'CarbonComboButton': (
+            CarbonComboButton(
+              label: 'Save',
+              onPressed: () {},
+              items: items((_) {}),
+            ),
+            CarbonIcons.chevronDown,
+          ),
+        };
+    for (final MapEntry<String, (Widget, CarbonIconData)> entry
+        in triggers.entries) {
+      testWidgets('closes ${entry.key} and stops at its trigger', (
+        WidgetTester tester,
+      ) async {
+        final (Widget child, CarbonIconData glyph) = entry.value;
+        final Finder icon = find.byWidgetPredicate(
+          (Widget w) => w is CarbonIcon && w.icon == glyph,
+        );
+        final FocusNode next = FocusNode(debugLabel: 'next');
+        addTearDown(next.dispose);
+        await tester.pumpWidget(
+          _host(
+            tabTraversal(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  child,
+                  Focus(
+                    focusNode: next,
+                    child: const SizedBox(width: 40, height: 40),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        for (final bool shift in <bool>[true, false]) {
+          await tester.tap(icon);
+          await tester.pumpAndSettle();
+          expect(find.byType(CarbonMenu), findsOneWidget);
+          if (shift) {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          }
+          await pressKey(tester, LogicalKeyboardKey.tab);
+          if (shift) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.pumpAndSettle();
+          expect(find.byType(CarbonMenu), findsNothing);
+          expect(focusNodeOf(tester, icon).hasPrimaryFocus, isTrue);
+        }
+
+        await pressKey(tester, LogicalKeyboardKey.tab);
+        expect(next.hasPrimaryFocus, isTrue);
+      });
+    }
+  });
+
   group('disabled items', () {
     testWidgets('open, arrows, Home and End all skip them', (
       WidgetTester tester,
