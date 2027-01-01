@@ -1952,7 +1952,9 @@
     },
     "structured_list": {
       "specimens": [
-        "structured list"
+        "structured list",
+        "structured list (condensed)",
+        "structured list (flush)"
       ],
       "coverage": "Representative composition exercises the family and its visual building blocks; component suites cover individual variants."
     },
