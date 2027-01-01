@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `CarbonAccordion.flush`, Carbon's `isFlush` (#520). The rules stop 16px
+  short of each side, in line with the titles, and one more closes the list
+  below the last item. A hovered title row covers the rules next to it. Each
+  flush rule takes up 1px, so a flush accordion is slightly taller than a
+  default one. As in Carbon, the option has no effect with
+  `CarbonAccordionAlign.start`. `CarbonAccordionSkeleton.flush` draws the
+  matching placeholder. The default is `false`, and the default appearance is
+  unchanged.
 - Fit a link and a small primary button in the `CarbonToggletip` actions row,
   Carbon's default composition (#518). Buttons of every kind now hug their
   label there instead of growing to 320px and overflowing the callout. Actions

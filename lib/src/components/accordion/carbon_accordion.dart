@@ -23,6 +23,7 @@ import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
 import '../form/carbon_form.dart' show CarbonFieldSize;
+import 'accordion_flush_rule.dart';
 
 /// Which side of the title row the chevron sits on.
 enum CarbonAccordionAlign {
@@ -38,18 +39,22 @@ class _AccordionScope extends InheritedWidget {
   const _AccordionScope({
     required this.size,
     required this.align,
+    required this.flush,
     required super.child,
   });
 
   final CarbonFieldSize size;
   final CarbonAccordionAlign align;
 
+  /// The resolved flush state: already false for a start-aligned accordion.
+  final bool flush;
+
   static _AccordionScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_AccordionScope>();
 
   @override
   bool updateShouldNotify(_AccordionScope old) =>
-      size != old.size || align != old.align;
+      size != old.size || align != old.align || flush != old.flush;
 }
 
 /// A list of collapsible [CarbonAccordionItem]s.
@@ -65,6 +70,17 @@ class _AccordionScope extends InheritedWidget {
 ///   ],
 /// )
 /// ```
+///
+/// Set [flush] to inset the rules so they line up with the titles:
+///
+/// ```dart
+/// CarbonAccordion(
+///   flush: true,
+///   children: <Widget>[
+///     CarbonAccordionItem(title: 'Section 1', child: Text('Body 1')),
+///   ],
+/// )
+/// ```
 class CarbonAccordion extends StatelessWidget {
   /// Creates an accordion.
   const CarbonAccordion({
@@ -72,6 +88,7 @@ class CarbonAccordion extends StatelessWidget {
     super.key,
     this.size = CarbonFieldSize.md,
     this.align = CarbonAccordionAlign.end,
+    this.flush = false,
   }) : assert(
          size != CarbonFieldSize.xs,
          'Carbon defines no xs accordion; use sm, md or lg',
@@ -86,15 +103,32 @@ class CarbonAccordion extends StatelessWidget {
   /// Which side the chevron sits on.
   final CarbonAccordionAlign align;
 
+  /// Whether the rules line up with the titles instead of spanning the width.
+  ///
+  /// The rules stop 16px short of each side, and one more closes the list
+  /// below the last item. Each rule takes up 1px of height. A hovered title
+  /// row still fills the full width.
+  ///
+  /// Has no effect when [align] is [CarbonAccordionAlign.start], as in Carbon.
+  final bool flush;
+
   @override
   Widget build(BuildContext context) {
+    final bool flushed = flush && align != CarbonAccordionAlign.start;
     return _AccordionScope(
       size: size,
       align: align,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+      flush: flushed,
+      // Each flush item draws the rule below itself, so the list only adds the
+      // one above the first item.
+      child: AccordionFlushRule(
+        edge: VerticalDirection.up,
+        visible: flushed && children.isNotEmpty,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
     );
   }
@@ -172,6 +206,7 @@ class _CarbonAccordionItemState extends State<CarbonAccordionItem> {
     final bool atStart =
         (scope?.align ?? CarbonAccordionAlign.end) ==
         CarbonAccordionAlign.start;
+    final bool flush = scope?.flush ?? false;
     final bool enabled = !widget.disabled;
     final Duration fast02 = carbonDuration(context, CarbonDuration.fast02);
 
@@ -195,6 +230,28 @@ class _CarbonAccordionItemState extends State<CarbonAccordionItem> {
     final Widget title = Text(
       widget.title,
       style: CarbonTypeStyles.body01.copyWith(color: titleColor),
+    );
+
+    // Hover fill per `_accordion.scss` `__heading:hover`:
+    // background motion(standard, productive) $duration-fast-02.
+    final Widget titleRow = AnimatedContainer(
+      duration: fast02,
+      curve: CarbonEasing.standardProductive,
+      constraints: BoxConstraints(minHeight: size.height),
+      color: enabled && _hovered ? layer.layerHover : const Color(0x00000000),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: CarbonSpacing.spacing05,
+      ),
+      child: Row(
+        children: <Widget>[
+          if (atStart) ...<Widget>[
+            chevron,
+            const SizedBox(width: CarbonSpacing.spacing05),
+          ],
+          Expanded(child: ExcludeSemantics(child: title)),
+          if (!atStart) chevron,
+        ],
+      ),
     );
 
     // No `onTap` on the Semantics widget: the inner GestureDetector and
@@ -222,29 +279,12 @@ class _CarbonAccordionItemState extends State<CarbonAccordionItem> {
             child: CarbonFocusRing(
               visible: _focused,
               inset: true,
-              // Hover fill per `_accordion.scss` `__heading:hover`:
-              // background motion(standard, productive) $duration-fast-02.
-              child: AnimatedContainer(
-                duration: fast02,
-                curve: CarbonEasing.standardProductive,
-                constraints: BoxConstraints(minHeight: size.height),
-                color: enabled && _hovered
-                    ? layer.layerHover
-                    : const Color(0x00000000),
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: CarbonSpacing.spacing05,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    if (atStart) ...<Widget>[
-                      chevron,
-                      const SizedBox(width: CarbonSpacing.spacing05),
-                    ],
-                    Expanded(child: ExcludeSemantics(child: title)),
-                    if (!atStart) chevron,
-                  ],
-                ),
-              ),
+              child: flush
+                  ? _FlushHoverBlend(
+                      visible: enabled && _hovered && !_focused,
+                      child: titleRow,
+                    )
+                  : titleRow,
             ),
           ),
         ),
@@ -281,13 +321,67 @@ class _CarbonAccordionItemState extends State<CarbonAccordionItem> {
     return DecoratedBox(
       decoration: BoxDecoration(
         // 1px subtle rule between items.
-        border: Border(top: BorderSide(color: layer.borderSubtle)),
+        border: flush
+            ? null
+            : Border(top: BorderSide(color: layer.borderSubtle)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[header, body],
+      child: AccordionFlushRule(
+        edge: VerticalDirection.down,
+        visible: flush,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[header, body],
+        ),
       ),
     );
   }
+}
+
+/// Extends the hover fill of a flush title row over the rules next to it.
+///
+/// Mirrors `_accordion.scss` `--flush __heading:hover::before/::after`: a
+/// full-width `layerHover` line above and below the row. Carbon drops both
+/// lines while the row has focus. A disabled row has no hover fill, so it
+/// keeps its rules too.
+class _FlushHoverBlend extends StatelessWidget {
+  const _FlushHoverBlend({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
+    tween: ColorTween(
+      end: visible
+          ? CarbonLayer.of(context).layerHover
+          : const Color(0x00000000),
+    ),
+    duration: carbonDuration(context, CarbonDuration.fast02),
+    curve: CarbonEasing.standardProductive,
+    builder: (BuildContext context, Color? color, Widget? child) => CustomPaint(
+      painter: color == null || color.a == 0 ? null : _FlushHoverPainter(color),
+      child: child,
+    ),
+    child: child,
+  );
+}
+
+class _FlushHoverPainter extends CustomPainter {
+  const _FlushHoverPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint paint = Paint()..color = color;
+    // Both lines sit outside the row, where the rules are.
+    canvas
+      ..drawRect(Rect.fromLTWH(0, -1, size.width, 1), paint)
+      ..drawRect(Rect.fromLTWH(0, size.height, size.width, 1), paint);
+  }
+
+  @override
+  bool shouldRepaint(_FlushHoverPainter oldDelegate) =>
+      color != oldDelegate.color;
 }

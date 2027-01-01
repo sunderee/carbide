@@ -542,7 +542,7 @@
         "CarbonAccordion"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "Sizes, start and end alignment and the flush treatment are implemented; flush has no effect with start alignment. The skeleton takes flush too, but not align. React prop/DOM wrappers are expressed through Flutter composition.",
       "story": "accordion"
     },
     "AccordionItem": {
