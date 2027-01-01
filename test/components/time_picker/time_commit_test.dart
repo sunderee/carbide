@@ -628,9 +628,7 @@ void main() {
         expect(find.text('AM'), findsOneWidget);
         expect(
           tester
-              .widget<CarbonTimePickerSelect<CarbonTimePeriod>>(
-                find.byType(CarbonTimePickerSelect<CarbonTimePeriod>),
-              )
+              .getSize(find.byType(CarbonTimePickerSelect<CarbonTimePeriod>))
               .width,
           closeTo(CarbonTimePickerSelect.defaultWidth * scale, 0.01),
         );

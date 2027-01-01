@@ -46,7 +46,8 @@ import 'time_format.dart';
 /// parse failure, in favor of [helperText]; the field then keeps
 /// [fieldWidth]. While feedback shows, the field widens to [fieldWidthError]
 /// so the value clears the status icon. Both widths are minimums: under text
-/// scaling the field grows by as much as an `hh:mm` value does.
+/// scaling the field grows by as much as an `hh:mm` value does. Selects that no
+/// longer fit beside the field continue on the next line.
 ///
 /// ```dart
 /// CarbonTimePicker(
@@ -162,7 +163,7 @@ class CarbonTimePicker extends StatefulWidget {
 
   /// The built-in selector's base width at 1× text scale.
   ///
-  /// It follows user text scaling so its fluid label remains readable. Increase
+  /// It follows user text scaling like [CarbonTimePickerSelect.width]. Increase
   /// this value for longer localized period labels.
   final double periodWidth;
 
@@ -518,47 +519,35 @@ class _CarbonTimePickerState extends State<CarbonTimePicker> {
                 ),
               ),
             // The row aligns the field and selects to their bottom edge so the
-            // sizes line up (`align-items: flex-end`).
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
+            // sizes line up (`align-items: flex-end`). Selects that do not fit
+            // continue on the next line instead of overflowing.
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: CarbonSpacing.spacing01,
+              runSpacing: CarbonSpacing.spacing01,
               children: <Widget>[
                 field,
                 if (widget.format?.hourCycle == CarbonTimeHourCycle.twelveHour)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: CarbonSpacing.spacing01,
-                    ),
-                    child: CarbonTimePickerSelect<CarbonTimePeriod>(
-                      labelText: widget.periodLabel,
-                      value: _period,
-                      size: widget.size,
-                      fluid: _fluid,
-                      width:
-                          widget.periodWidth *
-                          MediaQuery.textScalerOf(context).scale(12) /
-                          12,
-                      disabled: widget.disabled || widget.readOnly,
-                      onChanged: _onPeriodChanged,
-                      items: <CarbonSelectEntry<CarbonTimePeriod>>[
-                        CarbonSelectItem<CarbonTimePeriod>(
-                          value: CarbonTimePeriod.am,
-                          label: widget.amLabel,
-                        ),
-                        CarbonSelectItem<CarbonTimePeriod>(
-                          value: CarbonTimePeriod.pm,
-                          label: widget.pmLabel,
-                        ),
-                      ],
-                    ),
+                  CarbonTimePickerSelect<CarbonTimePeriod>(
+                    labelText: widget.periodLabel,
+                    value: _period,
+                    size: widget.size,
+                    fluid: _fluid,
+                    width: widget.periodWidth,
+                    disabled: widget.disabled || widget.readOnly,
+                    onChanged: _onPeriodChanged,
+                    items: <CarbonSelectEntry<CarbonTimePeriod>>[
+                      CarbonSelectItem<CarbonTimePeriod>(
+                        value: CarbonTimePeriod.am,
+                        label: widget.amLabel,
+                      ),
+                      CarbonSelectItem<CarbonTimePeriod>(
+                        value: CarbonTimePeriod.pm,
+                        label: widget.pmLabel,
+                      ),
+                    ],
                   ),
-                for (final Widget child in widget.children)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      start: CarbonSpacing.spacing01,
-                    ),
-                    child: child,
-                  ),
+                ...widget.children,
               ],
             ),
             message,
@@ -707,19 +696,29 @@ class CarbonTimePickerSelect<T> extends StatelessWidget {
   /// Whether to use the fluid field treatment outside [CarbonFluidForm].
   final bool fluid;
 
-  /// The select width. Carbon sizes the select to its content (`inline-size:
-  /// auto`); Flutter can't derive an intrinsic width through the field's
-  /// internal flex, so the width is fixed and tunable for longer options
-  /// (e.g. timezones). The default fits short codes like `AM`/`PM`.
+  /// The select width at 1× text scale.
+  ///
+  /// Carbon sizes the select to its content (`inline-size: auto`); Flutter
+  /// can't derive an intrinsic width through the field's internal flex, so the
+  /// width is tunable for longer options (e.g. timezones). The default fits
+  /// short codes like `AM`/`PM`. The select widens in proportion to larger
+  /// user text, so pass the unscaled width; it never gets narrower than this
+  /// unless its host is.
   final double width;
 
-  /// The default select width, enough for a short code plus the chevron.
+  /// The default [width], enough for a short code plus the chevron.
   static const double defaultWidth = 80;
 
   @override
   Widget build(BuildContext context) {
+    // The fluid label's size. Nonlinear scalers enlarge small type the most,
+    // so the value has room too. The chevron and padding do not shrink, so
+    // neither does the width.
+    final double labelSize = CarbonTypeStyles.label01.fontSize!;
+    final double scale =
+        MediaQuery.textScalerOf(context).scale(labelSize) / labelSize;
     return SizedBox(
-      width: width,
+      width: width * math.max(1, scale),
       child: CarbonSelect<T>(
         labelText: labelText,
         items: items,
