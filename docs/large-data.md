@@ -66,7 +66,8 @@ CarbonTreeView(
 )
 ```
 
-Provide enough horizontal space for table columns and the batch-actions bar.
+Provide enough horizontal space for table columns. The batch-actions bar wraps
+its buttons below the selected count when they do not fit on one line.
 In a narrow host, wrap the table in a horizontal scroll view with an explicit
 content width. `viewportHeight` controls vertical rendering and scrolling.
 

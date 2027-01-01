@@ -101,6 +101,10 @@ invalid file rows with a long name at every size and both scales.
 `test/scaling/footer_scaling_test.dart` checks the modal and dialog footers up to
 3.0×: every button label stays whole, and the buttons share the footer's height.
 
+`test/scaling/batch_actions_scaling_test.dart` checks the data table's
+batch-actions bar at 320px up to 3.0×. Buttons that do not fit beside the
+selected count wrap below it. Only a visible bar makes room for the extra lines.
+
 New components join the sweep by adding a specimen to
 `test/support/specimens.dart` — the sweep, the RTL crash guard, and the
 leak sweep all draw from that registry.
