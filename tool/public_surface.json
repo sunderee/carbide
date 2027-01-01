@@ -1625,7 +1625,8 @@
   "families": {
     "accordion": {
       "specimens": [
-        "accordion"
+        "accordion",
+        "accordion (flush)"
       ],
       "coverage": "Representative composition exercises the family and its visual building blocks; component suites cover individual variants."
     },

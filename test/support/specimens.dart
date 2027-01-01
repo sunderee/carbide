@@ -213,6 +213,19 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
       ],
     ),
   ),
+  'accordion (flush)': (_) => const SizedBox(
+    width: 320,
+    child: CarbonAccordion(
+      flush: true,
+      children: <Widget>[
+        CarbonAccordionItem(
+          title: 'Section',
+          initiallyOpen: true,
+          child: Text('Body'),
+        ),
+      ],
+    ),
+  ),
   'breadcrumb': (_) => CarbonBreadcrumb(
     items: <CarbonBreadcrumbItem>[
       CarbonBreadcrumbItem(label: 'Home', onPressed: () {}),
