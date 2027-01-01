@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- A `CarbonDialog` or `CarbonModal` that is open inside another one fades out
+  with it (#586). The nested surface, its backdrop and the popups opened from it
+  stayed opaque during the 240ms exit and then disappeared at once. They also
+  follow the entrance of the outer surface. If both close together, the nested
+  one fades faster, because the two opacities multiply as in CSS. Focus still
+  stays in the nested surface until the exit completes. Closing only the nested
+  surface is unchanged.
 - Popups opened from inside a `CarbonModal` fade out with it, as in Carbon
   (#584). Like those in a `CarbonDialog` (#582), they stayed opaque during the
   240ms exit and then disappeared at once. They also follow the entrance if they
