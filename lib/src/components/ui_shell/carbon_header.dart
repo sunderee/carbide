@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
+import '../../foundations/motion.dart';
 import '../../foundations/typography.dart';
 import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icon_data.dart';
@@ -169,15 +170,9 @@ class CarbonHeader extends StatelessWidget {
                     child: name,
                   ),
                   Expanded(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: wide
-                          ? <Widget>[
-                              for (final Widget item in navigation)
-                                Flexible(child: item),
-                            ]
-                          : const <Widget>[],
-                    ),
+                    child: wide && navigation.isNotEmpty
+                        ? _HeaderNavigation(items: navigation)
+                        : const SizedBox.shrink(),
                   ),
                   ...globalActions,
                 ],
@@ -188,6 +183,36 @@ class CarbonHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The header links behind the divider that separates them from the name.
+class _HeaderNavigation extends StatelessWidget {
+  const _HeaderNavigation({required this.items});
+
+  final List<Widget> items;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: AlignmentDirectional.centerStart,
+    children: <Widget>[
+      SizedBox(
+        width: 1,
+        height: 24,
+        child: ColoredBox(color: CarbonTheme.of(context).borderSubtle00),
+      ),
+      Padding(
+        padding: const EdgeInsetsDirectional.only(
+          start: CarbonSpacing.spacing05,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (final Widget item in items) Flexible(child: item),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 /// The product name shown at the start of a [CarbonHeader].
@@ -243,6 +268,8 @@ class _CarbonHeaderNameState extends State<CarbonHeaderName> {
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final bool interactive = widget.onPressed != null;
+    final bool compact =
+        _shellViewportWidth(context, 0) < CarbonBreakpoint.md.width;
     final String label = widget.prefix != null
         ? '${widget.prefix} ${widget.name}'
         : widget.name;
@@ -263,9 +290,11 @@ class _CarbonHeaderNameState extends State<CarbonHeaderName> {
             child: CarbonFocusRing(
               visible: _focused,
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: CarbonSpacing.spacing05,
-                  vertical: CarbonSpacing.spacing04,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  CarbonSpacing.spacing05,
+                  CarbonSpacing.spacing04,
+                  compact ? CarbonSpacing.spacing05 : CarbonSpacing.spacing07,
+                  CarbonSpacing.spacing04,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -316,6 +345,9 @@ class _CarbonHeaderNameState extends State<CarbonHeaderName> {
 }
 
 /// A header navigation link, underlined when [selected].
+///
+/// The label uses `text-secondary`, and `text-primary` when the link is
+/// [selected] or hovered.
 class CarbonHeaderMenuItem extends StatefulWidget {
   /// Creates a header menu item.
   const CarbonHeaderMenuItem({
@@ -323,7 +355,18 @@ class CarbonHeaderMenuItem extends StatefulWidget {
     super.key,
     this.selected = false,
     this.onPressed,
-  });
+  }) : _menuOpen = null;
+
+  /// The trigger of a [CarbonHeaderMenu], which adds the dropdown chevron.
+  const CarbonHeaderMenuItem._menu({
+    required this.label,
+    required this.selected,
+    required bool open,
+    required this.onPressed,
+  }) : _menuOpen = open;
+
+  /// Whether the menu is open, or null for a plain link.
+  final bool? _menuOpen;
 
   /// The link label.
   final String label;
@@ -363,6 +406,18 @@ class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
+    final bool? menuOpen = widget._menuOpen;
+    // Only a current page is `text-primary` at rest. Carbon keeps the trigger
+    // of a current or open menu at `text-secondary`.
+    final bool emphasized = _hovered || (widget.selected && menuOpen == null);
+    final Widget label = Text(
+      widget.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: CarbonTypeStyles.bodyCompact01.copyWith(
+        color: emphasized ? theme.textPrimary : theme.textSecondary,
+      ),
+    );
     return CarbonControlSemantics(
       selected: widget.selected,
       button: true,
@@ -412,14 +467,15 @@ class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
                       child: Center(
                         widthFactor: 1,
                         heightFactor: 1,
-                        child: Text(
-                          widget.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CarbonTypeStyles.bodyCompact01.copyWith(
-                            color: theme.textPrimary,
-                          ),
-                        ),
+                        child: menuOpen == null
+                            ? label
+                            : _HeaderMenuLabel(
+                                open: menuOpen,
+                                chevronColor: _hovered
+                                    ? theme.iconPrimary
+                                    : theme.iconSecondary,
+                                child: label,
+                              ),
                       ),
                     ),
                   ),
@@ -431,6 +487,40 @@ class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
       ),
     );
   }
+}
+
+/// A menu trigger label followed by the chevron that turns over when open.
+class _HeaderMenuLabel extends StatelessWidget {
+  const _HeaderMenuLabel({
+    required this.open,
+    required this.chevronColor,
+    required this.child,
+  });
+
+  final bool open;
+  final Color chevronColor;
+  final Widget child;
+
+  // A stack, unlike a row, cannot overflow when the header leaves the
+  // navigation less room than the chevron needs.
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: AlignmentDirectional.centerEnd,
+    children: <Widget>[
+      Padding(
+        padding: const EdgeInsetsDirectional.only(
+          end: CarbonSpacing.spacing03 + 16,
+        ),
+        child: child,
+      ),
+      AnimatedRotation(
+        turns: open ? 0.5 : 0,
+        duration: carbonDuration(context, CarbonDuration.fast02),
+        curve: CarbonEasing.standardProductive,
+        child: CarbonIcon(CarbonIcons.chevronDown, color: chevronColor),
+      ),
+    ],
+  );
 }
 
 /// A header navigation dropdown: a label that opens a [CarbonMenu] of items.
@@ -474,9 +564,10 @@ class _CarbonHeaderMenuState extends State<CarbonHeaderMenu> {
       ),
       child: TapRegion(
         groupId: _group,
-        child: CarbonHeaderMenuItem(
+        child: CarbonHeaderMenuItem._menu(
           label: widget.label,
           selected: widget.selected || _open,
+          open: _open,
           onPressed: () => setState(() => _open = !_open),
         ),
       ),
@@ -484,7 +575,7 @@ class _CarbonHeaderMenuState extends State<CarbonHeaderMenu> {
   }
 }
 
-/// A trailing icon button in the header's global bar.
+/// A trailing icon button in the header's global bar, with a 20px icon.
 class CarbonHeaderGlobalAction extends StatefulWidget {
   /// Creates a global action.
   const CarbonHeaderGlobalAction({
@@ -572,7 +663,11 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
                   child: SizedBox.square(
                     dimension: 48,
                     child: Center(
-                      child: CarbonIcon(widget.icon, color: theme.iconPrimary),
+                      child: CarbonIcon(
+                        widget.icon,
+                        size: 20,
+                        color: theme.iconPrimary,
+                      ),
                     ),
                   ),
                 ),

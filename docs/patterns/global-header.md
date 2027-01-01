@@ -35,7 +35,7 @@ oriented and gives them one consistent place to navigate from.
 - **Header links** (`CarbonHeaderMenuItem`) are product navigation; mark
   the current page with `selected: true`. `CarbonHeaderMenu` groups
   related links behind a chevron; the menu label itself must never
-  navigate.
+  navigate. A divider separates the links from the header name.
 - **Global actions** open panels (notifications, profile, switcher) —
   they should not navigate directly. Set `isActive: true` while the
   action's panel is open.

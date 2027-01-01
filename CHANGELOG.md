@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- `CarbonHeader` matches Carbon's navigation and action icons (#534).
+  - `CarbonHeaderMenu` shows a dropdown chevron after its label, which turns over
+    while the menu is open.
+  - A 24px divider separates `CarbonHeader.navigation` from the header name. It
+    is absent without navigation and below `lg`. From `md` up, the trailing
+    padding of `CarbonHeaderName` grows from 16px to Carbon's 32px.
+  - Navigation links use `text-secondary`, and `text-primary` when hovered or for
+    the selected page. They were always `text-primary`.
+  - `CarbonHeaderGlobalAction` and `CarbonHeaderMenuButton` draw 20px icons
+    instead of 16px. Their 48px targets are unchanged.
 - A `CarbonDialog` or `CarbonModal` that is open inside another one fades out
   with it (#586). The nested surface, its backdrop and the popups opened from it
   stayed opaque during the 240ms exit and then disappeared at once. They also

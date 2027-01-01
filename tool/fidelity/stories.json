@@ -1569,7 +1569,7 @@
           "height": 48
         },
         "target": "header.cds--header",
-        "finding": "Capture the fixed 48px header bar, which paints outside the story root; the page copy is not part of the component. Known differences: Carbide draws no navigation divider or menu chevron, uses text-primary for links and 16px instead of 20px action icons."
+        "finding": "Capture the fixed 48px header bar, which paints outside the story root; the page copy is not part of the component. The navigation divider, menu chevron, text-secondary links and 20px action icons match. Known differences: action icons use icon-primary instead of icon-secondary, the name and links omit the 2px transparent border, and the selected underline is 2px instead of 3px (#589)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",

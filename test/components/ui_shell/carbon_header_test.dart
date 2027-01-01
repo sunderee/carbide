@@ -130,6 +130,195 @@ void main() {
     });
   });
 
+  group('Carbon fidelity (#534)', () {
+    Widget header({
+      bool selected = false,
+      bool menuSelected = false,
+      String name = 'App',
+      List<Widget>? navigation,
+    }) => CarbonHeader(
+      menuButton: CarbonHeaderMenuButton(label: 'Open menu', onPressed: () {}),
+      name: CarbonHeaderName(name: name),
+      navigation:
+          navigation ??
+          <Widget>[
+            CarbonHeaderMenuItem(
+              label: 'Docs',
+              selected: selected,
+              onPressed: () {},
+            ),
+            CarbonHeaderMenu(
+              label: 'Products',
+              selected: menuSelected,
+              items: <Widget>[CarbonMenuItem(label: 'Cloud', onPressed: () {})],
+            ),
+          ],
+      globalActions: <Widget>[
+        CarbonHeaderGlobalAction(
+          icon: CarbonIcons.search,
+          label: 'Search',
+          onPressed: () {},
+        ),
+      ],
+    );
+
+    final Finder chevron = find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is CarbonIcon && widget.icon == CarbonIcons.chevronDown,
+    );
+    final Finder divider = find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is SizedBox && widget.width == 1 && widget.height == 24,
+    );
+    Color? labelColor(WidgetTester tester, String label) =>
+        tester.widget<Text>(find.text(label)).style!.color;
+    Color? chevronColor(WidgetTester tester) =>
+        tester.widget<CarbonIcon>(chevron).color;
+    double chevronTurns(WidgetTester tester) => tester
+        .widget<AnimatedRotation>(
+          find.ancestor(of: chevron, matching: find.byType(AnimatedRotation)),
+        )
+        .turns;
+
+    Future<TestGesture> hover(WidgetTester tester, Finder target) async {
+      final TestGesture gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(target));
+      await tester.pump();
+      return gesture;
+    }
+
+    testWidgets('only menus show a 16px chevron, 8px after the label', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(header()));
+      expect(chevron, findsOneWidget);
+      expect(tester.getSize(chevron), const Size.square(16));
+      final Rect label = tester.getRect(find.text('Products'));
+      final Rect icon = tester.getRect(chevron);
+      expect(icon.left - label.right, moreOrLessEquals(8));
+      expect(icon.center.dy, moreOrLessEquals(label.center.dy, epsilon: 1));
+    });
+
+    testWidgets('the chevron turns over while the menu is open', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(header()));
+      expect(chevronTurns(tester), 0);
+      await tester.tap(find.text('Products'));
+      await tester.pumpAndSettle();
+      expect(chevronTurns(tester), 0.5);
+      await tester.tapAt(const Offset(700, 500));
+      await tester.pumpAndSettle();
+      expect(chevronTurns(tester), 0);
+    });
+
+    testWidgets('the divider sits between the name and the links', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(header()));
+      final Rect line = tester.getRect(divider);
+      final Color color = tester
+          .widget<ColoredBox>(
+            find.descendant(of: divider, matching: find.byType(ColoredBox)),
+          )
+          .color;
+      expect(color, theme.borderSubtle00);
+      expect(line.size, const Size(1, 24));
+      expect(
+        line.center.dy,
+        tester.getRect(find.byType(CarbonHeader)).center.dy,
+      );
+      expect(
+        line.left - tester.getRect(find.text('App')).right,
+        moreOrLessEquals(32),
+      );
+      expect(
+        tester.getRect(find.byType(CarbonHeaderMenuItem).first).left -
+            line.left,
+        moreOrLessEquals(16),
+      );
+    });
+
+    testWidgets('the divider and chevron mirror in RTL', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          Directionality(textDirection: TextDirection.rtl, child: header()),
+        ),
+      );
+      final Rect line = tester.getRect(divider);
+      expect(line.right, lessThan(tester.getRect(find.text('App')).left));
+      expect(line.left, greaterThan(tester.getRect(find.text('Docs')).right));
+      expect(
+        tester.getRect(chevron).right,
+        lessThan(tester.getRect(find.text('Products')).left),
+      );
+    });
+
+    testWidgets('no divider without navigation', (WidgetTester tester) async {
+      await tester.pumpWidget(_host(header(navigation: const <Widget>[])));
+      expect(divider, findsNothing);
+    });
+
+    testWidgets('links are text-secondary until hovered', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(header()));
+      expect(labelColor(tester, 'Docs'), theme.textSecondary);
+      expect(labelColor(tester, 'Products'), theme.textSecondary);
+      expect(chevronColor(tester), theme.iconSecondary);
+
+      final TestGesture gesture = await hover(tester, find.text('Docs'));
+      expect(labelColor(tester, 'Docs'), theme.textPrimary);
+      expect(labelColor(tester, 'Products'), theme.textSecondary);
+
+      await gesture.moveTo(tester.getCenter(find.text('Products')));
+      await tester.pump();
+      expect(labelColor(tester, 'Docs'), theme.textSecondary);
+      expect(labelColor(tester, 'Products'), theme.textPrimary);
+      expect(chevronColor(tester), theme.iconPrimary);
+    });
+
+    testWidgets('the current page is text-primary, a current menu is not', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(header(selected: true, menuSelected: true)),
+      );
+      expect(labelColor(tester, 'Docs'), theme.textPrimary);
+      expect(labelColor(tester, 'Products'), theme.textSecondary);
+    });
+
+    testWidgets('global action and menu button icons are 20px', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(header()));
+      for (final CarbonIconData icon in <CarbonIconData>[
+        CarbonIcons.search,
+        CarbonIcons.menu,
+      ]) {
+        final Finder finder = find.byWidgetPredicate(
+          (Widget widget) => widget is CarbonIcon && widget.icon == icon,
+        );
+        expect(tester.getSize(finder), const Size.square(20));
+      }
+    });
+
+    testWidgets('a name that fills the bar does not overflow the menu', (
+      WidgetTester tester,
+    ) async {
+      for (final int length in <int>[40, 60, 80, 100, 120, 200]) {
+        await tester.pumpWidget(_host(header(name: 'N' * length)));
+        expect(tester.takeException(), isNull, reason: '$length characters');
+      }
+    });
+  });
+
   group('interaction', () {
     testWidgets('nav item + global action fire', (WidgetTester tester) async {
       int nav = 0;
