@@ -203,7 +203,14 @@
   Escape on an open filterable menu now also clears the filter text. On a
   closed one it still does nothing, whereas upstream would clear the filter
   text and the whole selection. `CarbonListBoxSelection` gained an optional
-  `focusNode` for this; `CarbonComboBox` does not pass one and is unchanged.
+  `focusNode` for this.
+- A mouse press on `CarbonComboBox`'s clear (X) control now moves focus to it
+  and draws its 2px focus ring, like the filterable `CarbonMultiSelect` (#504).
+  The field keeps its own focus styling, and the press leaves the menu open or
+  closed as it was, even when it is cancelled. Enter or Space activates the
+  focused control. Clearing still reports `onChanged(null)`, returns focus to
+  the input and opens the menu. The control stays out of Tab order, and
+  assistive technology now reads it as a button.
 - `CarbonTextArea` gained `wordCountHint`, which localizes the semantic hint
   that announces the word count when `counterMode` is `word` (#460). It
   receives the current count and `maxCount`. The English default, such as
