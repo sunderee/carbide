@@ -98,6 +98,9 @@ overlap check at every size, in both directions.
 `test/components/file_uploader/carbon_file_uploader_test.dart` checks valid and
 invalid file rows with a long name at every size and both scales.
 
+`test/scaling/footer_scaling_test.dart` checks the modal and dialog footers up to
+3.0×: every button label stays whole, and the buttons share the footer's height.
+
 New components join the sweep by adding a specimen to
 `test/support/specimens.dart` — the sweep, the RTL crash guard, and the
 leak sweep all draw from that registry.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The footers of `CarbonModal` and `CarbonDialogFooter` grow with the text
+  scale instead of clipping their button labels at 2.0× (#528). The 64px height
+  is now a minimum, and every button fills the footer. The appearance at 1.0×
+  is unchanged. `CarbonDialogFooter` no longer limits a custom child to 64px: a
+  taller child makes the footer grow, and a child that fills all available
+  height, such as `SizedBox.expand`, needs a height of its own.
 - Notifications read their close control last, as in Carbon (#526). Assistive
   technology reached Close before the caption of a `CarbonToastNotification`
   and before the action of a `CarbonActionableNotification`. Tab order and the
