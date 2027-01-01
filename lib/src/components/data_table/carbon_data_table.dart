@@ -19,7 +19,7 @@ import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/rendering.dart'
-    show PipelineOwner, RenderProxyBox, SemanticsConfiguration;
+    show OverflowBoxFit, PipelineOwner, RenderProxyBox, SemanticsConfiguration;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
@@ -1833,35 +1833,33 @@ class _BatchHeader extends StatelessWidget {
     final bool active = selectedCount > 0;
 
     final Widget bar = Container(
+      width: double.infinity,
       color: theme.backgroundBrand,
-      padding: const EdgeInsetsDirectional.only(start: CarbonSpacing.spacing05),
-      child: Row(
-        children: <Widget>[
-          Text(
-            '$selectedCount item${selectedCount == 1 ? '' : 's'} selected',
-            style: CarbonTypeStyles.bodyCompact01.copyWith(
-              color: theme.textOnColor,
+      // A hidden bar stays on one line, clipped by the header band, so that
+      // only a visible bar makes room for wrapped buttons.
+      child: OverflowBox(
+        fit: OverflowBoxFit.deferToChild,
+        alignment: AlignmentDirectional.topStart,
+        maxWidth: active ? null : double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            _BatchSummary(selectedCount: selectedCount),
+            // Buttons that do not fit beside the summary continue below it,
+            // where their labels line up with the summary text.
+            Wrap(
+              children: <Widget>[
+                for (final CarbonTableBatchAction action in actions)
+                  _BatchButton(
+                    label: action.label,
+                    onPressed: action.onPressed,
+                  ),
+                _BatchButton(label: cancelLabel, onPressed: onCancel),
+              ],
             ),
-          ),
-          const Spacer(),
-          // Batch buttons size to their content (a bare CarbonButton would
-          // expand to its 320px max under the bar's loose constraints).
-          for (final CarbonTableBatchAction action in actions)
-            IntrinsicWidth(
-              child: CarbonButton(
-                label: action.label,
-                size: CarbonButtonSize.lg,
-                onPressed: action.onPressed,
-              ),
-            ),
-          IntrinsicWidth(
-            child: CarbonButton(
-              label: cancelLabel,
-              size: CarbonButtonSize.lg,
-              onPressed: onCancel,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
 
@@ -1903,6 +1901,57 @@ class _BatchHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The selected count that leads the batch-actions bar.
+class _BatchSummary extends StatelessWidget {
+  const _BatchSummary({required this.selectedCount});
+
+  final int selectedCount;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    // `--batch-summary`: min-block-size 3rem.
+    constraints: const BoxConstraints(minHeight: CarbonSpacing.spacing09),
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(
+        start: CarbonSpacing.spacing05,
+        top: CarbonSpacing.spacing03,
+        bottom: CarbonSpacing.spacing03,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          '$selectedCount item${selectedCount == 1 ? '' : 's'} selected',
+          style: CarbonTypeStyles.bodyCompact01.copyWith(
+            color: CarbonTheme.of(context).textOnColor,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A batch-actions bar button, sized to its content.
+///
+/// A bare [CarbonButton] would expand to its 320px maximum under the bar's
+/// loose constraints.
+class _BatchButton extends StatelessWidget {
+  const _BatchButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicWidth(
+    child: CarbonButton(
+      label: label,
+      size: CarbonButtonSize.lg,
+      onPressed: onPressed,
+    ),
+  );
 }
 
 // A scrolling table must expose its rows directly: Flutter has no row-group

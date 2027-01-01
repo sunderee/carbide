@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The batch-actions bar of `CarbonDataTable` no longer overflows in narrow
+  tables (#529). Buttons that do not fit beside the selected count continue
+  below it, and the bar grows downward. The rows move down while such a bar is
+  visible. The appearance is unchanged where the bar fits on one line.
 - The footers of `CarbonModal` and `CarbonDialogFooter` grow with the text
   scale instead of clipping their button labels at 2.0× (#528). The 64px height
   is now a minimum, and every button fills the footer. The appearance at 1.0×

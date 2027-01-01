@@ -260,8 +260,6 @@ void main() {
                 _Table(rows: _rows(), size: size),
                 direction: direction,
                 scale: scale,
-                // The batch-actions bar needs more room at 3x.
-                width: 760,
               ),
             );
             expect(tester.takeException(), isNull);
