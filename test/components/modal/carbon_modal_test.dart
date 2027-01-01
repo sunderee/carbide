@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/painted_opacity.dart';
 
 Widget _host(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -465,6 +466,217 @@ void main() {
         Duration.zero,
       );
       expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('anchored popups during the exit (#584)', () {
+    // In Carbon a popup is a DOM descendant of the modal, so the modal's
+    // opacity applies to it.
+    final FocusNode inside = FocusNode(debugLabel: 'inside');
+    tearDownAll(inside.dispose);
+
+    /// The modal starts its exit after the frame that closes it.
+    Future<void> startExit(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<StateSetter> show(
+      WidgetTester tester,
+      WidgetBuilder builder, {
+      bool reducedMotion = false,
+    }) async {
+      late StateSetter set;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reducedMotion),
+          child: _host(
+            StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                set = setState;
+                return builder(context);
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return set;
+    }
+
+    CarbonModal modalWith(Widget body, {required bool open}) =>
+        CarbonModal(open: open, title: 'Modal', onClose: () {}, child: body);
+
+    final Widget popover = CarbonPopover(
+      open: true,
+      content: const Text('Popup'),
+      child: CarbonButton(
+        label: 'Trigger',
+        focusNode: inside,
+        onPressed: () {},
+      ),
+    );
+
+    final Map<String, (Widget, Future<void> Function(WidgetTester))> popups =
+        <String, (Widget, Future<void> Function(WidgetTester))>{
+          'popover': (popover, (_) async => inside.requestFocus()),
+          'tooltip': (
+            CarbonTooltip(
+              label: 'Popup',
+              child: CarbonButton(
+                label: 'Trigger',
+                focusNode: inside,
+                onPressed: () {},
+              ),
+            ),
+            (_) async => inside.requestFocus(),
+          ),
+          'overflow menu': (
+            CarbonOverflowMenu(
+              items: <Widget>[CarbonMenuItem(label: 'Popup', onPressed: () {})],
+            ),
+            (WidgetTester tester) =>
+                tester.tap(find.byType(CarbonOverflowMenu)),
+          ),
+          'context menu': (
+            CarbonContextMenu(
+              items: <Widget>[CarbonMenuItem(label: 'Popup', onPressed: () {})],
+              child: const SizedBox(width: 80, height: 40),
+            ),
+            (WidgetTester tester) =>
+                tester.longPress(find.byType(CarbonContextMenu)),
+          ),
+        };
+    for (final MapEntry<String, (Widget, Future<void> Function(WidgetTester))>
+        entry
+        in popups.entries) {
+      testWidgets('an open ${entry.key} fades with the modal, which keeps '
+          'focus', (WidgetTester tester) async {
+        bool open = true;
+        final (Widget body, Future<void> Function(WidgetTester) reveal) =
+            entry.value;
+        final StateSetter set = await show(
+          tester,
+          (_) => modalWith(body, open: open),
+        );
+        await reveal(tester);
+        await tester.pumpAndSettle();
+        final Finder popup = find.text('Popup');
+        expect(paintedOpacity(tester, popup), 1);
+        final FocusNode? focused = FocusManager.instance.primaryFocus;
+
+        set(() => open = false);
+        await startExit(tester);
+        for (int i = 0; i < 2; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          final double modal = paintedOpacity(tester, find.text('Modal'));
+          expect(modal, inExclusiveRange(0, 1));
+          expect(paintedOpacity(tester, popup), closeTo(modal, 0.001));
+          expect(FocusManager.instance.primaryFocus, same(focused));
+        }
+        await tester.pumpAndSettle();
+        expect(popup, findsNothing);
+        expect(find.text('Modal'), findsNothing);
+      });
+    }
+
+    for (final bool closeModal in <bool>[true, false]) {
+      testWidgets('a popup in a modal nested in a CarbonDialog follows the '
+          'modal when the ${closeModal ? 'modal' : 'dialog'} closes', (
+        WidgetTester tester,
+      ) async {
+        bool dialogOpen = true;
+        bool modalOpen = true;
+        final StateSetter set = await show(
+          tester,
+          (_) => CarbonDialog(
+            open: dialogOpen,
+            semanticLabel: 'Dialog',
+            children: <Widget>[
+              const Text('Dialog'),
+              modalWith(popover, open: modalOpen),
+            ],
+          ),
+        );
+        inside.requestFocus();
+        await tester.pumpAndSettle();
+
+        set(() => closeModal ? modalOpen = false : dialogOpen = false);
+        await startExit(tester);
+        await tester.pump(const Duration(milliseconds: 200));
+        final double modal = paintedOpacity(tester, find.text('Modal'));
+        final double dialog = paintedOpacity(tester, find.text('Dialog'));
+        expect(closeModal ? modal : dialog, inExclusiveRange(0, 0.5));
+        expect(closeModal ? dialog : modal, 1);
+        expect(
+          paintedOpacity(tester, find.text('Popup')),
+          closeTo(modal, 0.001),
+        );
+        expect(inside.hasPrimaryFocus, isTrue);
+
+        await tester.pumpAndSettle();
+        expect(find.text('Popup'), findsNothing);
+      });
+    }
+
+    testWidgets('reopening during the exit restores the popup', (
+      WidgetTester tester,
+    ) async {
+      bool open = true;
+      final StateSetter set = await show(
+        tester,
+        (_) => modalWith(popover, open: open),
+      );
+      inside.requestFocus();
+      await tester.pumpAndSettle();
+      set(() => open = false);
+      await startExit(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(paintedOpacity(tester, find.text('Popup')), lessThan(0.5));
+      set(() => open = true);
+      // Apply the reopening before time passes and the exit completes.
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(paintedOpacity(tester, find.text('Popup')), 1);
+      expect(inside.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a popup on the page stays opaque', (
+      WidgetTester tester,
+    ) async {
+      bool open = true;
+      final StateSetter set = await show(
+        tester,
+        (_) => Column(
+          children: <Widget>[
+            popover,
+            modalWith(const Text('Body'), open: open),
+          ],
+        ),
+      );
+      set(() => open = false);
+      await startExit(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(paintedOpacity(tester, find.text('Modal')), lessThan(0.5));
+      expect(paintedOpacity(tester, find.text('Popup')), 1);
+      await tester.pumpAndSettle();
+      expect(find.text('Popup'), findsOneWidget);
+    });
+
+    testWidgets('reduced motion removes the popup with the modal', (
+      WidgetTester tester,
+    ) async {
+      bool open = true;
+      final StateSetter set = await show(
+        tester,
+        (_) => modalWith(popover, open: open),
+        reducedMotion: true,
+      );
+      expect(paintedOpacity(tester, find.text('Popup')), 1);
+      set(() => open = false);
+      await startExit(tester);
+      expect(find.text('Popup'), findsNothing);
+      expect(find.text('Modal'), findsNothing);
     });
   });
 

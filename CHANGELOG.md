@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Popups opened from inside a `CarbonModal` fade out with it, as in Carbon
+  (#584). Like those in a `CarbonDialog` (#582), they stayed opaque during the
+  240ms exit and then disappeared at once. They also follow the entrance if they
+  are open when the modal appears. Popups in a modal nested in a `CarbonDialog`
+  follow the modal. Focus still stays in the modal until the exit completes.
+  Popups outside a modal are unchanged.
 - Popups opened from inside a `CarbonDialog` fade out with it, as in Carbon
   (#582). Tooltips, popovers, menus and picker lists stayed opaque during the
   240ms exit and then disappeared at once. They also follow the entrance if they
