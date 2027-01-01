@@ -3,16 +3,21 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 //
-// Spec source (Apache-2.0 Carbon Design System; see NOTICE):
-//   styles/scss/components/dialog/_dialog.scss — opacity, moderate-02 with
-//   the expressive entrance and exit curves. Carbon's popups are DOM
-//   descendants of the dialog, so its opacity applies to them too.
+// Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
+//   styles/scss/components/dialog/_dialog.scss
+//   styles/scss/components/modal/_modal.scss
+// Both fade with moderate-02 and the expressive entrance and exit curves.
+// Carbon's popups are DOM descendants of the dialog or modal, so its opacity
+// applies to them too.
 
 import 'package:flutter/widgets.dart';
 
 import '../foundations/motion.dart';
 
-/// Tells popups anchored in a dialog whether that dialog is entered.
+/// Tells popups anchored in a dialog or modal whether it is entered.
+///
+/// Popups follow the nearest scope, so those in a nested modal follow the modal
+/// and not the dialog around it.
 ///
 /// Popups inherit from their trigger but paint in the surrounding `Overlay`,
 /// outside the dialog's own opacity. See [CarbonDialogPopupFade].

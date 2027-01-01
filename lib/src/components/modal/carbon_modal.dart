@@ -18,6 +18,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../utils/dialog_fade.dart';
 import '../../utils/dialog_semantics.dart';
 import '../../utils/equal_height_row.dart';
 import '../../utils/modal_background_lock.dart';
@@ -75,7 +76,8 @@ enum CarbonModalSize {
 ///
 /// Closing uses the expressive exit curve for the same moderate-02 duration.
 /// The surface remains mounted, with focus and semantics intact, until exit
-/// completes. Modal focus restores only after removal; reopening cancels exit.
+/// completes. Tooltips, popovers and menus opened from inside the modal fade
+/// out with it. Modal focus restores only after removal; reopening cancels exit.
 /// Reduced motion removes the surface immediately. Modal mode also blocks page
 /// wheel/touch gestures and pointer interaction while present.
 ///
@@ -337,7 +339,10 @@ class _CarbonModalState extends State<CarbonModal> {
   Widget build(BuildContext context) {
     return OverlayPortal(
       controller: _overlay,
-      overlayChildBuilder: _buildOverlay,
+      overlayChildBuilder: (BuildContext context) => CarbonDialogFadeScope(
+        entered: _entered,
+        child: _buildOverlay(context),
+      ),
       child: _overlay.isShowing
           ? const CarbonOverlaySemanticsAnchor()
           : const SizedBox.shrink(),
@@ -363,13 +368,8 @@ class _CarbonModalState extends State<CarbonModal> {
           child: FocusScope(
             node: _scope,
             autofocus: true,
-            child: AnimatedOpacity(
-              alwaysIncludeSemantics: true,
-              duration: duration,
-              curve: _entered
-                  ? CarbonEasing.entranceExpressive
-                  : CarbonEasing.exitExpressive,
-              opacity: _entered ? 1 : 0,
+            child: CarbonDialogFade(
+              entered: _entered,
               child: Stack(
                 children: <Widget>[
                   // The scrim.
