@@ -25,8 +25,6 @@ Widget _host(double scale, Widget child) =>
 /// Real component defects the narrow sweep found (#473), skipped until fixed
 /// in `lib/`. Remove an entry together with its fix.
 final Set<(String, double)> _knownNarrowDefects = <(String, double)>{
-  // The batch-actions bar is a rigid row and overflows on the right.
-  ('data_table', 2.0),
   // CarbonTimePickerSelect.defaultWidth ignores the text scale, so the value
   // ellipsizes to nothing.
   ('time_picker', 1.3),
