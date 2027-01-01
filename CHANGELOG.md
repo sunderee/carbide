@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `CarbonStructuredList` headers are read by assistive technology, as in Carbon
+  (#525). The list is now a table with rows, column headers and cells; before,
+  the headers were hidden. A selectable row is one cell that holds the radio
+  button, which is still named by the text of the whole row. The appearance is
+  unchanged. Tests that find widgets by semantics label can now match the
+  headers.
 - `CarbonPaginationNav` page buttons have an accessible name and can be
   activated by assistive technology, as in Carbon (#524). They are announced as
   "Page 3", and the current page as "Active, Page 3". Before, a screen reader

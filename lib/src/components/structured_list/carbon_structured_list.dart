@@ -11,6 +11,7 @@
 // StructuredList: a lightweight table-like list with a header row and body
 // rows, plus an optional single-select (radio) variant.
 
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -36,6 +37,10 @@ class CarbonStructuredListRow {
 ///
 /// When [selectable], rows act as a single-select radio group with a trailing
 /// checkmark on the selected row.
+///
+/// Assistive technology reads the list as a table: the [headers] are its column
+/// headers and come first. A selectable row is one cell that holds a radio
+/// button, named by the text of the whole row.
 ///
 /// ```dart
 /// CarbonStructuredList(
@@ -126,12 +131,13 @@ class _CarbonStructuredListState extends State<CarbonStructuredList> {
     return Semantics(
       container: true,
       explicitChildNodes: true,
+      role: SemanticsRole.table,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           // Header row.
-          ExcludeSemantics(
+          _SemanticRow(
             child: DecoratedBox(
               decoration: BoxDecoration(
                 border: Border(bottom: BorderSide(color: theme.borderStrong01)),
@@ -146,12 +152,16 @@ class _CarbonStructuredListState extends State<CarbonStructuredList> {
                     for (final (int column, String header)
                         in widget.headers.indexed)
                       Expanded(
-                        child: Padding(
-                          padding: padding.cell(column),
-                          child: Text(
-                            header,
-                            style: CarbonTypeStyles.label01.copyWith(
-                              color: theme.textSecondary,
+                        child: Semantics(
+                          container: true,
+                          role: SemanticsRole.columnHeader,
+                          child: Padding(
+                            padding: padding.cell(column),
+                            child: Text(
+                              header,
+                              style: CarbonTypeStyles.label01.copyWith(
+                                color: theme.textSecondary,
+                              ),
                             ),
                           ),
                         ),
@@ -195,7 +205,10 @@ class _CellPadding {
   /// Only the default treatment uses it; the others pad each cell instead.
   double get listInset => condensed || flush ? 0 : CarbonSpacing.spacing05;
 
-  /// The space above and below the content of a body row.
+  /// The space above and below the content of a body cell.
+  ///
+  /// Each cell pads itself, so a blank cell has a height. Flutter drops empty
+  /// semantics nodes, which would shift the cells after it to the wrong header.
   double get bodyVertical =>
       condensed ? CarbonSpacing.spacing03 : CarbonSpacing.spacing05;
 
@@ -264,16 +277,25 @@ class _RowState extends State<_Row> {
         ? layer.layerHover
         : const Color(0x00000000);
 
+    final EdgeInsets vertical = EdgeInsets.symmetric(
+      vertical: widget.padding.bodyVertical,
+    );
+
+    final List<Widget> cells = <Widget>[
+      for (final (int column, Widget cell) in widget.row.cells.indexed)
+        Padding(
+          padding: widget.padding.cell(column).add(vertical),
+          child: cell,
+        ),
+    ];
+
     final Widget content = DecoratedBox(
       decoration: BoxDecoration(
         color: background,
         border: Border(bottom: BorderSide(color: layer.borderSubtle)),
       ),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.padding.listInset,
-          vertical: widget.padding.bodyVertical,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: widget.padding.listInset),
         child: DefaultTextStyle.merge(
           style: CarbonTypeStyles.bodyCompact01.copyWith(
             color: theme.textPrimary,
@@ -281,16 +303,13 @@ class _RowState extends State<_Row> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              for (final (int column, Widget cell) in widget.row.cells.indexed)
+              for (final Widget cell in cells)
                 Expanded(
-                  child: Padding(
-                    padding: widget.padding.cell(column),
-                    child: cell,
-                  ),
+                  child: widget.selectable ? cell : _SemanticCell(child: cell),
                 ),
               if (widget.selectable)
                 Padding(
-                  padding: widget.padding.checkmark,
+                  padding: widget.padding.checkmark.add(vertical),
                   child: SizedBox(
                     width: 24,
                     child: widget.selected
@@ -307,10 +326,11 @@ class _RowState extends State<_Row> {
       ),
     );
 
-    if (widget.onTap == null) return content;
+    if (widget.onTap == null) return _SemanticRow(child: content);
 
-    // Merge the row's cell text into a single radio node.
-    return MergeSemantics(
+    // Merge the row's cell text into a single radio node. The radio needs its
+    // own node inside the cell: on the web a role replaces the radio semantics.
+    final Widget radio = MergeSemantics(
       child: Semantics(
         inMutuallyExclusiveGroup: true,
         checked: widget.selected,
@@ -335,5 +355,42 @@ class _RowState extends State<_Row> {
         ),
       ),
     );
+    return _SemanticRow(child: _SemanticCell(child: radio));
   }
+}
+
+/// Exposes [child] as a table row.
+///
+/// The text direction makes the cells read from the first column, also when
+/// the app around the list has the other direction.
+class _SemanticRow extends StatelessWidget {
+  const _SemanticRow({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    role: SemanticsRole.row,
+    textDirection: Directionality.of(context),
+    child: child,
+  );
+}
+
+/// Exposes [child] as a table cell.
+///
+/// The child keeps its own nodes, so a control in a cell stays a control.
+class _SemanticCell extends StatelessWidget {
+  const _SemanticCell({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    role: SemanticsRole.cell,
+    child: child,
+  );
 }
