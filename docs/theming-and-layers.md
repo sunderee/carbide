@@ -98,6 +98,11 @@ final custom = CarbonThemeData.gray100.copyWith(
 themes the outlines are orange 60 and yellow 60, which keeps the pale fills
 visible. No other indicator draws an outline.
 
+`CarbonIconIndicator` paints the exclamation mark of `cautionMajor` and
+`cautionMinor` black in every theme. Overriding `statusOrange` or
+`statusYellow` recolors the rest of the icon, so pick a color that contrasts
+with black.
+
 Every built-in theme defines both outline tokens. Since Carbon v11.121.0 the dark themes use the fill colors, orange 40 and
 yellow 30; earlier releases left them `null`. Both fields stay `Color?` through
 0.6.0, and a custom dark theme that omits them gets the same dark defaults. The
