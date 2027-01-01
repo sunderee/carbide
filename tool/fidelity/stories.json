@@ -1547,7 +1547,7 @@
     {
       "component": "ui-shell",
       "storyId": "components-ui-shell-header--header-w-navigation-and-actions",
-      "threshold": 0.023508,
+      "threshold": 0.014871,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/UIShell/UIShell.HeaderBase.stories.js",
@@ -1569,21 +1569,21 @@
           "height": 48
         },
         "target": "header.cds--header",
-        "finding": "Capture the fixed 48px header bar, which paints outside the story root; the page copy is not part of the component. The navigation divider, menu chevron, text-secondary links and 20px action icons match. Known differences: action icons use icon-primary instead of icon-secondary, the name and links omit the 2px transparent border, and the selected underline is 2px instead of 3px (#589)."
+        "finding": "Capture the fixed 48px header bar, which paints outside the story root; the page copy is not part of the component. The navigation divider, menu chevron, text-secondary links, 20px icon-secondary action icons, 2px reserved borders, letter spacing and 3px selected underline match (#534, #589)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "8432bd0fb1cc45a96783fd9c7ff51950082e91e7",
+        "sourceCommit": "5f969956ad3c7e3dcc84c8f4ef6e3b3a664a40d6",
         "themes": {
-          "white": 0.013508,
-          "g10": 0.012679,
-          "g90": 0.009955,
-          "g100": 0.011008
+          "white": 0.004794,
+          "g10": 0.004528,
+          "g90": 0.004452,
+          "g100": 0.004871
         },
-        "maximum": 0.013508,
+        "maximum": 0.004871,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
