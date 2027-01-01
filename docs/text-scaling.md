@@ -34,8 +34,10 @@ Corollaries:
   its own content rather than the host's layout, the width grows with that
   content. The time picker's field (4.875rem, or 6.175rem while invalid or
   warned) grows by as much as an `hh:mm` value grows in `code-02`, so the
-  value keeps the room the spec gives it at 1.0×. Its period selector scales
-  its width with the label type.
+  value keeps the room the spec gives it at 1.0×. `CarbonTimePickerSelect` and
+  the built-in period selector scale their width with the label type, and never
+  below the width they have at 1.0×. Selects that do not fit beside the field
+  continue on the next line.
 
 ### The 24px field size
 
@@ -75,8 +77,7 @@ The same file repeats the check at **320px**, the `sm` breakpoint, for the
 responsive compositions in `test/support/narrow_specimens.dart`, in both
 directions. There it also asserts that no text is cut off horizontally or
 ellipsizes to nothing (`expectNoTextCutOffAtWidth`). Text in a horizontal
-scroll view passes, because it stays reachable. Component defects the sweep
-found are listed in `_knownNarrowDefects` and skipped until they are fixed.
+scroll view passes, because it stays reachable.
 
 Most goldens stay at scale 1.0. A 1.3× text-input canary and the compact field
 canvases in `test/scaling/scaled_fields_test.dart` pin the chrome that previously
@@ -104,6 +105,10 @@ invalid file rows with a long name at every size and both scales.
 `test/scaling/batch_actions_scaling_test.dart` checks the data table's
 batch-actions bar at 320px up to 3.0×. Buttons that do not fit beside the
 selected count wrap below it. Only a visible bar makes room for the extra lines.
+
+`test/scaling/time_picker_select_scaling_test.dart` checks that the time
+picker's selects show their whole value up to 3.0×, default and fluid, and that
+selects wrap below the field only when they do not fit beside it.
 
 New components join the sweep by adding a specimen to
 `test/support/specimens.dart` — the sweep, the RTL crash guard, and the

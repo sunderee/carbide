@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- `CarbonTimePickerSelect` widens with the text scale, so its value stays
+  visible at 1.3× and above (#530). `width` is now the width at 1.0×, like
+  `CarbonTimePicker.periodWidth`: if you already multiply it by the text scale,
+  pass the unscaled width instead. Selects that do not fit beside the field of a
+  `CarbonTimePicker` continue on the next line instead of overflowing. Text
+  scales below 1.0× no longer narrow the built-in period selector. The
+  appearance at 1.0× is unchanged where the selects fit on one line.
 - The batch-actions bar of `CarbonDataTable` no longer overflows in narrow
   tables (#529). Buttons that do not fit beside the selected count continue
   below it, and the bar grows downward. The rows move down while such a bar is
