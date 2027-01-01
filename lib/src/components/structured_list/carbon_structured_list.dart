@@ -5,6 +5,7 @@
 //
 // Spec sources (Apache-2.0 Carbon Design System; see NOTICE):
 //   styles/scss/components/structured-list/_structured-list.scss
+//   styles/scss/components/structured-list/_mixins.scss
 //   react/src/components/StructuredList/StructuredList.tsx
 //
 // StructuredList: a lightweight table-like list with a header row and body
@@ -44,6 +45,20 @@ class CarbonStructuredListRow {
 ///   ],
 /// )
 /// ```
+///
+/// Set [condensed] for shorter rows, and [flush] to line the text up with the
+/// ends of the rules:
+///
+/// ```dart
+/// CarbonStructuredList(
+///   condensed: true,
+///   flush: true,
+///   headers: const <String>['Name', 'Type'],
+///   rows: const <CarbonStructuredListRow>[
+///     CarbonStructuredListRow(cells: <Widget>[Text('Load'), Text('Routine')]),
+///   ],
+/// )
+/// ```
 class CarbonStructuredList extends StatefulWidget {
   /// Creates a structured list.
   const CarbonStructuredList({
@@ -53,6 +68,8 @@ class CarbonStructuredList extends StatefulWidget {
     this.selectable = false,
     this.selectedIndex,
     this.onSelected,
+    this.condensed = false,
+    this.flush = false,
   });
 
   /// The column headers.
@@ -69,6 +86,20 @@ class CarbonStructuredList extends StatefulWidget {
 
   /// Called with the selected row index.
   final ValueChanged<int>? onSelected;
+
+  /// Whether cells have 8px of padding, which makes the rows shorter.
+  ///
+  /// The first column keeps its 16px start inset. Works with [selectable] and
+  /// with [flush].
+  final bool condensed;
+
+  /// Whether the text starts at the edge of the list, in line with the rules.
+  ///
+  /// Each cell then has no start padding and 16px of end padding. The rules
+  /// keep the full width.
+  ///
+  /// Has no effect when [selectable] is true, as in Carbon.
+  final bool flush;
 
   @override
   State<CarbonStructuredList> createState() => _CarbonStructuredListState();
@@ -87,6 +118,10 @@ class _CarbonStructuredListState extends State<CarbonStructuredList> {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
+    final _CellPadding padding = _CellPadding(
+      condensed: widget.condensed,
+      flush: widget.flush && !widget.selectable,
+    );
 
     return Semantics(
       container: true,
@@ -102,22 +137,30 @@ class _CarbonStructuredListState extends State<CarbonStructuredList> {
                 border: Border(bottom: BorderSide(color: theme.borderStrong01)),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: CarbonSpacing.spacing05,
+                padding: EdgeInsets.symmetric(
+                  horizontal: padding.listInset,
                   vertical: CarbonSpacing.spacing03,
                 ),
                 child: Row(
                   children: <Widget>[
-                    for (final String header in widget.headers)
+                    for (final (int column, String header)
+                        in widget.headers.indexed)
                       Expanded(
-                        child: Text(
-                          header,
-                          style: CarbonTypeStyles.label01.copyWith(
-                            color: theme.textSecondary,
+                        child: Padding(
+                          padding: padding.cell(column),
+                          child: Text(
+                            header,
+                            style: CarbonTypeStyles.label01.copyWith(
+                              color: theme.textSecondary,
+                            ),
                           ),
                         ),
                       ),
-                    if (widget.selectable) const SizedBox(width: 24),
+                    if (widget.selectable)
+                      Padding(
+                        padding: padding.checkmark,
+                        child: const SizedBox(width: 24),
+                      ),
                   ],
                 ),
               ),
@@ -126,6 +169,7 @@ class _CarbonStructuredListState extends State<CarbonStructuredList> {
           for (int i = 0; i < widget.rows.length; i++)
             _Row(
               row: widget.rows[i],
+              padding: padding,
               selectable: widget.selectable,
               selected: i == _current,
               onTap: widget.selectable ? () => _select(i) : null,
@@ -136,15 +180,56 @@ class _CarbonStructuredListState extends State<CarbonStructuredList> {
   }
 }
 
+/// The cell padding of a structured list, from `_structured-list.scss`.
+@immutable
+class _CellPadding {
+  const _CellPadding({required this.condensed, required this.flush});
+
+  final bool condensed;
+
+  /// The resolved flush state: already false for a selectable list.
+  final bool flush;
+
+  /// The space on each side of a whole row.
+  ///
+  /// Only the default treatment uses it; the others pad each cell instead.
+  double get listInset => condensed || flush ? 0 : CarbonSpacing.spacing05;
+
+  /// The space above and below the content of a body row.
+  double get bodyVertical =>
+      condensed ? CarbonSpacing.spacing03 : CarbonSpacing.spacing05;
+
+  /// The horizontal padding of the cell in [column].
+  ///
+  /// Carbon's flush selectors outrank the condensed ones, so a list with both
+  /// takes its horizontal padding from flush.
+  EdgeInsetsDirectional cell(int column) {
+    if (flush) {
+      return const EdgeInsetsDirectional.only(end: CarbonSpacing.spacing05);
+    }
+    if (!condensed) return EdgeInsetsDirectional.zero;
+    return EdgeInsetsDirectional.only(
+      start: column == 0 ? CarbonSpacing.spacing05 : CarbonSpacing.spacing03,
+      end: CarbonSpacing.spacing03,
+    );
+  }
+
+  /// The padding of the trailing checkmark column.
+  EdgeInsetsDirectional get checkmark =>
+      EdgeInsetsDirectional.only(end: condensed ? CarbonSpacing.spacing03 : 0);
+}
+
 class _Row extends StatefulWidget {
   const _Row({
     required this.row,
+    required this.padding,
     required this.selectable,
     required this.selected,
     required this.onTap,
   });
 
   final CarbonStructuredListRow row;
+  final _CellPadding padding;
   final bool selectable;
   final bool selected;
   final VoidCallback? onTap;
@@ -185,9 +270,9 @@ class _RowState extends State<_Row> {
         border: Border(bottom: BorderSide(color: layer.borderSubtle)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: CarbonSpacing.spacing05,
-          vertical: CarbonSpacing.spacing05,
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.padding.listInset,
+          vertical: widget.padding.bodyVertical,
         ),
         child: DefaultTextStyle.merge(
           style: CarbonTypeStyles.bodyCompact01.copyWith(
@@ -196,16 +281,25 @@ class _RowState extends State<_Row> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              for (final Widget cell in widget.row.cells) Expanded(child: cell),
+              for (final (int column, Widget cell) in widget.row.cells.indexed)
+                Expanded(
+                  child: Padding(
+                    padding: widget.padding.cell(column),
+                    child: cell,
+                  ),
+                ),
               if (widget.selectable)
-                SizedBox(
-                  width: 24,
-                  child: widget.selected
-                      ? CarbonIcon(
-                          CarbonIcons.checkmarkFilled,
-                          color: theme.iconPrimary,
-                        )
-                      : null,
+                Padding(
+                  padding: widget.padding.checkmark,
+                  child: SizedBox(
+                    width: 24,
+                    child: widget.selected
+                        ? CarbonIcon(
+                            CarbonIcons.checkmarkFilled,
+                            color: theme.iconPrimary,
+                          )
+                        : null,
+                  ),
                 ),
             ],
           ),

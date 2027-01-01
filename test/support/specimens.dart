@@ -376,6 +376,27 @@ final Map<String, WidgetBuilder> carbideSpecimens = <String, WidgetBuilder>{
       ],
     ),
   ),
+  'structured list (condensed)': (_) => const SizedBox(
+    width: 400,
+    child: CarbonStructuredList(
+      condensed: true,
+      selectable: true,
+      headers: <String>['Name', 'Type'],
+      rows: <CarbonStructuredListRow>[
+        CarbonStructuredListRow(cells: <Widget>[Text('Load'), Text('Routine')]),
+      ],
+    ),
+  ),
+  'structured list (flush)': (_) => const SizedBox(
+    width: 400,
+    child: CarbonStructuredList(
+      flush: true,
+      headers: <String>['Name', 'Type'],
+      rows: <CarbonStructuredListRow>[
+        CarbonStructuredListRow(cells: <Widget>[Text('Load'), Text('Routine')]),
+      ],
+    ),
+  ),
   'contained list': (_) => SizedBox(
     width: 320,
     child: CarbonContainedList(

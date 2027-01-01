@@ -286,6 +286,236 @@ void main() {
     });
   });
 
+  group('condensed and flush (#521)', () {
+    // Paddings from `_structured-list.scss` and its `_mixins.scss`, v11.123.0.
+    Future<void> pumpList(
+      WidgetTester tester, {
+      bool condensed = false,
+      bool flush = false,
+      bool selectable = false,
+      TextDirection direction = TextDirection.ltr,
+    }) => tester.pumpWidget(
+      Directionality(
+        textDirection: direction,
+        child: CarbonTheme(
+          data: theme,
+          child: Center(
+            child: SizedBox(
+              width: 400,
+              child: CarbonStructuredList(
+                condensed: condensed,
+                flush: flush,
+                selectable: selectable,
+                selectedIndex: selectable ? 0 : null,
+                headers: const <String>['Name', 'Type'],
+                rows: _rows(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Rect listRect(WidgetTester tester) =>
+        tester.getRect(find.byType(CarbonStructuredList));
+
+    double startOf(WidgetTester tester, String text) =>
+        tester.getTopLeft(find.text(text)).dx - listRect(tester).left;
+
+    double rowPitch(WidgetTester tester) =>
+        tester.getTopLeft(find.text('Cache')).dy -
+        tester.getTopLeft(find.text('Database')).dy;
+
+    List<Rect> layoutOf(WidgetTester tester) => <Rect>[
+      listRect(tester),
+      for (final String text in <String>[
+        'Name',
+        'Type',
+        'Load balancer',
+        'Database',
+        'Default',
+        'Cache',
+      ])
+        tester.getRect(find.text(text)),
+      for (final Element icon in find.byType(CarbonIcon).evaluate())
+        tester.getRect(find.byWidget(icon.widget)),
+    ];
+
+    testWidgets('both default to false', (tester) async {
+      const CarbonStructuredList list = CarbonStructuredList(
+        headers: <String>[],
+        rows: <CarbonStructuredListRow>[],
+      );
+      expect(list.condensed, isFalse);
+      expect(list.flush, isFalse);
+
+      await pumpList(tester);
+      // 16px above and below an 18px line; the rule paints inside the row.
+      expect(rowPitch(tester), 50);
+      expect(startOf(tester, 'Load balancer'), 16);
+      expect(startOf(tester, 'Default'), 200);
+    });
+
+    testWidgets('condensed pads cells by 8px', (tester) async {
+      await pumpList(tester, condensed: true);
+      // 8px above and below an 18px line; the rule paints inside the row.
+      expect(rowPitch(tester), 34);
+      // The first column keeps 16px; the second starts 8px into its half.
+      for (final String text in <String>['Name', 'Load balancer']) {
+        expect(startOf(tester, text), 16);
+      }
+      for (final String text in <String>['Type', 'Default']) {
+        expect(startOf(tester, text), 208);
+      }
+    });
+
+    testWidgets('flush starts the text at the list edge', (tester) async {
+      await pumpList(tester);
+      final double height = listRect(tester).height;
+      await pumpList(tester, flush: true);
+      for (final String text in <String>['Name', 'Load balancer']) {
+        expect(startOf(tester, text), 0);
+      }
+      for (final String text in <String>['Type', 'Default']) {
+        expect(startOf(tester, text), 200);
+      }
+      // Flush changes the horizontal padding only.
+      expect(rowPitch(tester), 50);
+      expect(listRect(tester).height, height);
+    });
+
+    testWidgets('flush keeps 16px at the end of each cell', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const CarbonStructuredList(
+            flush: true,
+            headers: <String>['A', 'B'],
+            rows: <CarbonStructuredListRow>[
+              CarbonStructuredListRow(
+                cells: <Widget>[
+                  SizedBox(
+                    key: Key('first'),
+                    width: double.infinity,
+                    height: 1,
+                  ),
+                  SizedBox(key: Key('last'), width: double.infinity, height: 1),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      final double left = listRect(tester).left;
+      expect(
+        tester.getRect(find.byKey(const Key('first'))).right - left,
+        200 - 16,
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('last'))).right - left,
+        400 - 16,
+      );
+    });
+
+    testWidgets('condensed and flush combine', (tester) async {
+      await pumpList(tester, condensed: true, flush: true);
+      expect(rowPitch(tester), 34);
+      expect(startOf(tester, 'Load balancer'), 0);
+      expect(startOf(tester, 'Default'), 200);
+    });
+
+    for (final bool condensed in <bool>[false, true]) {
+      testWidgets('flush has no effect on a selectable list, '
+          'condensed: $condensed', (tester) async {
+        await pumpList(tester, selectable: true, condensed: condensed);
+        final List<Rect> expected = layoutOf(tester);
+        await pumpList(
+          tester,
+          selectable: true,
+          condensed: condensed,
+          flush: true,
+        );
+        expect(layoutOf(tester), expected);
+        expect(startOf(tester, 'Load balancer'), 16);
+      });
+    }
+
+    testWidgets('condensed applies to a selectable list', (tester) async {
+      await pumpList(tester, selectable: true, condensed: true);
+      expect(rowPitch(tester), 34);
+      expect(startOf(tester, 'Load balancer'), 16);
+      // 24px for the checkmark and 8px of end padding leave 184px a column.
+      expect(startOf(tester, 'Default'), 184 + 8);
+    });
+
+    testWidgets('paddings mirror in RTL', (tester) async {
+      double rightInset(String text) =>
+          listRect(tester).right - tester.getTopRight(find.text(text)).dx;
+
+      await pumpList(tester, condensed: true, direction: TextDirection.rtl);
+      expect(rightInset('Load balancer'), 16);
+      expect(rightInset('Default'), 208);
+
+      await pumpList(tester, flush: true, direction: TextDirection.rtl);
+      expect(rightInset('Load balancer'), 0);
+      expect(rightInset('Default'), 200);
+    });
+
+    testWidgets('condensed selectable rows stay labelled and tappable', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final List<int> selected = <int>[];
+      await tester.pumpWidget(
+        _host(
+          CarbonStructuredList(
+            condensed: true,
+            selectable: true,
+            selectedIndex: 0,
+            onSelected: selected.add,
+            headers: const <String>['Name', 'Type'],
+            rows: _rows(),
+          ),
+        ),
+      );
+      // Condensed rows are 8px + one text line + 8px, below 48px by design.
+      // a11y-exception: https://github.com/carbon-design-system/carbon/blob/472442bb88ab79334bf413b51665615cb06d44bd/packages/styles/scss/components/structured-list/_structured-list.scss
+      await expectA11y(tester, tapTargets: false);
+      await tester.tap(find.text('Database'));
+      expect(selected, <int>[1]);
+      handle.dispose();
+    });
+
+    testWidgets('switching the treatment keeps the state of the cells', (
+      tester,
+    ) async {
+      Future<State> pumpCell({bool condensed = false, bool flush = false}) =>
+          tester
+              .pumpWidget(
+                _host(
+                  CarbonStructuredList(
+                    condensed: condensed,
+                    flush: flush,
+                    headers: const <String>['Name'],
+                    rows: <CarbonStructuredListRow>[
+                      CarbonStructuredListRow(
+                        cells: <Widget>[
+                          StatefulBuilder(
+                            builder: (_, _) => const Text('Cell'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              )
+              .then((_) => tester.state(find.byType(StatefulBuilder)));
+
+      final State initial = await pumpCell();
+      expect(await pumpCell(condensed: true), same(initial));
+      expect(await pumpCell(flush: true), same(initial));
+    });
+  });
+
   group('accessibility guidelines (#226)', () {
     testWidgets('meets tap-target and label guidelines', (
       WidgetTester tester,
@@ -334,6 +564,53 @@ void main() {
         ),
       );
     });
+  });
+
+  group('condensed and flush goldens', () {
+    CarbonStructuredList list({
+      bool condensed = false,
+      bool flush = false,
+      bool selectable = false,
+    }) => CarbonStructuredList(
+      condensed: condensed,
+      flush: flush,
+      selectable: selectable,
+      selectedIndex: selectable ? 1 : null,
+      headers: const <String>['Name', 'Type'],
+      rows: _rows(),
+    );
+
+    final Map<String, List<Widget>> scenes = <String, List<Widget>>{
+      'structured_list_condensed': <Widget>[
+        list(condensed: true),
+        list(condensed: true, selectable: true),
+      ],
+      'structured_list_flush': <Widget>[
+        list(flush: true),
+        list(condensed: true, flush: true),
+      ],
+    };
+    for (final MapEntry<String, List<Widget>> scene in scenes.entries) {
+      testWidgets('${scene.key} across themes', (tester) async {
+        await expectThemeGoldens(
+          tester,
+          name: scene.key,
+          containsText: true,
+          size: const Size(420, 400),
+          directions: TextDirection.values.toSet(),
+          builder: (_) => Center(
+            child: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 24,
+                children: scene.value,
+              ),
+            ),
+          ),
+        );
+      });
+    }
   });
 
   group('reading order', () {
