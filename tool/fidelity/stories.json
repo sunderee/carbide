@@ -1517,7 +1517,7 @@
           "height": 720
         },
         "target": "dialog[open]",
-        "finding": "Match the open modal story in the full viewport: launcher, header, both fields, eight 16px/24px paragraphs, footer and focused Close. Known differences: Carbide does not raise the fields to the next layer, shows no Close tooltip, and lets body copy run to the footer where upstream keeps 48px of bottom padding."
+        "finding": "Match the open modal story in the full viewport: launcher, header, both fields, eight 16px/24px paragraphs, footer and focused Close. Body fields use the next layer, the focused Close shows its tooltip, and body copy fades out 48px above the footer. Known difference: the tooltip uses the standard 16px padding where upstream's icon tooltip is compact (#535)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",

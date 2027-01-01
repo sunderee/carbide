@@ -197,6 +197,11 @@ what assistive technology can read there, including control labels but not
 excluded content. Pass an empty `semanticDescription` to leave a danger modal
 without a description.
 
+`CarbonDialogCloseButton` shows its label in a tooltip on hover and focus. The
+tooltip is excluded from semantics, so assistive technology reads the label
+once, from the button. Escape hides the tooltip and reaches the dialog in the
+same press, because the browser cancels a native `<dialog>` either way.
+
 The description is the node's semantics `hint`. Flutter 3.50.4 maps a hint to
 `aria-description` on ordinary nodes, including the non-modal group, but its
 route role renders only the name. A small web bridge sets `aria-description` on

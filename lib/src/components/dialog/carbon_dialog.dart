@@ -10,6 +10,9 @@
 // Name and description, at v11.123.0 (472442bb88ab): Dialog.tsx:235-288 takes
 // aria-label, else its title, plus aria-describedby;
 // ComposedModal.tsx:192,302,634,656 accepts aria-describedby.
+// Close tooltip: Dialog.tsx DialogCloseButton is an IconButton with the label
+// "Close" and align="left". Body: Dialog.tsx DialogBody renders a Layer, and
+// `--dialog-scroll-content` masks its end.
 //
 // Carbon's composable Dialog (the designated successor to ComposedModal;
 // still a preview upstream — Carbide ports it under stable names, the same
@@ -25,6 +28,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -44,6 +48,8 @@ import '../../utils/equal_height_row.dart';
 import '../../utils/interaction.dart';
 import '../../utils/native_control_focus.dart';
 import '../../utils/overlay_focus_repair.dart';
+import '../popover/carbon_popover.dart';
+import '../tooltip/carbon_tooltip.dart';
 
 /// A composable Carbon dialog.
 ///
@@ -527,7 +533,13 @@ class CarbonDialogControls extends StatelessWidget {
 
 /// The 48px dialog close button (`--dialog__close`): transparent at rest,
 /// `layer-hover` on hover, a 2px `focus` border when focused.
-class CarbonDialogCloseButton extends StatelessWidget {
+///
+/// Hovering or focusing it shows [label] in a tooltip on its left, or on its
+/// right where the left has no room. A modal dialog normally focuses this
+/// button when it opens, so the tooltip is then visible from the start. Escape
+/// hides the tooltip and requests close in one press. Assistive technology
+/// reads the label once, from the button.
+class CarbonDialogCloseButton extends StatefulWidget {
   /// Creates a dialog close button.
   const CarbonDialogCloseButton({
     super.key,
@@ -538,46 +550,90 @@ class CarbonDialogCloseButton extends StatelessWidget {
   /// The close action.
   final VoidCallback? onPressed;
 
-  /// The accessible label.
+  /// The accessible label and the tooltip text.
   final String label;
+
+  @override
+  State<CarbonDialogCloseButton> createState() =>
+      _CarbonDialogCloseButtonState();
+}
+
+class _CarbonDialogCloseButtonState extends State<CarbonDialogCloseButton> {
+  bool _tooltipOpen = false;
+
+  /// Forwards Escape to the dialog before the open tooltip consumes it.
+  ///
+  /// The browser cancels a native dialog on Escape whether or not a tooltip is
+  /// open. Ignoring the event here lets the tooltip hide as well.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (_tooltipOpen) {
+      context.findAncestorStateOfType<_CarbonDialogState>()?._onKey(
+        node,
+        event,
+      );
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CarbonTooltip(
+      label: widget.label,
+      align: CarbonPopoverAlignment.left,
+      autoAlign: true,
+      excludeFromSemantics: true,
+      onOpenChanged: (bool open) => _tooltipOpen = open,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: Semantics(
+          button: true,
+          label: widget.label,
+          child: CarbonInteraction(
+            enabled: widget.onPressed != null,
+            onPressed: widget.onPressed,
+            builder: (BuildContext context, Set<WidgetState> states) =>
+                _CloseButtonChrome(states: states),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The painted close button for the current interaction [states].
+class _CloseButtonChrome extends StatelessWidget {
+  const _CloseButtonChrome({required this.states});
+
+  final Set<WidgetState> states;
 
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final CarbonLayerTokens layer = CarbonLayer.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      child: CarbonInteraction(
-        enabled: onPressed != null,
-        onPressed: onPressed,
-        builder: (BuildContext context, Set<WidgetState> states) {
-          final bool hovered = states.contains(WidgetState.hovered);
-          final bool focused = states.contains(WidgetState.focused);
-          // `_dialog.scss`: background-color $duration-fast-02
-          // motion(standard, productive); instant under reduced motion.
-          return AnimatedContainer(
-            duration: carbonDuration(context, CarbonDuration.fast02),
-            curve: CarbonEasing.standardProductive,
-            width: 48,
-            height: 48,
-            color: hovered ? layer.layerHover : const Color(0x00000000),
-            foregroundDecoration: focused
-                ? BoxDecoration(
-                    border: Border.all(color: theme.focus, width: 2),
-                  )
-                : null,
-            child: Center(
-              child: ExcludeSemantics(
-                child: CarbonIcon(
-                  CarbonIcons.close,
-                  size: 20,
-                  color: theme.iconPrimary,
-                ),
-              ),
-            ),
-          );
-        },
+    // `_dialog.scss`: background-color $duration-fast-02
+    // motion(standard, productive); instant under reduced motion.
+    return AnimatedContainer(
+      duration: carbonDuration(context, CarbonDuration.fast02),
+      curve: CarbonEasing.standardProductive,
+      width: 48,
+      height: 48,
+      color: states.contains(WidgetState.hovered)
+          ? layer.layerHover
+          : const Color(0x00000000),
+      foregroundDecoration: states.contains(WidgetState.focused)
+          ? BoxDecoration(border: Border.all(color: theme.focus, width: 2))
+          : null,
+      child: Center(
+        child: ExcludeSemantics(
+          child: CarbonIcon(
+            CarbonIcons.close,
+            size: 20,
+            color: theme.iconPrimary,
+          ),
+        ),
       ),
     );
   }
@@ -635,9 +691,15 @@ class CarbonDialogSubtitle extends StatelessWidget {
 
 /// The scrollable dialog content (`--dialog-content` +
 /// `--dialog-scroll-content`): `padding-block $spacing-03 $spacing-09`,
-/// `padding-inline $spacing-05`, with the bottom fade that marks scrollable
-/// content (the CSS mask-image, approximated with a layer-colored gradient
-/// overlay).
+/// `padding-inline $spacing-05`.
+///
+/// The [child] sits one [CarbonLayer] above the dialog surface, so fields in it
+/// stay distinguishable from that surface.
+///
+/// Content that overflows a body taller than 356px fades out above the footer
+/// and leaves its last 48px clear. Shorter bodies have no fade, as in Carbon.
+/// Overflowing content also ends with 24px of extra space, which keeps its last
+/// line readable when scrolled to the end.
 class CarbonDialogBody extends StatelessWidget {
   /// Creates the dialog body.
   const CarbonDialogBody({required this.child, super.key});
@@ -648,45 +710,174 @@ class CarbonDialogBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final CarbonLayerTokens layer = CarbonLayer.of(context);
-    return Stack(
-      children: <Widget>[
-        SingleChildScrollView(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            CarbonSpacing.spacing05,
-            CarbonSpacing.spacing03,
-            CarbonSpacing.spacing05,
-            CarbonSpacing.spacing09,
-          ),
-          child: DefaultTextStyle.merge(
-            style: CarbonTypeStyles.body01.copyWith(color: theme.textPrimary),
-            child: child,
-          ),
-        ),
-        // The scroll fade: content dissolves into the layer over the last
-        // $spacing-09..$spacing-11 band.
-        PositionedDirectional(
-          start: 0,
-          end: 0,
-          bottom: 0,
-          height: CarbonSpacing.spacing09,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                  colors: <Color>[
-                    layer.layer,
-                    layer.layer.withValues(alpha: 0),
-                  ],
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) =>
+          _BodyScrollFade(
+            color: CarbonLayer.of(context).layer,
+            child: SingleChildScrollView(
+              child: _BodyScrollExtent(
+                viewportHeight: constraints.maxHeight,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    CarbonSpacing.spacing05,
+                    CarbonSpacing.spacing03,
+                    CarbonSpacing.spacing05,
+                    CarbonSpacing.spacing09,
+                  ),
+                  child: CarbonLayer(
+                    child: DefaultTextStyle.merge(
+                      style: CarbonTypeStyles.body01.copyWith(
+                        color: theme.textPrimary,
+                      ),
+                      child: child,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ],
     );
+  }
+}
+
+/// Paints the `--dialog-scroll-content` mask over a scrolling body.
+///
+/// The CSS mask reveals the surface behind the body, so painting the surface
+/// [color] gives the same result without an offscreen layer.
+class _BodyScrollFade extends SingleChildRenderObjectWidget {
+  const _BodyScrollFade({required this.color, required Widget super.child});
+
+  final Color color;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBodyScrollFade(color, Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderBodyScrollFade renderObject,
+  ) => renderObject.update(color, Directionality.of(context));
+}
+
+class _RenderBodyScrollFade extends RenderProxyBox {
+  _RenderBodyScrollFade(this._color, this._textDirection);
+
+  /// `--dialog-scroll-content--no-fade` applies up to this content height.
+  static const double _maxUnfadedHeight = 300;
+  static const double _padding =
+      CarbonSpacing.spacing03 + CarbonSpacing.spacing09;
+
+  Color _color;
+  TextDirection _textDirection;
+  bool _overflows = false;
+
+  void update(Color color, TextDirection textDirection) {
+    if (color == _color && textDirection == _textDirection) return;
+    _color = color;
+    _textDirection = textDirection;
+    markNeedsPaint();
+  }
+
+  /// Whether the content is taller than the body, set during layout.
+  set overflows(bool value) {
+    if (value == _overflows) return;
+    _overflows = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_overflows || size.height - _padding <= _maxUnfadedHeight) {
+      layer = null;
+      super.paint(context, offset);
+      return;
+    }
+    // `border-block-end: $spacing-01 solid transparent`: nothing scrolls
+    // through the last 2px, so the border of the surface stays visible.
+    final double bottom = size.height - CarbonSpacing.spacing01;
+    layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Rect.fromLTRB(0, 0, size.width, bottom),
+      super.paint,
+      oldLayer: layer as ClipRectLayer?,
+    );
+    // The mask reveals 2px at the start and the scrollbar gutter at the end.
+    final bool rtl = _textDirection == TextDirection.rtl;
+    final Rect band = Rect.fromLTRB(
+      rtl ? CarbonSpacing.spacing05 : CarbonSpacing.spacing01,
+      size.height - CarbonSpacing.spacing11,
+      size.width - (rtl ? CarbonSpacing.spacing01 : CarbonSpacing.spacing05),
+      bottom,
+    ).shift(offset);
+    context.canvas.drawRect(
+      band,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[_color.withValues(alpha: 0), _color],
+          stops: const <double>[
+            0,
+            (CarbonSpacing.spacing11 - CarbonSpacing.spacing09) /
+                (CarbonSpacing.spacing11 - CarbonSpacing.spacing01),
+          ],
+        ).createShader(band),
+    );
+  }
+}
+
+/// Adds the `--dialog-scroll-content > *:last-child` margin to content taller
+/// than [viewportHeight], and tells the enclosing [_BodyScrollFade] about it.
+class _BodyScrollExtent extends SingleChildRenderObjectWidget {
+  const _BodyScrollExtent({
+    required this.viewportHeight,
+    required Widget super.child,
+  });
+
+  final double viewportHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderBodyScrollExtent(viewportHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderBodyScrollExtent renderObject,
+  ) => renderObject.viewportHeight = viewportHeight;
+}
+
+class _RenderBodyScrollExtent extends RenderProxyBox {
+  _RenderBodyScrollExtent(this._viewportHeight);
+
+  double _viewportHeight;
+  set viewportHeight(double value) {
+    if (value == _viewportHeight) return;
+    _viewportHeight = value;
+    markNeedsLayout();
+  }
+
+  bool _overflows(Size content) => content.height > _viewportHeight;
+
+  Size _extend(Size content) => _overflows(content)
+      ? Size(content.width, content.height + CarbonSpacing.spacing06)
+      : content;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(_extend(child!.getDryLayout(constraints)));
+
+  @override
+  void performLayout() {
+    child!.layout(constraints, parentUsesSize: true);
+    size = constraints.constrain(_extend(child!.size));
+    RenderObject? ancestor = parent;
+    while (ancestor != null && ancestor is! _RenderBodyScrollFade) {
+      ancestor = ancestor.parent;
+    }
+    (ancestor as _RenderBodyScrollFade?)?.overflows = _overflows(child!.size);
   }
 }
 
