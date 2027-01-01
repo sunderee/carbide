@@ -19,8 +19,9 @@ import '../../support/overlay_entries.dart';
 Widget _host(
   Widget child, {
   AlignmentGeometry alignment = Alignment.center,
+  TextDirection direction = TextDirection.ltr,
 }) => Directionality(
-  textDirection: TextDirection.ltr,
+  textDirection: direction,
   child: TapRegionSurface(
     child: CarbonTheme(
       data: CarbonThemeData.white,
@@ -618,6 +619,52 @@ void main() {
     }
   });
 
+  group('mounted open (#531)', () {
+    for (final TextDirection direction in TextDirection.values) {
+      for (final CarbonPopoverAlignment align
+          in CarbonPopoverAlignment.values) {
+        testWidgets('$align points at the trigger in ${direction.name}', (
+          WidgetTester tester,
+        ) async {
+          // The body is larger than the trigger on both axes, so a centred
+          // caret misses the trigger centre on every Start/End variant.
+          await tester.pumpWidget(
+            _host(
+              CarbonPopover(
+                open: true,
+                align: align,
+                content: const SizedBox(
+                  width: 240,
+                  height: 120,
+                  child: Text('Body'),
+                ),
+                child: _trigger(),
+              ),
+              direction: direction,
+            ),
+          );
+
+          // No further pump: the first frame must already be right.
+          final bool vertical =
+              _topSide.contains(align) || _bottomSide.contains(align);
+          final Offset caret = tester.getCenter(
+            find.byWidgetPredicate(
+              (Widget w) =>
+                  w is CustomPaint &&
+                  w.size == (vertical ? const Size(12, 6) : const Size(6, 12)),
+            ),
+          );
+          final Offset trigger = _triggerRect(tester).center;
+          if (vertical) {
+            expect(caret.dx, moreOrLessEquals(trigger.dx, epsilon: 0.5));
+          } else {
+            expect(caret.dy, moreOrLessEquals(trigger.dy, epsilon: 0.5));
+          }
+        });
+      }
+    }
+  });
+
   group('autoAlign', () {
     for (final CarbonPopoverAlignment align in CarbonPopoverAlignment.values) {
       testWidgets('$align flips away from the viewport edge', (
@@ -784,7 +831,6 @@ void main() {
               builder: (BuildContext context) => const Center(
                 child: CarbonPopover(
                   open: true,
-                  autoAlign: true,
                   align: CarbonPopoverAlignment.bottomStart,
                   content: Padding(
                     padding: EdgeInsets.all(16),
@@ -803,8 +849,6 @@ void main() {
             ),
           ],
         ),
-        // The caret finds the trigger one frame after placement.
-        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
       );
     });
 
