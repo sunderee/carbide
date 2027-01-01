@@ -606,8 +606,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         final double modal = paintedOpacity(tester, find.text('Modal'));
         final double dialog = paintedOpacity(tester, find.text('Dialog'));
-        expect(closeModal ? modal : dialog, inExclusiveRange(0, 0.5));
-        expect(closeModal ? dialog : modal, 1);
+        expect(modal, inExclusiveRange(0, 0.5));
+        expect(dialog, closeTo(closeModal ? 1 : modal, 0.001));
         expect(
           paintedOpacity(tester, find.text('Popup')),
           closeTo(modal, 0.001),

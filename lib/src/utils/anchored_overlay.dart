@@ -210,7 +210,7 @@ class CarbonAnchoredOverlay extends StatelessWidget {
             return box.localToGlobal(Offset.zero) & box.size;
           },
           onPlacement: onPlacement,
-          child: _OverlaySurface(child: CarbonDialogPopupFade(child: child)),
+          child: _OverlaySurface(child: CarbonDialogFade(child: child)),
         ),
       ),
     );

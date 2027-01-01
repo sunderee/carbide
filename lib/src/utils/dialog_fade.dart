@@ -7,25 +7,24 @@
 //   styles/scss/components/dialog/_dialog.scss
 //   styles/scss/components/modal/_modal.scss
 // Both fade with moderate-02 and the expressive entrance and exit curves.
-// Carbon's popups are DOM descendants of the dialog or modal, so its opacity
-// applies to them too.
+// Carbon's popups and nested modals are DOM descendants of the dialog or modal,
+// so its opacity applies to them too.
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../foundations/motion.dart';
 
-/// Tells popups anchored in a dialog or modal whether it is entered.
+/// Publishes whether a dialog or modal is entered to everything opened in it.
 ///
-/// Popups follow the nearest scope, so those in a nested modal follow the modal
-/// and not the dialog around it.
-///
-/// Popups inherit from their trigger but paint in the surrounding `Overlay`,
-/// outside the dialog's own opacity. See [CarbonDialogPopupFade].
-class CarbonDialogFadeScope extends InheritedWidget {
-  /// Creates a scope around the dialog content.
+/// Popups and nested dialogs inherit from the place that opens them but paint
+/// in the surrounding `Overlay`, outside the opacity of the dialog around them.
+/// [CarbonDialogFade] reads this scope to apply that opacity.
+class CarbonDialogFadeScope extends StatelessWidget {
+  /// Creates a scope around the dialog, including its own surface.
   const CarbonDialogFadeScope({
     required this.entered,
-    required super.child,
+    required this.child,
     super.key,
   });
 
@@ -33,57 +32,63 @@ class CarbonDialogFadeScope extends InheritedWidget {
   /// its hidden state.
   final bool entered;
 
-  @override
-  bool updateShouldNotify(CarbonDialogFadeScope oldWidget) =>
-      entered != oldWidget.entered;
-}
-
-/// Fades [child] with the dialog transition.
-///
-/// Semantics stay intact throughout, because a closing dialog keeps its focus
-/// until the exit completes.
-class CarbonDialogFade extends StatelessWidget {
-  /// Creates a fade that is opaque while [entered].
-  const CarbonDialogFade({
-    required this.entered,
-    required this.child,
-    super.key,
-  });
-
-  /// Whether the child is, or is becoming, opaque.
-  final bool entered;
-
-  /// The faded content.
+  /// The dialog.
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    alwaysIncludeSemantics: true,
-    duration: carbonDuration(context, CarbonDuration.moderate02),
-    curve: entered
-        ? CarbonEasing.entranceExpressive
-        : CarbonEasing.exitExpressive,
-    opacity: entered ? 1 : 0,
+  Widget build(BuildContext context) => _EnteredDialogs(
+    entered: <bool>[entered, ..._EnteredDialogs.of(context)],
     child: child,
   );
 }
 
-/// Fades a popup together with the dialog that contains its trigger.
-///
-/// Outside a dialog this is [child] alone.
-class CarbonDialogPopupFade extends StatelessWidget {
-  /// Creates a fade around a popup surface.
-  const CarbonDialogPopupFade({required this.child, super.key});
+/// The state of every dialog around a context, from the innermost outwards.
+class _EnteredDialogs extends InheritedWidget {
+  const _EnteredDialogs({required this.entered, required super.child});
 
-  /// The popup surface.
+  final List<bool> entered;
+
+  static List<bool> of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_EnteredDialogs>()?.entered ??
+      const <bool>[];
+
+  @override
+  bool updateShouldNotify(_EnteredDialogs oldWidget) =>
+      !listEquals(entered, oldWidget.entered);
+}
+
+/// Fades [child] with the transition of every dialog and modal around it.
+///
+/// Use it once around each surface that paints in an `Overlay`: the dialog
+/// itself and popups. The opacities multiply, as those of nested elements do in
+/// CSS. Outside a dialog this is [child] alone.
+///
+/// Semantics stay intact throughout, because a closing dialog keeps its focus
+/// until the exit completes.
+class CarbonDialogFade extends StatelessWidget {
+  /// Creates a fade around an overlay surface.
+  const CarbonDialogFade({required this.child, super.key});
+
+  /// The faded surface.
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final CarbonDialogFadeScope? scope = context
-        .dependOnInheritedWidgetOfExactType<CarbonDialogFadeScope>();
-    return scope == null
-        ? child
-        : CarbonDialogFade(entered: scope.entered, child: child);
+    final Duration duration = carbonDuration(
+      context,
+      CarbonDuration.moderate02,
+    );
+    return _EnteredDialogs.of(context).fold(
+      child,
+      (Widget child, bool entered) => AnimatedOpacity(
+        alwaysIncludeSemantics: true,
+        duration: duration,
+        curve: entered
+            ? CarbonEasing.entranceExpressive
+            : CarbonEasing.exitExpressive,
+        opacity: entered ? 1 : 0,
+        child: child,
+      ),
+    );
   }
 }
