@@ -19,6 +19,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../utils/dialog_semantics.dart';
+import '../../utils/equal_height_row.dart';
 import '../../utils/modal_background_lock.dart';
 import '../../utils/overlay_semantics_anchor.dart';
 import '../../foundations/layout.dart';
@@ -599,13 +600,15 @@ class _Dialog extends StatelessWidget {
                 ),
               ),
             ),
-            // Footer.
+            // Footer. The 64px block size is a minimum, so that scaled labels
+            // are not clipped (docs/text-scaling.md).
             if (!passiveModal &&
                 (primaryButton != null || secondaryButton != null))
-              SizedBox(
-                height: CarbonButtonSize.xl.height,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: CarbonButtonSize.xl.height,
+                ),
+                child: EqualHeightRow(
                   children: <Widget>[
                     if (secondaryButton != null)
                       Expanded(

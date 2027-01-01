@@ -40,6 +40,7 @@ import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/dialog_semantics.dart';
+import '../../utils/equal_height_row.dart';
 import '../../utils/interaction.dart';
 import '../../utils/native_control_focus.dart';
 import '../../utils/overlay_focus_repair.dart';
@@ -689,8 +690,10 @@ class CarbonDialogBody extends StatelessWidget {
   }
 }
 
-/// The dialog footer (`--dialog-footer`): a 64px end-aligned button row
-/// where each button takes up to half the width.
+/// The dialog footer (`--dialog-footer`): an end-aligned button row at
+/// least 64px tall, where each button takes up to half the width.
+///
+/// The row grows with the text scale, and every button fills its height.
 class CarbonDialogFooter extends StatelessWidget {
   /// Creates the dialog footer.
   const CarbonDialogFooter({required this.children, super.key});
@@ -700,11 +703,10 @@ class CarbonDialogFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: CarbonSpacing.spacing10,
-      child: Row(
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: CarbonSpacing.spacing10),
+      child: EqualHeightRow(
         mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           for (final Widget child in children)
             Flexible(
