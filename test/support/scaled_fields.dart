@@ -94,7 +94,6 @@ Map<String, WidgetBuilder> scaledFieldSpecimens({
     children: <Widget>[
       CarbonTimePickerSelect<String>(
         labelText: 'Period',
-        width: 128,
         value: 'AM',
         size: size,
         fluid: fluid,

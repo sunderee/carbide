@@ -497,16 +497,9 @@ void main() {
           ),
         ),
       );
-      final Padding pad = tester.widget<Padding>(
-        find
-            .ancestor(
-              of: find.byType(CarbonTimePickerSelect<String>),
-              matching: find.byType(Padding),
-            )
-            .first,
-      );
       expect(
-        (pad.padding.resolve(TextDirection.ltr)).left,
+        tester.getRect(find.byType(CarbonTimePickerSelect<String>)).left -
+            tester.getRect(find.byType(CarbonField).first).right,
         CarbonSpacing.spacing01,
       );
     });
