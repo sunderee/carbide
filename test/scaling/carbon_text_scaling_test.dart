@@ -22,15 +22,6 @@ import '../support/specimens.dart';
 Widget _host(double scale, Widget child) =>
     carbideSpecimenHost(scale: scale, child: child);
 
-/// Real component defects the narrow sweep found (#473), skipped until fixed
-/// in `lib/`. Remove an entry together with its fix.
-final Set<(String, double)> _knownNarrowDefects = <(String, double)>{
-  // CarbonTimePickerSelect.defaultWidth ignores the text scale, so the value
-  // ellipsizes to nothing.
-  ('time_picker', 1.3),
-  ('time_picker', 2.0),
-};
-
 void main() {
   for (final double scale in <double>[1.3, 2.0]) {
     group('${scale}x text scale', () {
@@ -127,7 +118,7 @@ void main() {
           expect(find.byType(Text), findsWidgets);
           expectNoClippedTextAtScale(tester, scale);
           expectNoTextCutOffAtWidth(tester, narrow);
-        }, skip: _knownNarrowDefects.contains((entry.key, scale)));
+        });
       }
     }
   }
