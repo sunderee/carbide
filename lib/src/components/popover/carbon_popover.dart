@@ -393,7 +393,7 @@ class _CarbonPopoverState extends State<CarbonPopover> {
         dropShadow: widget.dropShadow,
         background: background,
         borderColor: widget.surfaceBorderColor ?? layer.borderSubtle,
-        triggerSize: _triggerSize,
+        readTriggerSize: _readTriggerSize,
         textDirection: dir,
         child: widget.content,
       ),
@@ -428,7 +428,11 @@ class _CarbonPopoverState extends State<CarbonPopover> {
     );
   }
 
-  Size? get _triggerSize {
+  /// Measures the trigger, or returns null before its first layout.
+  ///
+  /// The overlay is built before the trigger is laid out but laid out after
+  /// it, so only a layout callback reads the size of the current frame.
+  Size? _readTriggerSize() {
     final RenderBox? box =
         _triggerKey.currentContext?.findRenderObject() as RenderBox?;
     return box != null && box.hasSize ? box.size : null;
@@ -445,7 +449,7 @@ class _Surface extends StatelessWidget {
     required this.dropShadow,
     required this.background,
     required this.borderColor,
-    required this.triggerSize,
+    required this.readTriggerSize,
     required this.textDirection,
     required this.child,
   });
@@ -457,7 +461,7 @@ class _Surface extends StatelessWidget {
   final bool dropShadow;
   final Color background;
   final Color borderColor;
-  final Size? triggerSize;
+  final ValueGetter<Size?> readTriggerSize;
   final TextDirection textDirection;
   final Widget child;
 
@@ -498,51 +502,16 @@ class _Surface extends StatelessWidget {
       clipBehavior: Clip.none,
       children: <Widget>[
         box,
-        if (caretTarget != null)
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, constraints) =>
-                  _positionedCaret(context, constraints.biggest),
-            ),
-          )
-        else
-          _caret(context),
-      ],
-    );
-  }
-
-  Widget _positionedCaret(BuildContext context, Size size) {
-    final bool vertical = align.isVertical;
-    final double extent = vertical ? size.width : size.height;
-    final double center = (vertical ? caretTarget!.dx : caretTarget!.dy).clamp(
-      _caretCross / 2,
-      extent < _caretCross ? _caretCross / 2 : extent - _caretCross / 2,
-    );
-    final _CaretDirection direction = _caretDirection;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        Positioned(
-          left: vertical
-              ? center - _caretCross / 2
-              : direction == _CaretDirection.left
-              ? -_caretMain
-              : null,
-          right: direction == _CaretDirection.right ? -_caretMain : null,
-          top: !vertical
-              ? center - _caretCross / 2
-              : direction == _CaretDirection.up
-              ? -_caretMain
-              : null,
-          bottom: direction == _CaretDirection.down ? -_caretMain : null,
-          child: CustomPaint(
-            size: vertical
-                ? const Size(_caretCross, _caretMain)
-                : const Size(_caretMain, _caretCross),
-            painter: _CaretPainter(
-              direction: direction,
-              color: background,
-              borderColor: border ? borderColor : null,
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                if (caretTarget case final Offset target)
+                  _targetedCaret(target, constraints.biggest)
+                else
+                  _alignedCaret(context, readTriggerSize()),
+              ],
             ),
           ),
         ),
@@ -550,7 +519,43 @@ class _Surface extends StatelessWidget {
     );
   }
 
-  Widget _caret(BuildContext context) {
+  /// Places the caret at [target], the trigger centre reported by autoAlign.
+  Widget _targetedCaret(Offset target, Size size) {
+    final bool vertical = align.isVertical;
+    final double extent = vertical ? size.width : size.height;
+    final double center = (vertical ? target.dx : target.dy).clamp(
+      _caretCross / 2,
+      extent < _caretCross ? _caretCross / 2 : extent - _caretCross / 2,
+    );
+    final _CaretDirection direction = _caretDirection;
+    return Positioned(
+      left: vertical
+          ? center - _caretCross / 2
+          : direction == _CaretDirection.left
+          ? -_caretMain
+          : null,
+      right: direction == _CaretDirection.right ? -_caretMain : null,
+      top: !vertical
+          ? center - _caretCross / 2
+          : direction == _CaretDirection.up
+          ? -_caretMain
+          : null,
+      bottom: direction == _CaretDirection.down ? -_caretMain : null,
+      child: CustomPaint(
+        size: vertical
+            ? const Size(_caretCross, _caretMain)
+            : const Size(_caretMain, _caretCross),
+        painter: _CaretPainter(
+          direction: direction,
+          color: background,
+          borderColor: border ? borderColor : null,
+        ),
+      ),
+    );
+  }
+
+  /// Places the caret from the alignment and the size of the trigger.
+  Widget _alignedCaret(BuildContext context, Size? triggerSize) {
     final _CaretDirection direction = _caretDirection;
     final bool vertical = align.isVertical;
     final Widget paint = CustomPaint(
@@ -565,9 +570,8 @@ class _Surface extends StatelessWidget {
     );
 
     // The cross-axis inset that lines the caret up with the trigger centre on
-    // the Start/End variants; null centres it (also the fallback for one frame
-    // until the trigger size is known).
-    final double? inset = _edgeInset;
+    // the Start/End variants; null centres it.
+    final double? inset = _edgeInset(triggerSize);
 
     // Main-axis placement: pull the caret just outside the box on its side.
     final double? top = switch (direction) {
@@ -639,12 +643,12 @@ class _Surface extends StatelessWidget {
       align == CarbonPopoverAlignment.rightEnd;
 
   /// The distance from the aligned edge to the caret so it points at the
-  /// trigger centre, or null when centred / not yet measurable.
-  double? get _edgeInset {
-    if (!_isStart && !_isEnd) return null;
-    final Size? t = triggerSize;
-    if (t == null) return null;
-    final double extent = align.isVertical ? t.width : t.height;
+  /// trigger centre, or null when centred / not measurable.
+  double? _edgeInset(Size? triggerSize) {
+    if (triggerSize == null || (!_isStart && !_isEnd)) return null;
+    final double extent = align.isVertical
+        ? triggerSize.width
+        : triggerSize.height;
     return (extent / 2) - (_caretCross / 2);
   }
 
