@@ -245,49 +245,51 @@ class _PageButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
+    // The text below names this node; CarbonInteraction adds tap and focus.
     return Semantics(
+      container: true,
       button: true,
       selected: active,
-      child: ExcludeSemantics(
-        child: CarbonInteraction(
-          onPressed: onPressed,
-          builder: (BuildContext context, Set<WidgetState> states) {
-            final Color background = states.contains(WidgetState.hovered)
-                ? theme.backgroundHover
-                : const Color(0x00000000);
-            return CarbonFocusRing(
-              visible: states.contains(WidgetState.focused),
-              child: Container(
-                height: height,
-                constraints: BoxConstraints(minWidth: height),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: background,
-                  border: active
-                      ? Border(
-                          bottom: BorderSide(
-                            color: theme.borderInteractive,
-                            width: 2,
-                          ),
-                        )
-                      : null,
-                ),
-                child: Text(
-                  '$number',
-                  semanticsLabel: 'Page $number',
-                  style: TextStyle(
-                    fontFamily:
-                        'packages/${CarbonFontFamily.package}/${CarbonFontFamily.sans}',
-                    fontSize: 14,
-                    height: 1,
-                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                    color: theme.textPrimary,
-                  ),
+      child: CarbonInteraction(
+        onPressed: onPressed,
+        builder: (BuildContext context, Set<WidgetState> states) {
+          final Color background = states.contains(WidgetState.hovered)
+              ? theme.backgroundHover
+              : const Color(0x00000000);
+          return CarbonFocusRing(
+            visible: states.contains(WidgetState.focused),
+            child: Container(
+              height: height,
+              constraints: BoxConstraints(minWidth: height),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: background,
+                border: active
+                    ? Border(
+                        bottom: BorderSide(
+                          color: theme.borderInteractive,
+                          width: 2,
+                        ),
+                      )
+                    : null,
+              ),
+              child: Text(
+                '$number',
+                semanticsLabel: active
+                    ? 'Active, Page $number'
+                    : 'Page $number',
+                style: TextStyle(
+                  fontFamily:
+                      'packages/${CarbonFontFamily.package}/${CarbonFontFamily.sans}',
+                  fontSize: 14,
+                  height: 1,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                  color: theme.textPrimary,
                 ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }

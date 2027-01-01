@@ -405,6 +405,39 @@ void main() {
       expect(find.bySemanticsLabel('Page 3 of 5'), findsOneWidget);
       handle.dispose();
     });
+
+    testWidgets('a semantic tap opens the page and moves the active name', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final List<int> changes = <int>[];
+      int page = 0;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) =>
+                CarbonPaginationNav(
+                  totalItems: 5,
+                  page: page,
+                  onChange: (int next) {
+                    changes.add(next);
+                    setState(() => page = next);
+                  },
+                ),
+          ),
+        ),
+      );
+      expect(find.semantics.byLabel('Active, Page 1'), findsOne);
+
+      tester.semantics.tap(find.semantics.byLabel('Page 4'));
+      await tester.pumpAndSettle();
+
+      expect(changes, <int>[3]);
+      expect(find.semantics.byLabel('Active, Page 4'), findsOne);
+      expect(find.semantics.byLabel('Page 1'), findsOne);
+      expect(find.semantics.byLabel('Active, Page 1'), findsNothing);
+      handle.dispose();
+    });
   });
 
   group('a11y (#226)', () {
@@ -465,79 +498,47 @@ void main() {
 
   group('reading order', () {
     for (final TextDirection direction in TextDirection.values) {
-      testWidgets(
-        'previous precedes the pages, and next follows them, ${direction.name}',
-        (tester) async {
-          final SemanticsHandle handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            carbideSpecimenHost(
-              direction: direction,
-              child: CarbonPaginationNav(
-                totalItems: 4,
-                page: 1,
-                onChange: (_) {},
-              ),
+      testWidgets('pages sit between previous and next, named and tappable, '
+          '${direction.name}', (tester) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          carbideSpecimenHost(
+            direction: direction,
+            child: CarbonPaginationNav(
+              totalItems: 4,
+              page: 1,
+              onChange: (_) {},
             ),
-          );
-          await tester.pumpAndSettle();
-          expect(traversalLabels(tester), <String>[
-            'Page 2 of 4',
-            'Previous page',
-            'Next page',
-          ]);
-          final List<SemanticsNode> nodes = tester.semantics
-              .simulatedAccessibilityTraversal()
-              .toList();
-          int indexOf(String label) =>
-              nodes.indexWhere((node) => node.label == label);
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(traversalLabels(tester), <String>[
+          'Page 2 of 4',
+          'Previous page',
+          'Page 1',
+          'Active, Page 2',
+          'Page 3',
+          'Page 4',
+          'Next page',
+        ]);
+        final List<SemanticsNode> pages = tester.semantics
+            .simulatedAccessibilityTraversal()
+            .where((node) => RegExp(r'Page \d$').hasMatch(node.label))
+            .toList();
+        expect(pages.map((node) => node.flagsCollection.isSelected), <Tristate>[
+          Tristate.isFalse,
+          Tristate.isTrue,
+          Tristate.isFalse,
+          Tristate.isFalse,
+        ], reason: 'The second of four pages is current.');
+        for (final SemanticsNode node in pages) {
           expect(
-            nodes
-                .sublist(indexOf('Previous page') + 1, indexOf('Next page'))
-                .map((node) => node.flagsCollection.isSelected)
-                .where((selected) => selected != Tristate.none),
-            <Tristate>[
-              Tristate.isFalse,
-              Tristate.isTrue,
-              Tristate.isFalse,
-              Tristate.isFalse,
-            ],
-            reason: 'The second of four pages is current.',
+            node,
+            isSemantics(isButton: true, isFocusable: true, hasTapAction: true),
           );
-          handle.dispose();
-        },
-      );
-
-      testWidgets(
-        'each page is announced by its number, ${direction.name}',
-        (tester) async {
-          final SemanticsHandle handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            carbideSpecimenHost(
-              direction: direction,
-              child: CarbonPaginationNav(
-                totalItems: 4,
-                page: 1,
-                onChange: (_) {},
-              ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(traversalLabels(tester), <String>[
-            'Page 2 of 4',
-            'Previous page',
-            '1',
-            '2',
-            '3',
-            '4',
-            'Next page',
-          ]);
-          handle.dispose();
-        },
-        // Known defect: page buttons have neither a label nor a tap action in
-        // semantics. Carbon names each button by its number
-        // (PaginationNav.tsx, v11.123.0).
-        skip: true,
-      );
+        }
+        handle.dispose();
+      });
     }
   });
 }
