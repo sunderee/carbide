@@ -43,6 +43,7 @@ import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/dialog_fade.dart';
 import '../../utils/dialog_semantics.dart';
 import '../../utils/equal_height_row.dart';
 import '../../utils/interaction.dart';
@@ -80,7 +81,8 @@ import '../tooltip/carbon_tooltip.dart';
 ///
 /// Closing uses the expressive exit curve for the same moderate-02 duration.
 /// The surface remains mounted, with focus and semantics intact, until exit
-/// completes. Modal focus restores only after removal; reopening cancels exit.
+/// completes. Tooltips, popovers and menus opened from inside the dialog fade
+/// out with it. Modal focus restores only after removal; reopening cancels exit.
 /// Reduced motion removes the surface immediately. Modal mode also blocks page
 /// wheel/touch gestures and pointer interaction while present.
 ///
@@ -358,13 +360,8 @@ class _CarbonDialogState extends State<CarbonDialog> {
                 : CarbonEasing.exitExpressive,
             // transform: translateY(-$spacing-06) while hidden.
             offset: _entered ? Offset.zero : const Offset(0, -0.05),
-            child: AnimatedOpacity(
-              alwaysIncludeSemantics: true,
-              duration: duration,
-              curve: _entered
-                  ? CarbonEasing.entranceExpressive
-                  : CarbonEasing.exitExpressive,
-              opacity: _entered ? 1 : 0,
+            child: CarbonDialogFade(
+              entered: _entered,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: _maxWidth(constraints.maxWidth),
@@ -440,16 +437,8 @@ class _CarbonDialogState extends State<CarbonDialog> {
                 // clicks).
                 Positioned.fill(
                   child: ExcludeSemantics(
-                    child: AnimatedOpacity(
-                      alwaysIncludeSemantics: true,
-                      duration: carbonDuration(
-                        context,
-                        CarbonDuration.moderate02,
-                      ),
-                      curve: _entered
-                          ? CarbonEasing.entranceExpressive
-                          : CarbonEasing.exitExpressive,
-                      opacity: _entered ? 1 : 0,
+                    child: CarbonDialogFade(
+                      entered: _entered,
                       child: ColoredBox(color: theme.overlay),
                     ),
                   ),
@@ -467,7 +456,10 @@ class _CarbonDialogState extends State<CarbonDialog> {
   Widget build(BuildContext context) {
     return OverlayPortal(
       controller: _overlay,
-      overlayChildBuilder: _buildOverlay,
+      overlayChildBuilder: (BuildContext context) => CarbonDialogFadeScope(
+        entered: _entered,
+        child: _buildOverlay(context),
+      ),
       child: _overlay.isShowing
           ? CarbonOverlaySemanticsAnchor(modal: widget.modal)
           : const SizedBox.shrink(),

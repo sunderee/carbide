@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Popups opened from inside a `CarbonDialog` fade out with it, as in Carbon
+  (#582). Tooltips, popovers, menus and picker lists stayed opaque during the
+  240ms exit and then disappeared at once. They also follow the entrance if they
+  are open when the dialog appears. Focus still stays in the dialog until the
+  exit completes. Popups outside a dialog are unchanged.
 - `CarbonDialog` matches Carbon's body and close control (#533).
   - `CarbonDialogBody` content sits one `CarbonLayer` above the dialog surface,
     so fields stand out from it. Anything in the body that reads the layer

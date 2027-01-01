@@ -8,6 +8,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'dialog_fade.dart';
+
 /// The preferred side of an anchored surface.
 enum CarbonOverlaySide {
   /// Above the trigger.
@@ -147,7 +149,8 @@ CarbonOverlayGeometry carbonOverlayGeometry({
 /// Placement is recomputed once per composed frame, even when scrolling only
 /// changes an ancestor layer. It installs no ancestor scroll listeners and
 /// schedules no idle frames. The ordinary follower transform also supplies
-/// pointer and semantics coordinates.
+/// pointer and semantics coordinates. A surface anchored in a dialog fades with
+/// it.
 class CarbonAnchoredOverlay extends StatelessWidget {
   /// Creates an anchored surface.
   const CarbonAnchoredOverlay({
@@ -207,7 +210,7 @@ class CarbonAnchoredOverlay extends StatelessWidget {
             return box.localToGlobal(Offset.zero) & box.size;
           },
           onPlacement: onPlacement,
-          child: _OverlaySurface(child: child),
+          child: _OverlaySurface(child: CarbonDialogPopupFade(child: child)),
         ),
       ),
     );

@@ -6,6 +6,7 @@
 import 'package:carbide/carbide.dart';
 import 'package:carbide/src/utils/dialog_semantics.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderAnimatedOpacity;
 import 'package:flutter/semantics.dart'
     show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -540,6 +541,244 @@ void main() {
       await tester.pumpAndSettle();
       expect(position(tester).maxScrollExtent, greaterThan(0));
       expect(fade(), isNot(paints..rect()));
+    });
+  });
+
+  group('anchored popups during the exit (#582)', () {
+    // In Carbon a popup is a DOM descendant of the dialog, so the dialog's
+    // opacity applies to it.
+    final FocusNode inside = FocusNode(debugLabel: 'inside');
+    tearDownAll(inside.dispose);
+
+    /// The opacity [finder] is painted with, from all its render ancestors.
+    double opacityOf(WidgetTester tester, Finder finder) {
+      double opacity = 1;
+      RenderObject? node = tester.renderObject(finder);
+      while (node != null) {
+        if (node is RenderAnimatedOpacity) opacity *= node.opacity.value;
+        node = node.parent;
+      }
+      return opacity;
+    }
+
+    /// The dialog starts its exit after the frame that closes it.
+    Future<void> startExit(WidgetTester tester) async {
+      await tester.pump();
+      await tester.pump();
+    }
+
+    Future<StateSetter> show(
+      WidgetTester tester, {
+      required ValueGetter<bool> open,
+      Widget? body,
+      bool modal = true,
+      bool reducedMotion = false,
+      VoidCallback? onClose,
+      Widget? page,
+    }) async {
+      late StateSetter set;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reducedMotion),
+          child: _host(
+            StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                set = setState;
+                return Column(
+                  children: <Widget>[
+                    ?page,
+                    CarbonDialog(
+                      open: open(),
+                      modal: modal,
+                      onRequestClose: onClose,
+                      children: _slots(onClose: onClose ?? () {}, body: body),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return set;
+    }
+
+    Widget popover(String content, {FocusNode? focusNode}) => CarbonPopover(
+      open: true,
+      content: Text(content),
+      child: CarbonButton(
+        label: 'Trigger',
+        focusNode: focusNode,
+        onPressed: () {},
+      ),
+    );
+
+    for (final bool modal in <bool>[true, false]) {
+      testWidgets('pressing Close fades its tooltip with the '
+          '${modal ? 'modal' : 'non-modal'} dialog and keeps focus', (
+        WidgetTester tester,
+      ) async {
+        bool open = true;
+        late StateSetter set;
+        set = await show(
+          tester,
+          open: () => open,
+          modal: modal,
+          onClose: () => set(() => open = false),
+        );
+        final Finder tooltip = find.text('Close');
+        // A non-modal dialog opens without moving focus.
+        if (!modal) {
+          Focus.of(
+            tester.element(
+              find.descendant(
+                of: find.byType(CarbonDialogCloseButton),
+                matching: find.byType(CarbonIcon),
+              ),
+            ),
+          ).requestFocus();
+          await tester.pumpAndSettle();
+        }
+        final FocusNode? focused = FocusManager.instance.primaryFocus;
+        expect(opacityOf(tester, tooltip), 1);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await startExit(tester);
+        expect(open, isFalse);
+        await tester.pump(const Duration(milliseconds: 200));
+        final double dialog = opacityOf(tester, find.text('Dialog title'));
+        expect(dialog, inExclusiveRange(0, 0.5));
+        expect(opacityOf(tester, tooltip), closeTo(dialog, 0.001));
+        expect(FocusManager.instance.primaryFocus, same(focused));
+
+        await tester.pumpAndSettle();
+        expect(tooltip, findsNothing);
+        expect(find.text('Dialog title'), findsNothing);
+      });
+    }
+
+    final Map<String, (Widget, Future<void> Function(WidgetTester))> popups =
+        <String, (Widget, Future<void> Function(WidgetTester))>{
+          'popover': (popover('Popup'), (_) async {}),
+          'dropdown': (
+            CarbonDropdown<int>(
+              titleText: 'Choice',
+              items: const <CarbonDropdownItem<int>>[
+                CarbonDropdownItem<int>(value: 1, label: 'Popup'),
+              ],
+              onChanged: (_) {},
+            ),
+            (WidgetTester tester) =>
+                tester.tap(find.byType(CarbonDropdown<int>)),
+          ),
+          'overflow menu': (
+            CarbonOverflowMenu(
+              items: <Widget>[CarbonMenuItem(label: 'Popup', onPressed: () {})],
+            ),
+            (WidgetTester tester) =>
+                tester.tap(find.byType(CarbonOverflowMenu)),
+          ),
+          'context menu': (
+            CarbonContextMenu(
+              items: <Widget>[CarbonMenuItem(label: 'Popup', onPressed: () {})],
+              child: const SizedBox(width: 80, height: 40),
+            ),
+            (WidgetTester tester) =>
+                tester.longPress(find.byType(CarbonContextMenu)),
+          ),
+        };
+    for (final MapEntry<String, (Widget, Future<void> Function(WidgetTester))>
+        entry
+        in popups.entries) {
+      testWidgets('an open ${entry.key} fades with the dialog', (
+        WidgetTester tester,
+      ) async {
+        bool open = true;
+        final (Widget body, Future<void> Function(WidgetTester) reveal) =
+            entry.value;
+        final StateSetter set = await show(
+          tester,
+          open: () => open,
+          body: body,
+        );
+        await reveal(tester);
+        await tester.pumpAndSettle();
+        final Finder popup = find.text('Popup');
+        expect(opacityOf(tester, popup), 1);
+        final FocusNode? focused = FocusManager.instance.primaryFocus;
+
+        set(() => open = false);
+        await startExit(tester);
+        for (int i = 0; i < 2; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          final double dialog = opacityOf(tester, find.text('Dialog title'));
+          expect(dialog, inExclusiveRange(0, 1));
+          expect(opacityOf(tester, popup), closeTo(dialog, 0.001));
+          expect(FocusManager.instance.primaryFocus, same(focused));
+        }
+        await tester.pumpAndSettle();
+        expect(popup, findsNothing);
+      });
+    }
+
+    testWidgets('reopening during the exit restores the popup', (
+      WidgetTester tester,
+    ) async {
+      bool open = true;
+      final StateSetter set = await show(
+        tester,
+        open: () => open,
+        body: popover('Popup', focusNode: inside),
+      );
+      inside.requestFocus();
+      await tester.pumpAndSettle();
+      set(() => open = false);
+      await startExit(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(opacityOf(tester, find.text('Popup')), lessThan(0.5));
+      set(() => open = true);
+      // Apply the reopening before time passes and the exit completes.
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(opacityOf(tester, find.text('Popup')), 1);
+      expect(inside.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a popup on the page stays opaque', (
+      WidgetTester tester,
+    ) async {
+      bool open = true;
+      final StateSetter set = await show(
+        tester,
+        open: () => open,
+        modal: false,
+        page: popover('Page popup'),
+      );
+      set(() => open = false);
+      await startExit(tester);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(opacityOf(tester, find.text('Dialog title')), lessThan(0.5));
+      expect(opacityOf(tester, find.text('Page popup')), 1);
+      await tester.pumpAndSettle();
+      expect(find.text('Page popup'), findsOneWidget);
+    });
+
+    testWidgets('reduced motion removes the popup with the dialog', (
+      WidgetTester tester,
+    ) async {
+      bool open = true;
+      final StateSetter set = await show(
+        tester,
+        open: () => open,
+        reducedMotion: true,
+        body: popover('Popup'),
+      );
+      expect(opacityOf(tester, find.text('Popup')), 1);
+      set(() => open = false);
+      await startExit(tester);
+      expect(find.text('Popup'), findsNothing);
+      expect(find.text('Dialog title'), findsNothing);
     });
   });
 
