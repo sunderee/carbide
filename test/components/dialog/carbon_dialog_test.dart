@@ -6,7 +6,6 @@
 import 'package:carbide/carbide.dart';
 import 'package:carbide/src/utils/dialog_semantics.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show RenderAnimatedOpacity;
 import 'package:flutter/semantics.dart'
     show SemanticsAction, SemanticsNode, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -16,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/painted_opacity.dart';
 import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
@@ -550,17 +550,6 @@ void main() {
     final FocusNode inside = FocusNode(debugLabel: 'inside');
     tearDownAll(inside.dispose);
 
-    /// The opacity [finder] is painted with, from all its render ancestors.
-    double opacityOf(WidgetTester tester, Finder finder) {
-      double opacity = 1;
-      RenderObject? node = tester.renderObject(finder);
-      while (node != null) {
-        if (node is RenderAnimatedOpacity) opacity *= node.opacity.value;
-        node = node.parent;
-      }
-      return opacity;
-    }
-
     /// The dialog starts its exit after the frame that closes it.
     Future<void> startExit(WidgetTester tester) async {
       await tester.pump();
@@ -641,15 +630,15 @@ void main() {
           await tester.pumpAndSettle();
         }
         final FocusNode? focused = FocusManager.instance.primaryFocus;
-        expect(opacityOf(tester, tooltip), 1);
+        expect(paintedOpacity(tester, tooltip), 1);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.enter);
         await startExit(tester);
         expect(open, isFalse);
         await tester.pump(const Duration(milliseconds: 200));
-        final double dialog = opacityOf(tester, find.text('Dialog title'));
+        final double dialog = paintedOpacity(tester, find.text('Dialog title'));
         expect(dialog, inExclusiveRange(0, 0.5));
-        expect(opacityOf(tester, tooltip), closeTo(dialog, 0.001));
+        expect(paintedOpacity(tester, tooltip), closeTo(dialog, 0.001));
         expect(FocusManager.instance.primaryFocus, same(focused));
 
         await tester.pumpAndSettle();
@@ -705,16 +694,19 @@ void main() {
         await reveal(tester);
         await tester.pumpAndSettle();
         final Finder popup = find.text('Popup');
-        expect(opacityOf(tester, popup), 1);
+        expect(paintedOpacity(tester, popup), 1);
         final FocusNode? focused = FocusManager.instance.primaryFocus;
 
         set(() => open = false);
         await startExit(tester);
         for (int i = 0; i < 2; i++) {
           await tester.pump(const Duration(milliseconds: 100));
-          final double dialog = opacityOf(tester, find.text('Dialog title'));
+          final double dialog = paintedOpacity(
+            tester,
+            find.text('Dialog title'),
+          );
           expect(dialog, inExclusiveRange(0, 1));
-          expect(opacityOf(tester, popup), closeTo(dialog, 0.001));
+          expect(paintedOpacity(tester, popup), closeTo(dialog, 0.001));
           expect(FocusManager.instance.primaryFocus, same(focused));
         }
         await tester.pumpAndSettle();
@@ -736,12 +728,12 @@ void main() {
       set(() => open = false);
       await startExit(tester);
       await tester.pump(const Duration(milliseconds: 200));
-      expect(opacityOf(tester, find.text('Popup')), lessThan(0.5));
+      expect(paintedOpacity(tester, find.text('Popup')), lessThan(0.5));
       set(() => open = true);
       // Apply the reopening before time passes and the exit completes.
       await tester.pump();
       await tester.pumpAndSettle();
-      expect(opacityOf(tester, find.text('Popup')), 1);
+      expect(paintedOpacity(tester, find.text('Popup')), 1);
       expect(inside.hasPrimaryFocus, isTrue);
     });
 
@@ -758,8 +750,8 @@ void main() {
       set(() => open = false);
       await startExit(tester);
       await tester.pump(const Duration(milliseconds: 200));
-      expect(opacityOf(tester, find.text('Dialog title')), lessThan(0.5));
-      expect(opacityOf(tester, find.text('Page popup')), 1);
+      expect(paintedOpacity(tester, find.text('Dialog title')), lessThan(0.5));
+      expect(paintedOpacity(tester, find.text('Page popup')), 1);
       await tester.pumpAndSettle();
       expect(find.text('Page popup'), findsOneWidget);
     });
@@ -774,7 +766,7 @@ void main() {
         reducedMotion: true,
         body: popover('Popup'),
       );
-      expect(opacityOf(tester, find.text('Popup')), 1);
+      expect(paintedOpacity(tester, find.text('Popup')), 1);
       set(() => open = false);
       await startExit(tester);
       expect(find.text('Popup'), findsNothing);
