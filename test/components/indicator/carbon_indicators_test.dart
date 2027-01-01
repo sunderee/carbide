@@ -476,7 +476,8 @@ void main() {
         tester,
         name: 'icon_indicator',
         containsText: true,
-        size: const Size(220, 280),
+        // Chrome draws placeholder glyphs about 1em wide, so leave room.
+        size: const Size(300, 280),
         builder: (BuildContext context) => column(const <Widget>[
           CarbonIconIndicator(
             kind: CarbonIconIndicatorKind.failed,
