@@ -884,16 +884,28 @@ class _ProgressIndicatorExampleState extends State<ProgressIndicatorExample> {
   }
 }
 
-extension _StructuredListPageSource on _StructuredListPage {
+extension _StructuredListPageStateSource on _StructuredListPageState {
   String get exampleSource {
     final ExampleConfiguration configuration = ExampleConfiguration(
-      <String, String>{},
+      <String, String>{
+        '_condensed': sourceValue(_condensed),
+        '_flush': sourceValue(_flush),
+        '_selectable': sourceValue(_selectable),
+      },
     );
     return configuration.fill(r'''import 'package:carbide/carbide.dart';
 import 'package:flutter/widgets.dart';
 
-class StructuredListExample extends StatelessWidget {
+class StructuredListExample extends StatefulWidget {
   const StructuredListExample();
+  @override
+  State<StructuredListExample> createState() => _StructuredListExampleState();
+}
+
+class _StructuredListExampleState extends State<StructuredListExample> {
+  bool _condensed = @@_condensed@@;
+  bool _flush = @@_flush@@;
+  bool _selectable = @@_selectable@@;
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData t = CarbonTheme.of(context);
@@ -904,6 +916,9 @@ class StructuredListExample extends StatelessWidget {
     return SizedBox(
       width: 520,
       child: CarbonStructuredList(
+        condensed: _condensed,
+        flush: _flush,
+        selectable: _selectable,
         headers: const <String>['Name', 'Type', 'Status'],
         rows: <CarbonStructuredListRow>[
           CarbonStructuredListRow(

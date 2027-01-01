@@ -1098,8 +1098,16 @@ class _ProgressIndicatorPageState extends State<_ProgressIndicatorPage> {
   }
 }
 
-class _StructuredListPage extends StatelessWidget {
+class _StructuredListPage extends StatefulWidget {
   const _StructuredListPage();
+  @override
+  State<_StructuredListPage> createState() => _StructuredListPageState();
+}
+
+class _StructuredListPageState extends State<_StructuredListPage> {
+  bool _condensed = false;
+  bool _flush = false;
+  bool _selectable = false;
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData t = CarbonTheme.of(context);
@@ -1109,11 +1117,14 @@ class _StructuredListPage extends StatelessWidget {
     );
     return DemoScaffold(
       title: 'Structured list',
-      description: 'A simple, read-only data list.',
+      description: 'A simple data list with optional single selection.',
       previewAlignment: Alignment.topLeft,
       preview: SizedBox(
         width: 520,
         child: CarbonStructuredList(
+          condensed: _condensed,
+          flush: _flush,
+          selectable: _selectable,
           headers: const <String>['Name', 'Type', 'Status'],
           rows: <CarbonStructuredListRow>[
             CarbonStructuredListRow(
@@ -1129,6 +1140,23 @@ class _StructuredListPage extends StatelessWidget {
           ],
         ),
       ),
+      controls: <Widget>[
+        boolKnob(
+          label: 'Condensed',
+          value: _condensed,
+          onChanged: (bool value) => setState(() => _condensed = value),
+        ),
+        boolKnob(
+          label: 'Flush (not selectable only)',
+          value: _flush,
+          onChanged: (bool value) => setState(() => _flush = value),
+        ),
+        boolKnob(
+          label: 'Selectable',
+          value: _selectable,
+          onChanged: (bool value) => setState(() => _selectable = value),
+        ),
+      ],
       code: exampleSource,
     );
   }
