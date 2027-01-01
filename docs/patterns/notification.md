@@ -106,6 +106,9 @@ and timing controlled by the platform accessibility service: Flutter does
 not expose equivalent per-node native politeness. Its explicit announcement
 API also [supports assertiveness only on web](https://api.flutter.dev/flutter/semantics/SemanticsService/sendAnnouncement.html).
 
+Assistive technology reads the status icon, title, subtitle, caption, action
+and close control in that order, wherever the layout draws them.
+
 Actionable notifications deliberately remain nonmodal: Retry or Undo can be
 offered without moving or trapping focus and interrupting the current task.
 This differs from Carbon React's default `alertdialog`. Use a modal dialog

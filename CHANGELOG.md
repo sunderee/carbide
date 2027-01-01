@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Notifications read their close control last, as in Carbon (#526). Assistive
+  technology reached Close before the caption of a `CarbonToastNotification`
+  and before the action of a `CarbonActionableNotification`. Tab order and the
+  appearance are unchanged.
 - `CarbonStructuredList` headers are read by assistive technology, as in Carbon
   (#525). The list is now a table with rows, column headers and cells; before,
   the headers were hidden. A selectable row is one cell that holds the radio

@@ -48,6 +48,25 @@ String _announcementLabel(Iterable<String?> parts) => parts
     .where((String part) => part.trim().isNotEmpty)
     .join('. ');
 
+/// The parts of a notification, in the order Carbon renders them.
+enum _NotificationPart { status, title, subtitle, caption, action, close }
+
+/// Gives [child] its place in the accessibility reading order.
+///
+/// The close control is drawn beside the first line, so by position it would
+/// be read before a caption or a wrapped action. Flutter compares sort keys
+/// only between siblings that all have one, so every part needs this wrapper.
+class _ReadingOrder extends StatelessWidget {
+  const _ReadingOrder({required this.part, required this.child});
+
+  final _NotificationPart part;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(sortKey: OrdinalSortKey(part.index.toDouble()), child: child);
+}
+
 double _breakpointWidth(BuildContext context, double available) {
   final double viewport = MediaQuery.maybeSizeOf(context)?.width ?? 0;
   return viewport > 0 ? viewport : available;
@@ -296,10 +315,13 @@ class CarbonToastNotification extends StatelessWidget {
           // __title: margin-block-start $spacing-05.
           Padding(
             padding: const EdgeInsets.only(top: CarbonSpacing.spacing05),
-            child: Text(
-              title,
-              style: CarbonTypeStyles.headingCompact01.copyWith(
-                color: textColor,
+            child: _ReadingOrder(
+              part: _NotificationPart.title,
+              child: Text(
+                title,
+                style: CarbonTypeStyles.headingCompact01.copyWith(
+                  color: textColor,
+                ),
               ),
             ),
           ),
@@ -307,10 +329,13 @@ class CarbonToastNotification extends StatelessWidget {
           if (subtitle != null)
             Padding(
               padding: const EdgeInsets.only(bottom: CarbonSpacing.spacing05),
-              child: Text(
-                subtitle!,
-                style: CarbonTypeStyles.bodyCompact01.copyWith(
-                  color: textColor,
+              child: _ReadingOrder(
+                part: _NotificationPart.subtitle,
+                child: Text(
+                  subtitle!,
+                  style: CarbonTypeStyles.bodyCompact01.copyWith(
+                    color: textColor,
+                  ),
                 ),
               ),
             ),
@@ -318,10 +343,13 @@ class CarbonToastNotification extends StatelessWidget {
           if (caption != null)
             Padding(
               padding: const EdgeInsets.only(top: CarbonSpacing.spacing03),
-              child: Text(
-                caption!,
-                style: CarbonTypeStyles.bodyCompact01.copyWith(
-                  color: textColor,
+              child: _ReadingOrder(
+                part: _NotificationPart.caption,
+                child: Text(
+                  caption!,
+                  style: CarbonTypeStyles.bodyCompact01.copyWith(
+                    color: textColor,
+                  ),
                 ),
               ),
             ),
@@ -375,18 +403,25 @@ class CarbonToastNotification extends StatelessWidget {
                         top: CarbonSpacing.spacing05,
                         end: CarbonSpacing.spacing05,
                       ),
-                      child: _StatusIcon(
-                        style: style,
-                        description:
-                            statusIconDescription ?? '${kind.carbonName} icon',
+                      child: _ReadingOrder(
+                        part: _NotificationPart.status,
+                        child: _StatusIcon(
+                          style: style,
+                          description:
+                              statusIconDescription ??
+                              '${kind.carbonName} icon',
+                        ),
                       ),
                     ),
                     Expanded(child: details),
                     if (onClose != null)
-                      _CloseButton(
-                        onClose: onClose!,
-                        label: closeLabel,
-                        lowContrast: lowContrast,
+                      _ReadingOrder(
+                        part: _NotificationPart.close,
+                        child: _CloseButton(
+                          onClose: onClose!,
+                          label: closeLabel,
+                          lowContrast: lowContrast,
+                        ),
                       ),
                   ],
                 ),
@@ -580,16 +615,24 @@ class _NotificationBar extends StatelessWidget {
         spacing: CarbonSpacing.spacing02,
         children: <Widget>[
           if (title != null)
-            Text(
-              title!,
-              style: CarbonTypeStyles.headingCompact01.copyWith(
-                color: textColor,
+            _ReadingOrder(
+              part: _NotificationPart.title,
+              child: Text(
+                title!,
+                style: CarbonTypeStyles.headingCompact01.copyWith(
+                  color: textColor,
+                ),
               ),
             ),
           if (subtitle != null)
-            Text(
-              subtitle!,
-              style: CarbonTypeStyles.bodyCompact01.copyWith(color: textColor),
+            _ReadingOrder(
+              part: _NotificationPart.subtitle,
+              child: Text(
+                subtitle!,
+                style: CarbonTypeStyles.bodyCompact01.copyWith(
+                  color: textColor,
+                ),
+              ),
             ),
         ],
       ),
@@ -611,10 +654,13 @@ class _NotificationBar extends StatelessWidget {
           ),
           child: FocusTraversalOrder(
             order: const NumericFocusOrder(1),
-            child: _ActionButton(
-              label: actionLabel ?? '',
-              onPressed: onAction,
-              lowContrast: lowContrast,
+            child: _ReadingOrder(
+              part: _NotificationPart.action,
+              child: _ActionButton(
+                label: actionLabel ?? '',
+                onPressed: onAction,
+                lowContrast: lowContrast,
+              ),
             ),
           ),
         );
@@ -690,11 +736,14 @@ class _NotificationBar extends StatelessWidget {
                             top: 14,
                             end: CarbonSpacing.spacing05,
                           ),
-                          child: _StatusIcon(
-                            style: style,
-                            description:
-                                statusIconDescription ??
-                                '${kind.carbonName} icon',
+                          child: _ReadingOrder(
+                            part: _NotificationPart.status,
+                            child: _StatusIcon(
+                              style: style,
+                              description:
+                                  statusIconDescription ??
+                                  '${kind.carbonName} icon',
+                            ),
                           ),
                         ),
                         Expanded(child: textWrapper),
@@ -724,10 +773,13 @@ class _NotificationBar extends StatelessWidget {
                     end: 0,
                     child: FocusTraversalOrder(
                       order: const NumericFocusOrder(2),
-                      child: _CloseButton(
-                        onClose: onClose!,
-                        label: closeLabel,
-                        lowContrast: lowContrast,
+                      child: _ReadingOrder(
+                        part: _NotificationPart.close,
+                        child: _CloseButton(
+                          onClose: onClose!,
+                          label: closeLabel,
+                          lowContrast: lowContrast,
+                        ),
                       ),
                     ),
                   ),
