@@ -559,7 +559,33 @@ class CarbonDialogCloseButton extends StatefulWidget {
 }
 
 class _CarbonDialogCloseButtonState extends State<CarbonDialogCloseButton> {
+  final OverlayFocusRepair _focusRepair = OverlayFocusRepair();
   bool _tooltipOpen = false;
+
+  @override
+  void dispose() {
+    _focusRepair.dispose();
+    super.dispose();
+  }
+
+  /// Keeps native focus where it is while the tooltip enters or leaves.
+  ///
+  /// On the web, inserting or removing the overlay can move the native element
+  /// of the focused control, which drops its focus. That control can be on the
+  /// page behind a non-modal dialog. Capture it after this frame, when a focus
+  /// change that toggled the tooltip has reached the browser.
+  void _tooltipChanged(bool open) {
+    _tooltipOpen = open;
+    _focusRepair.cancel();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _tooltipOpen != open) return;
+      _focusRepair.schedule(
+        FocusManager.instance.primaryFocus,
+        captureNativeControlFocus(),
+        isCurrent: () => mounted && _tooltipOpen == open,
+      );
+    });
+  }
 
   /// Forwards Escape to the dialog before the open tooltip consumes it.
   ///
@@ -582,7 +608,7 @@ class _CarbonDialogCloseButtonState extends State<CarbonDialogCloseButton> {
       align: CarbonPopoverAlignment.left,
       autoAlign: true,
       excludeFromSemantics: true,
-      onOpenChanged: (bool open) => _tooltipOpen = open,
+      onOpenChanged: _tooltipChanged,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
