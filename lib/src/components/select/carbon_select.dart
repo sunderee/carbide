@@ -239,13 +239,6 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
   late final OwnedFocusNode _focusOwner;
   FocusNode get _focus => _focusOwner.value;
   int _highlighted = -1;
-  List<CarbonSelectEntry<T>> get _items => widget.itemBuilder == null
-      ? widget.items
-      : CarbonIndexedOptions<CarbonSelectItem<T>>(
-          widget.itemCount!,
-          widget.itemBuilder!,
-        );
-
   double _triggerWidth = 0;
 
   List<CarbonSelectItem<T>> get _flatItems => widget.itemBuilder != null
@@ -254,7 +247,7 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
           widget.itemBuilder!,
         )
       : <CarbonSelectItem<T>>[
-          for (final CarbonSelectEntry<T> entry in _items)
+          for (final CarbonSelectEntry<T> entry in widget.items)
             if (entry is CarbonSelectItem<T>)
               entry
             else if (entry is CarbonSelectItemGroup<T>)
@@ -603,7 +596,7 @@ class _CarbonSelectState<T> extends State<CarbonSelect<T>> {
 
     final List<Widget> rows = <Widget>[];
     if (widget.itemBuilder == null) {
-      for (final CarbonSelectEntry<T> entry in _items) {
+      for (final CarbonSelectEntry<T> entry in widget.items) {
         if (entry is CarbonSelectItemGroup<T>) {
           rows.add(
             Padding(
