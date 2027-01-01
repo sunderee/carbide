@@ -23,6 +23,7 @@ void main() {
   // Render the scheduled frames as the production gallery does during typing.
   IntegrationTestWidgetsFlutterBinding.ensureInitialized().framePolicy =
       LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+  testNativeComboClearFocus();
   for (final TextDirection direction in TextDirection.values) {
     for (final KeyboardPickerKind kind in KeyboardPickerKind.values) {
       testWidgets('native picker keys ${kind.name}, $direction (#313, #314)', (
@@ -282,6 +283,100 @@ void main() {
 
 // Uses the same native field/key/settling helpers as the keyboard contracts.
 // A separate entrypoint keeps the original keyboard matrix independently runnable.
+/// The combo box's clear control takes native focus, keeps a dismissed menu
+/// closed and hands native focus back to the editor (#504).
+void testNativeComboClearFocus() {
+  for (final String activation in <String>['Enter', 'Space', 'pointer']) {
+    testWidgets('native combo clear focus, $activation (#504)', (tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      final GlobalKey<PickerKeyboardFixtureState> key =
+          GlobalKey<PickerKeyboardFixtureState>();
+      final Finder clear = find.byType(CarbonListBoxSelection);
+      bool clearFocused() => tester
+          .widget<CarbonListBoxSelection>(clear)
+          .focusNode!
+          .hasPrimaryFocus;
+      try {
+        await tester.pumpWidget(
+          _host(
+            PickerKeyboardFixture(key: key, kind: KeyboardPickerKind.combo),
+            TextDirection.ltr,
+          ),
+        );
+        await _settle(tester);
+        final PickerKeyboardFixtureState state = key.currentState!;
+        await _focusClosed(tester, state);
+
+        // A press released elsewhere cancels the tap but keeps the focus.
+        final TestGesture cancelled = await tester.startGesture(
+          tester.getCenter(clear),
+          kind: PointerDeviceKind.mouse,
+        );
+        await _settle(tester);
+        expect(clearFocused(), isTrue, reason: _describe(state));
+        await cancelled.moveBy(const Offset(-120, 0));
+        await cancelled.up();
+        await cancelled.removePointer();
+        await _settle(tester);
+        expect(clearFocused(), isTrue, reason: _describe(state));
+        expect(_document.activeElement == _field(), isFalse);
+        expect(_open, isFalse);
+        expect(state.changes, 0);
+
+        // Returning to the editor keeps the dismissed menu closed.
+        state.focus.requestFocus();
+        await _settle(tester);
+        expect(state.focus.hasPrimaryFocus, isTrue);
+        expect(_document.activeElement == _field(), isTrue);
+        expect(_open, isFalse);
+
+        final TestGesture press = await tester.startGesture(
+          tester.getCenter(clear),
+          kind: PointerDeviceKind.mouse,
+        );
+        await _settle(tester);
+        expect(clearFocused(), isTrue, reason: _describe(state));
+        if (activation == 'pointer') {
+          await press.up();
+          await press.removePointer();
+          await _settle(tester);
+        } else {
+          await press.cancel();
+          await _settle(tester);
+          await _key(tester, activation);
+        }
+        expect(state.changes, 1);
+        expect(state.value, isNull);
+        expect(state.focus.hasPrimaryFocus, isTrue, reason: _describe(state));
+        expect(
+          _document.activeElement == _field(),
+          isTrue,
+          reason: _describe(state),
+        );
+        expect(_open, isTrue);
+
+        // The returned native editor is connected, not merely focused.
+        _field().value = 'Cha';
+        _field().dispatchEvent(
+          _InputEvent('input', _InputEventInit(bubbles: true)),
+        );
+        await _settle(tester);
+        expect(
+          tester
+              .widget<EditableText>(find.byType(EditableText))
+              .controller
+              .text,
+          'Cha',
+        );
+      } finally {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _settle(tester);
+        semantics.dispose();
+      }
+    });
+  }
+}
+
 void testNativePickerOptionSemantics() {
   for (final TextDirection direction in TextDirection.values) {
     for (final KeyboardPickerKind kind in KeyboardPickerKind.values) {
@@ -722,7 +817,7 @@ Future<void> _key(WidgetTester tester, String key) async {
       _KeyboardEvent(
         type,
         _KeyboardEventInit(
-          key: key,
+          key: key == 'Space' ? ' ' : key,
           code: key,
           bubbles: true,
           cancelable: true,
