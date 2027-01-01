@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- `CarbonPaginationNav` page buttons have an accessible name and can be
+  activated by assistive technology, as in Carbon (#524). They are announced as
+  "Page 3", and the current page as "Active, Page 3". Before, a screen reader
+  heard an unnamed button that it could not activate. The appearance is
+  unchanged. Tests that find widgets by semantics label can now match the page
+  buttons.
 - Add `CarbonStructuredList.condensed` and `CarbonStructuredList.flush`,
   Carbon's `isCondensed` and `isFlush` (#521). Condensed cells have 8px of
   padding, which makes each row 16px shorter; the first column keeps its 16px
