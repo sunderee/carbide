@@ -137,6 +137,150 @@ void main() {
     });
   });
 
+  group('actions layout (#518)', () {
+    Future<void> pumpActions(
+      WidgetTester tester,
+      List<Widget> actions, {
+      double scale = 1,
+      TextDirection direction = TextDirection.ltr,
+      Size size = const Size(800, 600),
+    }) async {
+      await tester.pumpWidget(
+        carbideSpecimenHost(
+          scale: scale,
+          direction: direction,
+          size: size,
+          child: Center(
+            child: CarbonToggletip(
+              defaultOpen: true,
+              autoAlign: true,
+              content: const Text('Body'),
+              actions: actions,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    /// The callout's content box, inside its spacing-05 padding.
+    Rect contentBox(WidgetTester tester) => tester
+        .getRect(
+          find
+              .ancestor(
+                of: find.text('Body'),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        )
+        .deflate(CarbonSpacing.spacing05);
+
+    void expectInside(WidgetTester tester, Finder action) {
+      final Rect box = contentBox(tester);
+      final Rect rect = tester.getRect(action);
+      expect(rect.left, greaterThanOrEqualTo(box.left - 0.01));
+      expect(rect.right, lessThanOrEqualTo(box.right + 0.01));
+      expect(rect.bottom, lessThanOrEqualTo(box.bottom + 0.01));
+    }
+
+    CarbonLink link([String label = 'Link']) =>
+        CarbonLink(label: label, onPressed: () {});
+    CarbonButton button({
+      String label = 'Go',
+      CarbonButtonKind kind = CarbonButtonKind.primary,
+    }) => CarbonButton(
+      label: label,
+      kind: kind,
+      size: CarbonButtonSize.sm,
+      onPressed: () {},
+    );
+
+    for (final TextDirection direction in TextDirection.values) {
+      for (final CarbonButtonKind kind in CarbonButtonKind.values) {
+        testWidgets('link and small ${kind.name} button, ${direction.name}', (
+          WidgetTester tester,
+        ) async {
+          await pumpActions(tester, <Widget>[
+            link(),
+            button(kind: kind),
+          ], direction: direction);
+          final Rect box = contentBox(tester);
+          final Rect linkRect = tester.getRect(find.byType(CarbonLink));
+          final Rect buttonRect = tester.getRect(find.byType(CarbonButton));
+          final bool ltr = direction == TextDirection.ltr;
+          // Space-between on one line, with the button hugging its label.
+          expect(
+            ltr ? linkRect.left : linkRect.right,
+            closeTo(ltr ? box.left : box.right, 0.01),
+          );
+          expect(
+            ltr ? buttonRect.right : buttonRect.left,
+            closeTo(ltr ? box.right : box.left, 0.01),
+          );
+          expect(linkRect.center.dy, closeTo(buttonRect.center.dy, 0.51));
+          final bool ghost =
+              kind == CarbonButtonKind.ghost ||
+              kind == CarbonButtonKind.dangerGhost;
+          // Inline padding and border: 16 + 16 for ghosts, 16 + 64 otherwise.
+          expect(
+            buttonRect.width,
+            closeTo(
+              tester.getSize(find.text('Go')).width + (ghost ? 32 : 80),
+              1,
+            ),
+          );
+        });
+      }
+    }
+
+    testWidgets('actions too wide for one line continue on the next', (
+      WidgetTester tester,
+    ) async {
+      await pumpActions(tester, <Widget>[
+        button(label: 'Review the changes', kind: CarbonButtonKind.secondary),
+        button(label: 'Apply the changes'),
+      ]);
+      final Finder first = find.byType(CarbonButton).first;
+      final Finder last = find.byType(CarbonButton).last;
+      expectInside(tester, first);
+      expectInside(tester, last);
+      expect(
+        tester.getTopLeft(last).dy - tester.getBottomLeft(first).dy,
+        closeTo(CarbonSpacing.spacing05, 0.01),
+      );
+    });
+
+    testWidgets('a narrow viewport at 2x text stays inside the callout', (
+      WidgetTester tester,
+    ) async {
+      await pumpActions(
+        tester,
+        <Widget>[link('Link action'), button(label: 'Button')],
+        scale: 2,
+        size: const Size(320, 600),
+      );
+      expectInside(tester, find.byType(CarbonLink));
+      expectInside(tester, find.byType(CarbonButton));
+    });
+
+    testWidgets('flex actions still divide the row', (
+      WidgetTester tester,
+    ) async {
+      await pumpActions(tester, <Widget>[link(), Expanded(child: button())]);
+      final Rect linkRect = tester.getRect(find.byType(CarbonLink));
+      final Rect buttonRect = tester.getRect(find.byType(CarbonButton));
+      expect(
+        buttonRect.left - linkRect.right,
+        closeTo(CarbonSpacing.spacing05, 0.01),
+      );
+      expect(buttonRect.right, closeTo(contentBox(tester).right, 0.01));
+
+      await pumpActions(tester, <Widget>[const Spacer(), button()]);
+      expectInside(tester, find.byType(CarbonButton));
+    });
+  });
+
   group('keyboard', () {
     Finder trigger() => find.byType(CarbonIcon);
 
@@ -148,9 +292,6 @@ void main() {
             CarbonLink(label: 'Learn more', onPressed: () => ran.add('link')),
             CarbonButton(
               label: 'Apply',
-              // Ghost buttons hug their label; other kinds fill up to 320px
-              // and do not fit beside the link.
-              kind: CarbonButtonKind.ghost,
               size: CarbonButtonSize.sm,
               onPressed: () => ran.add('apply'),
             ),
@@ -447,6 +588,38 @@ void main() {
         afterPump: (WidgetTester tester) async {
           await tester.pumpAndSettle();
         },
+      );
+    });
+
+    testWidgets('link and small primary button', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'toggletip_actions',
+        containsText: true,
+        size: const Size(420, 240),
+        builder: (BuildContext context) => Overlay(
+          initialEntries: <OverlayEntry>[
+            managedOverlayEntry(
+              builder: (BuildContext context) => Align(
+                alignment: const Alignment(0, -0.8),
+                child: CarbonToggletip(
+                  defaultOpen: true,
+                  autoAlign: true,
+                  content: const Text('This explains the field.'),
+                  actions: <Widget>[
+                    CarbonLink(label: 'Link action', onPressed: () {}),
+                    CarbonButton(
+                      label: 'Button',
+                      size: CarbonButtonSize.sm,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
       );
     });
 

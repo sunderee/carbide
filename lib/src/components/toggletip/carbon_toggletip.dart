@@ -26,6 +26,7 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
+import '../button/carbon_button.dart';
 import '../popover/carbon_popover.dart';
 
 /// A click-triggered popover holding interactive content.
@@ -42,7 +43,12 @@ import '../popover/carbon_popover.dart';
 /// CarbonToggletip(
 ///   content: const Text('Additional context about this field.'),
 ///   actions: <Widget>[
-///     CarbonLink(text: 'Learn more', onPressed: _open),
+///     CarbonLink(label: 'Learn more', onPressed: _open),
+///     CarbonButton(
+///       label: 'Apply',
+///       size: CarbonButtonSize.sm,
+///       onPressed: _apply,
+///     ),
 ///   ],
 /// )
 /// ```
@@ -63,6 +69,11 @@ class CarbonToggletip extends StatefulWidget {
   final Widget content;
 
   /// An optional row of action widgets, shown beneath [content].
+  ///
+  /// Each action takes its intrinsic width, so a [CarbonButton] of any kind
+  /// hugs its label. Actions that do not fit side by side continue on the next
+  /// line. To divide the row yourself, pass [Flexible], [Expanded] or [Spacer]
+  /// actions; the row then stays on one line.
   final List<Widget>? actions;
 
   /// The trigger; defaults to an information icon button.
@@ -235,19 +246,47 @@ class _ToggletipContent extends StatelessWidget {
             content,
             if (actions != null && actions!.isNotEmpty) ...<Widget>[
               const SizedBox(height: CarbonSpacing.spacing05),
-              Row(
-                // toggletip-actions: justify space-between, gap spacing-05.
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  for (int i = 0; i < actions!.length; i++) ...<Widget>[
-                    if (i > 0) const SizedBox(width: CarbonSpacing.spacing05),
-                    actions![i],
-                  ],
-                ],
-              ),
+              _ToggletipActions(actions: actions!),
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The actions beneath the content: space-between with a spacing-05 gap.
+class _ToggletipActions extends StatelessWidget {
+  const _ToggletipActions({required this.actions});
+
+  final List<Widget> actions;
+
+  static bool _isFlex(Widget action) => action is Flexible || action is Spacer;
+
+  @override
+  Widget build(BuildContext context) {
+    // Carbon buttons are `inline-size: max-content` (button/_mixins.scss), but
+    // a CarbonButton fills the width it is offered, up to 320px.
+    final List<Widget> sized = <Widget>[
+      for (final Widget action in actions)
+        _isFlex(action) ? action : IntrinsicWidth(child: action),
+    ];
+    // Flex children are only valid directly inside a Row.
+    if (actions.any(_isFlex)) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        spacing: CarbonSpacing.spacing05,
+        children: sized,
+      );
+    }
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: CarbonSpacing.spacing05,
+        runSpacing: CarbonSpacing.spacing05,
+        children: sized,
       ),
     );
   }

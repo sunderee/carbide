@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fit a link and a small primary button in the `CarbonToggletip` actions row,
+  Carbon's default composition (#518). Buttons of every kind now hug their
+  label there instead of growing to 320px and overflowing the callout. Actions
+  too wide for one line continue on the next. `Flexible`, `Expanded` and
+  `Spacer` actions still divide a single row. Buttons elsewhere are unchanged.
 - Add `CarbonTableRow.aiLabel`, Carbon's `TableDecoratorRow` (#433). The table
   draws the label at `mini` size in a leading column, before the expansion and
   selection controls, and gives the row and its expanded detail the AI aura.
