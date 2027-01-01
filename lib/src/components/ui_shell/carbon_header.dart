@@ -12,6 +12,12 @@
 // The UI Shell header: the top app bar. It uses the contextual `background`
 // tokens, so wrapping it in the Gray 100 theme yields the classic dark shell.
 // Dropdown nav menus and global-action panels reuse Menu (#92) / Popover (#90).
+//
+// Intentional differences:
+//  - Flutter exposes `aria-haspopup` only for menu items inside a menu, so a
+//    CarbonHeaderMenu trigger reports its expanded state alone.
+//  - Upstream names the menu button with the browser's `title` hint, which has
+//    no Flutter equivalent, so CarbonHeaderMenuButton shows no tooltip.
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -22,14 +28,78 @@ import '../../foundations/typography.dart';
 import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icon_data.dart';
 import '../../icons/carbon_icons.dart';
+import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/control_semantics.dart';
 import '../../utils/control_state.dart';
+import '../../utils/tooltip_dismissal.dart';
 import 'carbon_side_nav.dart';
 import '../menu/carbon_menu.dart';
 import '../popover/carbon_popover.dart';
+import '../tooltip/carbon_tooltip.dart';
+
+const Color _transparent = Color(0x00000000);
+
+/// The border that the name and links reserve for their focus state.
+const double _focusBorder = 2;
+
+/// Keeps the header's bottom border visible below the name and links.
+///
+/// Upstream sizes them to the 47px content box. The padding stays inside the
+/// touch target, which keeps its full 48px.
+class _HeaderContentBox extends StatelessWidget {
+  const _HeaderContentBox({
+    required this.focused,
+    required this.padding,
+    required this.child,
+    this.decoration = const BoxDecoration(),
+  });
+
+  final bool focused;
+  final Decoration decoration;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 1),
+    child: CarbonFocusRing(
+      visible: focused,
+      child: DecoratedBox(
+        decoration: decoration,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 47),
+          child: Padding(
+            padding: padding,
+            child: Center(widthFactor: 1, heightFactor: 1, child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Tells a [CarbonHeaderName] whether it follows a menu button.
+class _HeaderNameScope extends InheritedWidget {
+  const _HeaderNameScope({
+    required this.followsMenuButton,
+    required super.child,
+  });
+
+  final bool followsMenuButton;
+
+  static bool followsMenuButtonOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_HeaderNameScope>()
+          ?.followsMenuButton ??
+      false;
+
+  @override
+  bool updateShouldNotify(_HeaderNameScope oldWidget) =>
+      followsMenuButton != oldWidget.followsMenuButton;
+}
 
 double _shellViewportWidth(BuildContext context, double available) {
   final double viewport = MediaQuery.maybeSizeOf(context)?.width ?? 0;
@@ -167,7 +237,10 @@ class CarbonHeader extends StatelessWidget {
                   ?menuButton,
                   ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: nameWidth),
-                    child: name,
+                    child: _HeaderNameScope(
+                      followsMenuButton: menuButton != null,
+                      child: name,
+                    ),
                   ),
                   Expanded(
                     child: wide && navigation.isNotEmpty
@@ -273,6 +346,12 @@ class _CarbonHeaderNameState extends State<CarbonHeaderName> {
     final String label = widget.prefix != null
         ? '${widget.prefix} ${widget.name}'
         : widget.name;
+    // Upstream also sets a 20px line. Rounding would then place the name 1px
+    // below the links, whose baseline it shares in Carbon.
+    final TextStyle style = CarbonTypeStyles.bodyCompact01.copyWith(
+      color: theme.textPrimary,
+      letterSpacing: 0.1,
+    );
     final Widget visual = ExcludeSemantics(
       child: MouseRegion(
         cursor: interactive
@@ -287,44 +366,43 @@ class _CarbonHeaderNameState extends State<CarbonHeaderName> {
             canRequestFocus: interactive,
             onKeyEvent: _onKey,
             onFocusChange: (bool f) => setState(() => _focused = f),
-            child: CarbonFocusRing(
-              visible: _focused,
-              child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  CarbonSpacing.spacing05,
-                  CarbonSpacing.spacing04,
-                  compact ? CarbonSpacing.spacing05 : CarbonSpacing.spacing07,
-                  CarbonSpacing.spacing04,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    if (widget.prefix != null) ...<Widget>[
-                      Flexible(
-                        child: Text(
-                          widget.prefix!,
-                          style: CarbonTypeStyles.bodyCompact01.copyWith(
-                            color: theme.textPrimary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: CarbonSpacing.spacing02),
-                    ],
+            child: _HeaderContentBox(
+              focused: _focused,
+              padding: EdgeInsetsDirectional.fromSTEB(
+                _focusBorder +
+                    (_HeaderNameScope.followsMenuButtonOf(context)
+                        ? CarbonSpacing.spacing03
+                        : CarbonSpacing.spacing05),
+                CarbonSpacing.spacing04,
+                _focusBorder +
+                    (compact
+                        ? CarbonSpacing.spacing05
+                        : CarbonSpacing.spacing07),
+                CarbonSpacing.spacing04,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (widget.prefix != null) ...<Widget>[
                     Flexible(
                       child: Text(
-                        widget.name,
-                        style: CarbonTypeStyles.bodyCompact01.copyWith(
-                          color: theme.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        widget.prefix!,
+                        style: style,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: CarbonSpacing.spacing02),
                   ],
-                ),
+                  Flexible(
+                    child: Text(
+                      widget.name,
+                      style: style.copyWith(fontWeight: FontWeight.w600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -347,7 +425,7 @@ class _CarbonHeaderNameState extends State<CarbonHeaderName> {
 /// A header navigation link, underlined when [selected].
 ///
 /// The label uses `text-secondary`, and `text-primary` when the link is
-/// [selected] or hovered.
+/// [selected], hovered or pressed.
 class CarbonHeaderMenuItem extends StatefulWidget {
   /// Creates a header menu item.
   const CarbonHeaderMenuItem({
@@ -355,18 +433,24 @@ class CarbonHeaderMenuItem extends StatefulWidget {
     super.key,
     this.selected = false,
     this.onPressed,
-  }) : _menuOpen = null;
+  }) : _menuOpen = null,
+       _menuFocusNode = null;
 
   /// The trigger of a [CarbonHeaderMenu], which adds the dropdown chevron.
   const CarbonHeaderMenuItem._menu({
     required this.label,
     required this.selected,
     required bool open,
+    required FocusNode focusNode,
     required this.onPressed,
-  }) : _menuOpen = open;
+  }) : _menuOpen = open,
+       _menuFocusNode = focusNode;
 
   /// Whether the menu is open, or null for a plain link.
   final bool? _menuOpen;
+
+  /// The trigger's focus node, owned by its [CarbonHeaderMenu].
+  final FocusNode? _menuFocusNode;
 
   /// The link label.
   final String label;
@@ -382,14 +466,18 @@ class CarbonHeaderMenuItem extends StatefulWidget {
 }
 
 class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
-  final FocusNode _focus = FocusNode();
+  FocusNode? _ownedFocus;
+  FocusNode get _focus =>
+      widget._menuFocusNode ?? (_ownedFocus ??= FocusNode());
+
   @override
   void dispose() {
-    _focus.dispose();
+    _ownedFocus?.dispose();
     super.dispose();
   }
 
   bool _hovered = false;
+  bool _pressed = false;
   bool _focused = false;
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -407,19 +495,30 @@ class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
     final bool? menuOpen = widget._menuOpen;
+    final bool pressed = _pressed && widget.onPressed != null;
+    final bool active = _hovered || pressed;
     // Only a current page is `text-primary` at rest. Carbon keeps the trigger
     // of a current or open menu at `text-secondary`.
-    final bool emphasized = _hovered || (widget.selected && menuOpen == null);
+    final bool emphasized = active || (widget.selected && menuOpen == null);
+    final Color background = pressed
+        ? theme.backgroundActive
+        : _hovered
+        ? theme.backgroundHover
+        : menuOpen ?? false
+        ? CarbonLayer.of(context).layer
+        : _transparent;
     final Widget label = Text(
       widget.label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: CarbonTypeStyles.bodyCompact01.copyWith(
         color: emphasized ? theme.textPrimary : theme.textSecondary,
+        letterSpacing: 0,
       ),
     );
     return CarbonControlSemantics(
       selected: widget.selected,
+      expanded: menuOpen,
       button: true,
       focusNode: _focus,
       state: CarbonControlState.resolve(hasCallback: widget.onPressed != null),
@@ -433,6 +532,9 @@ class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
           onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTapDown: (_) => setState(() => _pressed = true),
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
             onTap: widget.onPressed,
             child: Focus(
               focusNode: _focus,
@@ -440,46 +542,33 @@ class _CarbonHeaderMenuItemState extends State<CarbonHeaderMenuItem> {
               canRequestFocus: widget.onPressed != null,
               onKeyEvent: _onKey,
               onFocusChange: (bool f) => setState(() => _focused = f),
-              child: CarbonFocusRing(
-                visible: _focused,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _hovered
-                        ? theme.backgroundHover
-                        : const Color(0x00000000),
-                    // A 2px selected underline (`border-interactive`).
-                    border: Border(
-                      bottom: BorderSide(
-                        color: widget.selected
-                            ? theme.borderInteractive
-                            : const Color(0x00000000),
-                        width: 2,
-                      ),
-                    ),
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: CarbonSpacing.spacing05,
-                        vertical: CarbonSpacing.spacing04,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: menuOpen == null
-                            ? label
-                            : _HeaderMenuLabel(
-                                open: menuOpen,
-                                chevronColor: _hovered
-                                    ? theme.iconPrimary
-                                    : theme.iconSecondary,
-                                child: label,
-                              ),
-                      ),
+              child: _HeaderContentBox(
+                focused: _focused,
+                decoration: BoxDecoration(
+                  color: background,
+                  // The selected underline.
+                  border: Border(
+                    bottom: BorderSide(
+                      color: widget.selected
+                          ? theme.borderInteractive
+                          : _transparent,
+                      width: 3,
                     ),
                   ),
                 ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _focusBorder + CarbonSpacing.spacing05,
+                  vertical: CarbonSpacing.spacing04,
+                ),
+                child: menuOpen == null
+                    ? label
+                    : _HeaderMenuLabel(
+                        open: menuOpen,
+                        chevronColor: active
+                            ? theme.iconPrimary
+                            : theme.iconSecondary,
+                        child: label,
+                      ),
               ),
             ),
           ),
@@ -524,6 +613,10 @@ class _HeaderMenuLabel extends StatelessWidget {
 }
 
 /// A header navigation dropdown: a label that opens a [CarbonMenu] of items.
+///
+/// The trigger takes a `layer` background while the menu is open, and is
+/// underlined only when [selected]. Escape and choosing an item return focus to
+/// the trigger. The menu closes when focus leaves it, for example with Tab.
 class CarbonHeaderMenu extends StatefulWidget {
   /// Creates a header dropdown menu.
   const CarbonHeaderMenu({
@@ -549,33 +642,80 @@ class CarbonHeaderMenu extends StatefulWidget {
 class _CarbonHeaderMenuState extends State<CarbonHeaderMenu> {
   bool _open = false;
   final Object _group = UniqueKey();
+  final FocusNode _trigger = FocusNode(debugLabel: 'Carbon header menu');
 
   @override
-  Widget build(BuildContext context) {
-    return CarbonPopover(
+  void dispose() {
+    _trigger.dispose();
+    super.dispose();
+  }
+
+  void _close() => setState(() => _open = false);
+
+  /// Closes the menu and returns focus, which a pointer never gave the trigger.
+  void _closeToTrigger() {
+    _trigger.requestFocus();
+    _close();
+  }
+
+  void _focusChanged(bool focused) {
+    // A scope holds focus only while it is parked: the window is inactive, or
+    // the focused row was replaced. Neither means the user left the menu.
+    if (focused ||
+        !_open ||
+        FocusManager.instance.primaryFocus is FocusScopeNode?) {
+      return;
+    }
+    _close();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!_open ||
+        _trigger.hasFocus ||
+        event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    // Tab continues from the trigger to the next header element. Shift+Tab
+    // stops at the trigger.
+    _closeToTrigger();
+    return HardwareKeyboard.instance.isShiftPressed
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    includeSemantics: false,
+    onFocusChange: _focusChanged,
+    onKeyEvent: _onKey,
+    child: CarbonPopover(
       open: _open,
       align: CarbonPopoverAlignment.bottomStart,
       caret: false,
       tapRegionGroupId: _group,
-      onRequestClose: () => setState(() => _open = false),
-      content: CarbonMenu(
-        onClose: () => setState(() => _open = false),
-        children: widget.items,
-      ),
+      onRequestClose: _close,
+      content: CarbonMenu(onClose: _closeToTrigger, children: widget.items),
       child: TapRegion(
         groupId: _group,
         child: CarbonHeaderMenuItem._menu(
           label: widget.label,
-          selected: widget.selected || _open,
+          selected: widget.selected,
           open: _open,
+          focusNode: _trigger,
           onPressed: () => setState(() => _open = !_open),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// A trailing icon button in the header's global bar, with a 20px icon.
+///
+/// Its [label] appears in a tooltip on hover and focus, until the action is
+/// activated. Without an [Overlay] ancestor there is no tooltip.
 class CarbonHeaderGlobalAction extends StatefulWidget {
   /// Creates a global action.
   const CarbonHeaderGlobalAction({
@@ -584,7 +724,19 @@ class CarbonHeaderGlobalAction extends StatefulWidget {
     super.key,
     this.isActive = false,
     this.onPressed,
-  });
+  }) : _isMenuButton = false;
+
+  /// The button of a [CarbonHeaderMenuButton].
+  const CarbonHeaderGlobalAction._menuButton({
+    required this.icon,
+    required this.label,
+    required this.isActive,
+    required this.onPressed,
+  }) : _isMenuButton = true;
+
+  /// Whether this is the menu button, a plain button in Carbon: its icon is
+  /// always `icon-primary` and it has no tooltip.
+  final bool _isMenuButton;
 
   /// The action icon.
   final CarbonIconData icon;
@@ -612,6 +764,13 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
   }
 
   bool _hovered = false;
+  bool _pressed = false;
+
+  void _activate() {
+    const TooltipDismissNotification().dispatch(_focus.context);
+    widget.onPressed?.call();
+  }
+
   bool _focused = false;
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -619,7 +778,7 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
         event is KeyDownEvent &&
         (event.logicalKey == LogicalKeyboardKey.enter ||
             event.logicalKey == LogicalKeyboardKey.space)) {
-      widget.onPressed!();
+      _activate();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -628,20 +787,29 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final Color background = widget.isActive
+    final CarbonLayerTokens layer = CarbonLayer.of(context);
+    final bool pressed = _pressed && widget.onPressed != null;
+    final Color background = pressed
         ? theme.backgroundActive
         : _hovered
         ? theme.backgroundHover
-        : const Color(0x00000000);
+        : widget.isActive
+        ? layer.layer
+        : _transparent;
+    final bool emphasized =
+        widget._isMenuButton || widget.isActive || _hovered || pressed;
+    final BorderSide side = widget.isActive
+        ? BorderSide(color: layer.borderSubtle)
+        : BorderSide.none;
 
-    return CarbonControlSemantics(
+    final Widget button = CarbonControlSemantics(
       selected: widget.isActive,
       button: true,
       focusNode: _focus,
       state: CarbonControlState.resolve(hasCallback: widget.onPressed != null),
       label: widget.label,
       readOnlyHint: '',
-      onActivate: widget.onPressed,
+      onActivate: _activate,
       builder: (_) => ExcludeSemantics(
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -649,7 +817,10 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
           onExit: (_) => setState(() => _hovered = false),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: widget.onPressed,
+            onTapDown: (_) => setState(() => _pressed = true),
+            onTapUp: (_) => setState(() => _pressed = false),
+            onTapCancel: () => setState(() => _pressed = false),
+            onTap: widget.onPressed == null ? null : _activate,
             child: Focus(
               focusNode: _focus,
               includeSemantics: false,
@@ -658,15 +829,20 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
               onFocusChange: (bool f) => setState(() => _focused = f),
               child: CarbonFocusRing(
                 visible: _focused,
-                child: ColoredBox(
-                  color: background,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: background,
+                    border: Border(left: side, right: side),
+                  ),
                   child: SizedBox.square(
                     dimension: 48,
                     child: Center(
                       child: CarbonIcon(
                         widget.icon,
                         size: 20,
-                        color: theme.iconPrimary,
+                        color: emphasized
+                            ? theme.iconPrimary
+                            : theme.iconSecondary,
                       ),
                     ),
                   ),
@@ -676,6 +852,16 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
           ),
         ),
       ),
+    );
+    if (widget._isMenuButton || Overlay.maybeOf(context) == null) return button;
+    return CarbonTooltip(
+      label: widget.label,
+      align: CarbonPopoverAlignment.bottom,
+      leaveDelayMs: 100,
+      autoAlign: true,
+      // The button already has this name.
+      excludeFromSemantics: true,
+      child: button,
     );
   }
 }
@@ -701,7 +887,7 @@ class CarbonHeaderMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CarbonHeaderGlobalAction(
+    return CarbonHeaderGlobalAction._menuButton(
       icon: isOpen ? CarbonIcons.close : CarbonIcons.menu,
       label: label,
       isActive: isOpen,
@@ -730,6 +916,8 @@ class CarbonSkipToContent extends StatefulWidget {
 }
 
 class _CarbonSkipToContentState extends State<CarbonSkipToContent> {
+  static const double _focusRing = 4;
+
   bool _focused = false;
   final FocusNode _focus = FocusNode();
 
@@ -769,14 +957,25 @@ class _CarbonSkipToContentState extends State<CarbonSkipToContent> {
             offstage: !_focused,
             child: CarbonFocusRing(
               visible: _focused,
+              thickness: _focusRing,
               child: ColoredBox(
                 color: theme.background,
-                child: Padding(
-                  padding: const EdgeInsets.all(CarbonSpacing.spacing04),
-                  child: Text(
-                    widget.label,
-                    style: CarbonTypeStyles.bodyCompact01.copyWith(
-                      color: theme.focus,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: _focusRing + CarbonSpacing.spacing05,
+                      vertical: CarbonSpacing.spacing04,
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Text(
+                        widget.label,
+                        style: CarbonTypeStyles.bodyCompact01.copyWith(
+                          color: theme.textSecondary,
+                        ),
+                      ),
                     ),
                   ),
                 ),

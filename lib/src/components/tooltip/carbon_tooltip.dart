@@ -19,6 +19,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../foundations/layout.dart';
 import '../../foundations/typography.dart';
+import '../../utils/tooltip_dismissal.dart';
 import '../popover/carbon_popover.dart';
 
 /// A small label shown on hover and keyboard focus of [child].
@@ -332,7 +333,13 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
           highContrast: true,
           onRequestClose: _dismiss,
           content: bubble,
-          child: widget.child,
+          child: NotificationListener<TooltipDismissNotification>(
+            onNotification: (_) {
+              _dismiss();
+              return true;
+            },
+            child: widget.child,
+          ),
         ),
       ),
     );

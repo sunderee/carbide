@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- `CarbonHeader` matches Carbon's interaction states, spacing and menu behavior
+  (#589).
+  - `CarbonHeaderGlobalAction` icons are `icon-secondary` at rest, and
+    `icon-primary` when hovered, pressed or active. The icon of
+    `CarbonHeaderMenuButton` stays `icon-primary`, as in Carbon.
+  - An active action, including an open menu button, has a `layer` background
+    with a 1px `border-subtle` on both sides instead of `background-active`.
+  - Links and actions use `background-active` while pressed.
+  - The selected underline of a link is 3px instead of 2px. It and the hover
+    background no longer cover the bottom border of the header (#592).
+  - An open `CarbonHeaderMenu` has a `layer` background, and is underlined only
+    when `selected`. Assistive technology reads its trigger as expanded or
+    collapsed, and no longer as selected because it is open.
+  - Escape and choosing an item return focus to the trigger of a
+    `CarbonHeaderMenu` that was opened with the pointer. Tab closes the menu and
+    continues with the next header element, and Shift+Tab returns to the
+    trigger. The menu also closes when focus moves elsewhere (#593).
+  - `CarbonHeaderGlobalAction` shows its `label` in a tooltip on hover and focus,
+    until it is activated. Assistive technology still reads the label once. Tests
+    that use `find.text` can now match the tooltip. There is no tooltip without
+    an `Overlay` ancestor (#594).
+  - The name and links reserve Carbon's 2px border, so each is 4px wider, and use
+    its tighter letter spacing (#591). `CarbonHeaderName` fills the 48px bar, and
+    starts 8px instead of 16px after a menu button (#592, #596).
+  - `CarbonSkipToContent` is 48px tall with a 4px focus border and
+    `text-secondary` text (#595).
 - `CarbonHeader` matches Carbon's navigation and action icons (#534).
   - `CarbonHeaderMenu` shows a dropdown chevron after its label, which turns over
     while the menu is open.
