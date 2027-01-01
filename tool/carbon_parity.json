@@ -1399,7 +1399,7 @@
         "CarbonStructuredList"
       ],
       "tier": "curated story",
-      "note": "The released family control is implemented; React prop/DOM wrappers are expressed through Flutter composition.",
+      "note": "Single selection and the condensed and flush treatments are implemented; flush has no effect on a selectable list. React prop/DOM wrappers are expressed through Flutter composition.",
       "story": "structured-list"
     },
     "Switch": {

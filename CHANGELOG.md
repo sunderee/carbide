@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add `CarbonStructuredList.condensed` and `CarbonStructuredList.flush`,
+  Carbon's `isCondensed` and `isFlush` (#521). Condensed cells have 8px of
+  padding, which makes each row 16px shorter; the first column keeps its 16px
+  start inset. Flush text starts at the edge of the list, in line with the
+  rules, and the two options combine. As in Carbon, flush has no effect on a
+  `selectable` list. Both default to `false`, and the default appearance is
+  unchanged.
 - Add `CarbonAccordion.flush`, Carbon's `isFlush` (#520). The rules stop 16px
   short of each side, in line with the titles, and one more closes the list
   below the last item. A hovered title row covers the rules next to it. Each
