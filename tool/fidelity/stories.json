@@ -1495,7 +1495,7 @@
     {
       "component": "dialog",
       "storyId": "preview-preview-dialog--modal",
-      "threshold": 0.032957,
+      "threshold": 0.029566,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Dialog/Dialog.stories.js",
@@ -1524,14 +1524,14 @@
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "1956f9583bcfbdce863003561f5fe79c36d2f0a9",
         "themes": {
-          "white": 0.022571,
-          "g10": 0.022319,
-          "g90": 0.02102,
-          "g100": 0.022957
+          "white": 0.018925,
+          "g10": 0.019566,
+          "g90": 0.016264,
+          "g100": 0.018929
         },
-        "maximum": 0.022957,
+        "maximum": 0.019566,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
