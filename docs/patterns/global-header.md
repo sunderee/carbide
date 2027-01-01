@@ -35,10 +35,11 @@ oriented and gives them one consistent place to navigate from.
 - **Header links** (`CarbonHeaderMenuItem`) are product navigation; mark
   the current page with `selected: true`. `CarbonHeaderMenu` groups
   related links behind a chevron; the menu label itself must never
-  navigate.
+  navigate. A divider separates the links from the header name.
 - **Global actions** open panels (notifications, profile, switcher) —
   they should not navigate directly. Set `isActive: true` while the
-  action's panel is open.
+  action's panel is open. The label appears in a tooltip on hover and focus,
+  which needs an `Overlay` ancestor and closes when the action is activated.
 - **Switcher** lists sibling products or accounts inside a
   `CarbonHeaderPanel`; mark the current one `selected: true`.
 
@@ -85,6 +86,10 @@ Carbon border edges using logical start/end sides.
   caller-owned `FocusNode(skipTraversal: true)` passed to
   `CarbonShellContent.focusNode`. The main landmark receives focus; the next
   Tab enters its content. Dispose the node in the owning state.
+- A `CarbonHeaderMenu` trigger reports whether it is expanded. Escape and
+  choosing an item return focus to it, and Tab closes the menu and continues
+  with the next element, in the header or after it. Flutter cannot express `aria-haspopup` on a
+  trigger outside a menu.
 - Use `CarbonHeaderName.onPressed` for the home action; it supports pointer,
   keyboard and accessibility activation.
 - `CarbonHeader`, `CarbonHeaderPanel`, `CarbonSwitcher`, and

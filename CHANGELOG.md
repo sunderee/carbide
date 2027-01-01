@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+- Tab and Shift+Tab in an open `CarbonOverflowMenu`, `CarbonMenuButton` or
+  `CarbonComboButton` menu close it and return focus to the trigger, as in
+  Carbon (#597). Focus moved through the items and into the page, and the menu
+  stayed open.
+- `CarbonHeader` matches Carbon's interaction states, spacing and menu behavior
+  (#589).
+  - `CarbonHeaderGlobalAction` icons are `icon-secondary` at rest, and
+    `icon-primary` when hovered, pressed or active. The icon of
+    `CarbonHeaderMenuButton` stays `icon-primary`, as in Carbon.
+  - An active action, including an open menu button, has a `layer` background
+    with a 1px `border-subtle` on both sides instead of `background-active`.
+  - Links and actions use `background-active` while pressed.
+  - The selected underline of a link is 3px instead of 2px. It and the hover
+    background no longer cover the bottom border of the header (#592).
+  - An open `CarbonHeaderMenu` has a `layer` background, and is underlined only
+    when `selected`. Assistive technology reads its trigger as expanded or
+    collapsed, and no longer as selected because it is open.
+  - Escape and choosing an item return focus to the trigger of a
+    `CarbonHeaderMenu` that was opened with the pointer. Tab closes the menu and
+    continues with the next element, in the header or after it, and Shift+Tab
+    returns to the trigger. The menu also closes when focus moves elsewhere
+    (#593).
+  - `CarbonHeaderGlobalAction` shows its `label` in a tooltip on hover and focus,
+    until it is activated. Assistive technology still reads the label once. Tests
+    that use `find.text` can now match the tooltip. There is no tooltip without
+    an `Overlay` ancestor (#594).
+  - The name and links reserve Carbon's 2px border, so each is 4px wider, and use
+    its tighter letter spacing (#591). `CarbonHeaderName` fills the 48px bar, and
+    starts 8px instead of 16px after a menu button (#592, #596).
+  - `CarbonSkipToContent` is 48px tall with a 4px focus border and
+    `text-secondary` text (#595).
+- `CarbonHeader` matches Carbon's navigation and action icons (#534).
+  - `CarbonHeaderMenu` shows a dropdown chevron after its label, which turns over
+    while the menu is open.
+  - A 24px divider separates `CarbonHeader.navigation` from the header name. It
+    is absent without navigation and below `lg`. From `md` up, the trailing
+    padding of `CarbonHeaderName` grows from 16px to Carbon's 32px.
+  - Navigation links use `text-secondary`, and `text-primary` when hovered or for
+    the selected page. They were always `text-primary`.
+  - `CarbonHeaderGlobalAction` and `CarbonHeaderMenuButton` draw 20px icons
+    instead of 16px. Their 48px targets are unchanged.
 - A `CarbonDialog` or `CarbonModal` that is open inside another one fades out
   with it (#586). The nested surface, its backdrop and the popups opened from it
   stayed opaque during the 240ms exit and then disappeared at once. They also

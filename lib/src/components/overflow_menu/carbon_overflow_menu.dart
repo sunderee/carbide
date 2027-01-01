@@ -25,7 +25,11 @@
 // trigger on a primary mousedown so Menu's `focusReturn` captures it
 // (react/src/internal/useAttachedMenu.ts:87-100 @ v11.123.0, Carbon PR
 // 23734); here the anchor owns a trigger focus node and restores to it.
+//
+// Tab closes the menu like Escape, and also stops at the trigger
+// (react/src/components/Menu/Menu.tsx, `handleKeyDown`).
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../icons/carbon_icons.dart';
@@ -363,6 +367,14 @@ class _AnchoredMenuState extends State<_AnchoredMenu> {
     setState(() {});
   }
 
+  KeyEventResult _onMenuKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.tab) {
+      return KeyEventResult.ignored;
+    }
+    _close();
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     return TapRegion(
@@ -394,10 +406,16 @@ class _AnchoredMenuState extends State<_AnchoredMenu> {
       child: TapRegion(
         groupId: _group,
         onTapOutside: (_) => _close(restoreFocus: false),
-        child: CarbonMenu(
-          size: widget.menuSize,
-          onClose: _close,
-          children: widget.items,
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          includeSemantics: false,
+          onKeyEvent: _onMenuKey,
+          child: CarbonMenu(
+            size: widget.menuSize,
+            onClose: _close,
+            children: widget.items,
+          ),
         ),
       ),
     );
