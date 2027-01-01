@@ -557,7 +557,8 @@ void main() {
       (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.close,
     );
 
-    Widget tabHost(Widget child) => _host(
+    Widget tabHost(Widget child, {double width = 480}) => _host(
+      width: width,
       FocusTraversalGroup(
         child: Shortcuts(
           shortcuts: const <ShortcutActivator, Intent>{
@@ -579,31 +580,34 @@ void main() {
       ),
     );
 
-    testWidgets('Tab reaches the action button, then the close button', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        tabHost(
-          CarbonActionableNotification(
-            kind: CarbonNotificationKind.info,
-            title: 'Update available',
-            actionLabel: 'Retry',
-            onAction: () {},
-            onClose: () {},
+    for (final double width in <double>[480, 760]) {
+      testWidgets('Tab reaches the action, then close, at ${width}px', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          tabHost(
+            CarbonActionableNotification(
+              kind: CarbonNotificationKind.info,
+              title: 'Update available',
+              actionLabel: 'Retry',
+              onAction: () {},
+              onClose: () {},
+            ),
+            width: width,
           ),
-        ),
-      );
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(
-        Focus.of(tester.element(find.text('Retry'))).hasPrimaryFocus,
-        isTrue,
-      );
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      expect(Focus.of(tester.element(closeIcon)).hasPrimaryFocus, isTrue);
-    });
+        );
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(
+          Focus.of(tester.element(find.text('Retry'))).hasPrimaryFocus,
+          isTrue,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(Focus.of(tester.element(closeIcon)).hasPrimaryFocus, isTrue);
+      });
+    }
 
     testWidgets('Enter and Space both activate the action button', (
       WidgetTester tester,
@@ -938,15 +942,19 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets(
-        'actionable reads its action before close, ${direction.name}',
-        (tester) async {
+      // 640px is below the md breakpoint, so the action wraps below the text.
+      for (final (String layout, double width) in <(String, double)>[
+        ('narrow', 640),
+        ('wide', 760),
+      ]) {
+        testWidgets('$layout actionable reads its action before close, '
+            '${direction.name}', (tester) async {
           final SemanticsHandle handle = tester.ensureSemantics();
           await tester.pumpWidget(
             carbideSpecimenHost(
               direction: direction,
               child: SizedBox(
-                width: 640,
+                width: width,
                 child: CarbonActionableNotification(
                   kind: CarbonNotificationKind.warning,
                   title: 'Update ready',
@@ -959,6 +967,10 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          final bool wrapped =
+              tester.getTopLeft(find.text('Restart')).dy >=
+              tester.getBottomLeft(find.text('Update ready')).dy;
+          expect(wrapped, layout == 'narrow');
           expect(traversalLabels(tester), <String>[
             'Update ready. Restart to apply it.. Restart',
             'warning icon',
@@ -968,43 +980,40 @@ void main() {
             'Close notification',
           ]);
           handle.dispose();
-        },
-        // Known defect: the close control is read before the action. Carbon
-        // renders it last (Notification.tsx, v11.123.0).
-        skip: true,
-      );
+        });
+      }
 
-      testWidgets(
-        'toast reads its caption before close, ${direction.name}',
-        (tester) async {
-          final SemanticsHandle handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            carbideSpecimenHost(
-              direction: direction,
-              child: CarbonToastNotification(
-                kind: CarbonNotificationKind.success,
-                title: 'Saved',
-                subtitle: 'Draft stored.',
-                caption: '10:24',
-                onClose: () {},
+      for (final bool closable in <bool>[true, false]) {
+        testWidgets(
+          'toast ${closable ? 'with' : 'without'} close reads its caption '
+          'after the subtitle, ${direction.name}',
+          (tester) async {
+            final SemanticsHandle handle = tester.ensureSemantics();
+            await tester.pumpWidget(
+              carbideSpecimenHost(
+                direction: direction,
+                child: CarbonToastNotification(
+                  kind: CarbonNotificationKind.success,
+                  title: 'Saved',
+                  subtitle: 'Draft stored.',
+                  caption: '10:24',
+                  onClose: closable ? () {} : null,
+                ),
               ),
-            ),
-          );
-          await tester.pumpAndSettle();
-          expect(traversalLabels(tester), <String>[
-            'Saved. Draft stored.. 10:24',
-            'success icon',
-            'Saved',
-            'Draft stored.',
-            '10:24',
-            'Close notification',
-          ]);
-          handle.dispose();
-        },
-        // Known defect: the close control is read before the caption. Carbon
-        // renders it last (Notification.tsx, v11.123.0).
-        skip: true,
-      );
+            );
+            await tester.pumpAndSettle();
+            expect(traversalLabels(tester), <String>[
+              'Saved. Draft stored.. 10:24',
+              'success icon',
+              'Saved',
+              'Draft stored.',
+              '10:24',
+              if (closable) 'Close notification',
+            ]);
+            handle.dispose();
+          },
+        );
+      }
     }
   });
 }
