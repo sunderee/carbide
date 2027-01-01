@@ -5,6 +5,7 @@
 
 import 'package:carbide/carbide.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +145,180 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel(RegExp('Load balancer'))),
         isSemantics(isInMutuallyExclusiveGroup: true, isChecked: true),
       );
+      handle.dispose();
+    });
+  });
+
+  group('table semantics (#525)', () {
+    Iterable<SemanticsNode> children(SemanticsNode node) => node
+        .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder)
+        .where((child) => !child.isMergedIntoParent);
+
+    Iterable<SemanticsNode> withRole(SemanticsNode node, SemanticsRole role) =>
+        <SemanticsNode>[
+          if (node.role == role) node,
+          for (final SemanticsNode child in children(node))
+            ...withRole(child, role),
+        ];
+
+    /// The roles of the cells in each row of the only table.
+    List<List<SemanticsRole>> tableRoles(WidgetTester tester) {
+      final SemanticsNode root = tester
+          .binding
+          .renderViews
+          .single
+          .owner!
+          .semanticsOwner!
+          .rootSemanticsNode!;
+      return <List<SemanticsRole>>[
+        for (final SemanticsNode row in children(
+          withRole(root, SemanticsRole.table).single,
+        ))
+          <SemanticsRole>[
+            for (final SemanticsNode cell in children(row)) cell.role,
+          ],
+      ];
+    }
+
+    const List<SemanticsRole> headerRow = <SemanticsRole>[
+      SemanticsRole.columnHeader,
+      SemanticsRole.columnHeader,
+    ];
+    const List<SemanticsRole> bodyRow = <SemanticsRole>[
+      SemanticsRole.cell,
+      SemanticsRole.cell,
+    ];
+
+    testWidgets('headers are column headers of a table', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CarbonStructuredList(
+            headers: const <String>['Name', 'Type'],
+            rows: _rows(),
+          ),
+        ),
+      );
+      expect(tableRoles(tester), <List<SemanticsRole>>[
+        headerRow,
+        bodyRow,
+        bodyRow,
+        bodyRow,
+      ]);
+      expect(
+        tester.getSemantics(find.text('Name')),
+        isSemantics(label: 'Name', role: SemanticsRole.columnHeader),
+      );
+      handle.dispose();
+    });
+
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets('cells follow a nested ${direction.name} direction', (
+        tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            textDirection: direction == TextDirection.ltr
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+            child: Directionality(
+              textDirection: direction,
+              child: CarbonTheme(
+                data: CarbonThemeData.white,
+                child: CarbonStructuredList(
+                  headers: const <String>['Name', 'Type'],
+                  rows: _rows().take(1).toList(),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(traversalLabels(tester), <String>[
+          'Name',
+          'Type',
+          'Load balancer',
+          'Routine',
+        ]);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a blank cell keeps its place in the row', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          const CarbonStructuredList(
+            headers: <String>['Name', 'Type'],
+            rows: <CarbonStructuredListRow>[
+              CarbonStructuredListRow(
+                cells: <Widget>[SizedBox.shrink(), Text('Routine')],
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(tableRoles(tester), <List<SemanticsRole>>[headerRow, bodyRow]);
+      handle.dispose();
+    });
+
+    testWidgets('a selectable row is one cell with a working radio', (
+      tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      final List<int> selected = <int>[];
+      await tester.pumpWidget(
+        _host(
+          CarbonStructuredList(
+            headers: const <String>['Name', 'Type'],
+            rows: _rows(),
+            selectable: true,
+            onSelected: selected.add,
+          ),
+        ),
+      );
+      expect(tableRoles(tester), <List<SemanticsRole>>[
+        headerRow,
+        for (int i = 0; i < 3; i++) <SemanticsRole>[SemanticsRole.cell],
+      ]);
+      tester.semantics.tap(find.semantics.byLabel('Database\nDefault'));
+      await tester.pump();
+      expect(selected, <int>[1]);
+      expect(
+        tester.getSemantics(find.text('Database')),
+        isSemantics(
+          role: SemanticsRole.none,
+          isInMutuallyExclusiveGroup: true,
+          isChecked: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a control in a cell keeps its own semantics', (tester) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      int presses = 0;
+      await tester.pumpWidget(
+        _host(
+          CarbonStructuredList(
+            headers: const <String>['Action'],
+            rows: <CarbonStructuredListRow>[
+              CarbonStructuredListRow(
+                cells: <Widget>[
+                  CarbonButton(label: 'Restart', onPressed: () => presses += 1),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      final button = find.semantics.byLabel('Restart');
+      expect(button, isSemantics(role: SemanticsRole.none, isButton: true));
+      tester.semantics.tap(button);
+      expect(presses, 1);
       handle.dispose();
     });
   });
@@ -615,37 +790,6 @@ void main() {
 
   group('reading order', () {
     for (final TextDirection direction in TextDirection.values) {
-      testWidgets('cells read row by row, ${direction.name}', (tester) async {
-        final SemanticsHandle handle = tester.ensureSemantics();
-        await tester.pumpWidget(
-          carbideSpecimenHost(
-            direction: direction,
-            child: const SizedBox(
-              width: 400,
-              child: CarbonStructuredList(
-                headers: <String>['Name', 'Type'],
-                rows: <CarbonStructuredListRow>[
-                  CarbonStructuredListRow(
-                    cells: <Widget>[Text('Load'), Text('Routine')],
-                  ),
-                  CarbonStructuredListRow(
-                    cells: <Widget>[Text('Save'), Text('Urgent')],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(traversalLabels(tester), <String>[
-          'Load',
-          'Routine',
-          'Save',
-          'Urgent',
-        ]);
-        handle.dispose();
-      });
-
       testWidgets(
         'selectable rows read as one label each, in order, ${direction.name}',
         (tester) async {
@@ -674,6 +818,8 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(traversalLabels(tester), <String>[
+            'Name',
+            'Type',
             'Load\nRoutine',
             'Save\nUrgent',
           ]);
@@ -681,45 +827,40 @@ void main() {
         },
       );
 
-      testWidgets(
-        'headers precede the cells, ${direction.name}',
-        (tester) async {
-          final SemanticsHandle handle = tester.ensureSemantics();
-          await tester.pumpWidget(
-            carbideSpecimenHost(
-              direction: direction,
-              child: const SizedBox(
-                width: 400,
-                child: CarbonStructuredList(
-                  headers: <String>['Name', 'Type'],
-                  rows: <CarbonStructuredListRow>[
-                    CarbonStructuredListRow(
-                      cells: <Widget>[Text('Load'), Text('Routine')],
-                    ),
-                    CarbonStructuredListRow(
-                      cells: <Widget>[Text('Save'), Text('Urgent')],
-                    ),
-                  ],
-                ),
+      testWidgets('headers precede the cells, ${direction.name}', (
+        tester,
+      ) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          carbideSpecimenHost(
+            direction: direction,
+            child: const SizedBox(
+              width: 400,
+              child: CarbonStructuredList(
+                headers: <String>['Name', 'Type'],
+                rows: <CarbonStructuredListRow>[
+                  CarbonStructuredListRow(
+                    cells: <Widget>[Text('Load'), Text('Routine')],
+                  ),
+                  CarbonStructuredListRow(
+                    cells: <Widget>[Text('Save'), Text('Urgent')],
+                  ),
+                ],
               ),
             ),
-          );
-          await tester.pumpAndSettle();
-          expect(traversalLabels(tester), <String>[
-            'Name',
-            'Type',
-            'Load',
-            'Routine',
-            'Save',
-            'Urgent',
-          ]);
-          handle.dispose();
-        },
-        // Known defect: the header row is excluded from semantics. Carbon
-        // exposes each header as a `columnheader` (StructuredList.tsx,
-        // v11.123.0).
-        skip: true,
-      );
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(traversalLabels(tester), <String>[
+          'Name',
+          'Type',
+          'Load',
+          'Routine',
+          'Save',
+          'Urgent',
+        ]);
+        handle.dispose();
+      });
     }
   });
 }
