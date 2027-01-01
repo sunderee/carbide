@@ -507,7 +507,6 @@ void main() {
                 child: CarbonTooltip(
                   label: 'Duplicate this',
                   defaultOpen: true,
-                  autoAlign: true,
                   align: CarbonPopoverAlignment.bottomStart,
                   child: SizedBox(
                     width: 48,
@@ -519,8 +518,6 @@ void main() {
             ),
           ],
         ),
-        // The caret finds the trigger one frame after placement.
-        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
       );
     });
   });

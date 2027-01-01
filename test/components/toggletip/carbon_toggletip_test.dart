@@ -636,7 +636,6 @@ void main() {
               builder: (BuildContext context) => const Center(
                 child: CarbonToggletip(
                   defaultOpen: true,
-                  autoAlign: true,
                   align: CarbonPopoverAlignment.bottomStart,
                   content: Text('This explains the field.'),
                 ),
@@ -644,8 +643,6 @@ void main() {
             ),
           ],
         ),
-        // The caret finds the trigger one frame after placement.
-        afterPump: (WidgetTester tester) => tester.pumpAndSettle(),
       );
     });
   });
