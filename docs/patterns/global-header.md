@@ -88,7 +88,7 @@ Carbon border edges using logical start/end sides.
   Tab enters its content. Dispose the node in the owning state.
 - A `CarbonHeaderMenu` trigger reports whether it is expanded. Escape and
   choosing an item return focus to it, and Tab closes the menu and continues
-  with the next header element. Flutter cannot express `aria-haspopup` on a
+  with the next element, in the header or after it. Flutter cannot express `aria-haspopup` on a
   trigger outside a menu.
 - Use `CarbonHeaderName.onPressed` for the home action; it supports pointer,
   keyboard and accessibility activation.

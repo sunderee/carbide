@@ -333,6 +333,7 @@ void main() {
       bool withMenuButton = true,
       bool enabled = true,
       VoidCallback? onName,
+      VoidCallback? onCloud,
     }) => CarbonHeader(
       menuButton: withMenuButton
           ? CarbonHeaderMenuButton(
@@ -347,7 +348,7 @@ void main() {
           label: 'Products',
           selected: menuSelected,
           items: <Widget>[
-            CarbonMenuItem(label: 'Cloud', onPressed: () {}),
+            CarbonMenuItem(label: 'Cloud', onPressed: onCloud ?? () {}),
             CarbonMenuItem(label: 'AI', onPressed: () {}),
           ],
         ),
@@ -632,6 +633,105 @@ void main() {
       expect(find.text('Cloud'), findsNothing);
       expect(nodeOf(tester, 'Products').hasPrimaryFocus, isTrue);
     });
+
+    for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+    ]) {
+      testWidgets('Escape and selection return focus to a menu opened with '
+          '${key.keyLabel.trim().isEmpty ? 'Space' : key.keyLabel} (#593)', (
+        WidgetTester tester,
+      ) async {
+        int selected = 0;
+        await tester.pumpWidget(
+          _host(_tabTraversal(header(onCloud: () => selected++))),
+        );
+        nodeOf(tester, 'Products').requestFocus();
+        await tester.pump();
+
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(nodeOf(tester, 'Cloud').hasPrimaryFocus, isTrue);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.text('Cloud'), findsNothing);
+        expect(nodeOf(tester, 'Products').hasPrimaryFocus, isTrue);
+        expect(selected, 0);
+
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(find.text('Cloud'), findsNothing);
+        expect(nodeOf(tester, 'Products').hasPrimaryFocus, isTrue);
+        expect(selected, 1);
+      });
+    }
+
+    for (final FocusTraversalPolicy policy in <FocusTraversalPolicy>[
+      ReadingOrderTraversalPolicy(),
+      WidgetOrderTraversalPolicy(),
+    ]) {
+      testWidgets('Tab from a menu that ends the header reaches the page with '
+          '${policy.runtimeType} (#593)', (WidgetTester tester) async {
+        final FocusNode page = FocusNode(debugLabel: 'page');
+        addTearDown(page.dispose);
+        await tester.pumpWidget(
+          _host(
+            _tabTraversal(
+              FocusTraversalGroup(
+                policy: policy,
+                child: Column(
+                  children: <Widget>[
+                    CarbonHeader(
+                      name: const CarbonHeaderName(name: 'App'),
+                      navigation: <Widget>[
+                        CarbonHeaderMenu(
+                          label: 'Products',
+                          items: <Widget>[
+                            CarbonMenuItem(label: 'Cloud', onPressed: () {}),
+                            CarbonMenuItem(label: 'AI', onPressed: () {}),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 300),
+                    Focus(
+                      focusNode: page,
+                      child: const SizedBox(width: 100, height: 40),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // The second round also covers a menu reopened after Tab.
+        for (int round = 0; round < 2; round++) {
+          await tester.tap(find.text('Products'));
+          await tester.pumpAndSettle();
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pumpAndSettle();
+          expect(nodeOf(tester, 'AI').hasPrimaryFocus, isTrue);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+          expect(find.text('Cloud'), findsNothing);
+          expect(page.hasPrimaryFocus, isTrue);
+        }
+
+        // Focus can also return to the trigger while the menu is open.
+        await tester.tap(find.text('Products'));
+        await tester.pumpAndSettle();
+        nodeOf(tester, 'Products').requestFocus();
+        await tester.pumpAndSettle();
+        expect(find.text('Cloud'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expect(find.text('Cloud'), findsNothing);
+        expect(page.hasPrimaryFocus, isTrue);
+      });
+    }
 
     testWidgets('the menu closes when focus moves elsewhere, but not when the '
         'window parks focus (#593)', (WidgetTester tester) async {

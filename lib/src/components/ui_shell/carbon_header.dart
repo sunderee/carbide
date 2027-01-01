@@ -19,6 +19,8 @@
 //  - Upstream names the menu button with the browser's `title` hint, which has
 //    no Flutter equivalent, so CarbonHeaderMenuButton shows no tooltip.
 
+import 'dart:async' show scheduleMicrotask;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -643,10 +645,16 @@ class _CarbonHeaderMenuState extends State<CarbonHeaderMenu> {
   bool _open = false;
   final Object _group = UniqueKey();
   final FocusNode _trigger = FocusNode(debugLabel: 'Carbon header menu');
+  final FocusNode _content = FocusNode(
+    debugLabel: 'Carbon header menu content',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
 
   @override
   void dispose() {
     _trigger.dispose();
+    _content.dispose();
     super.dispose();
   }
 
@@ -669,17 +677,31 @@ class _CarbonHeaderMenuState extends State<CarbonHeaderMenu> {
     _close();
   }
 
+  /// Keeps the items out of the traversal that the current key event starts.
+  ///
+  /// The popover unmounts them only after the next frame. They cannot be
+  /// excluded permanently, because [CarbonMenu] moves with the arrow keys only
+  /// between traversable items. Restoring them before the next build also keeps
+  /// [Focus] from copying the exclusion into their own nodes.
+  void _excludeItemsFromTraversal() {
+    _content.descendantsAreTraversable = false;
+    scheduleMicrotask(() {
+      if (mounted) _content.descendantsAreTraversable = true;
+    });
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (!_open ||
-        _trigger.hasFocus ||
         event is! KeyDownEvent ||
         event.logicalKey != LogicalKeyboardKey.tab) {
       return KeyEventResult.ignored;
     }
-    // Tab continues from the trigger to the next header element. Shift+Tab
+    // Tab continues from the trigger to the next element. Shift+Tab in the menu
     // stops at the trigger.
+    final bool fromMenu = !_trigger.hasFocus;
+    _excludeItemsFromTraversal();
     _closeToTrigger();
-    return HardwareKeyboard.instance.isShiftPressed
+    return fromMenu && HardwareKeyboard.instance.isShiftPressed
         ? KeyEventResult.handled
         : KeyEventResult.ignored;
   }
@@ -697,7 +719,11 @@ class _CarbonHeaderMenuState extends State<CarbonHeaderMenu> {
       caret: false,
       tapRegionGroupId: _group,
       onRequestClose: _close,
-      content: CarbonMenu(onClose: _closeToTrigger, children: widget.items),
+      content: Focus(
+        focusNode: _content,
+        includeSemantics: false,
+        child: CarbonMenu(onClose: _closeToTrigger, children: widget.items),
+      ),
       child: TapRegion(
         groupId: _group,
         child: CarbonHeaderMenuItem._menu(

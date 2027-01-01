@@ -17,8 +17,9 @@
     collapsed, and no longer as selected because it is open.
   - Escape and choosing an item return focus to the trigger of a
     `CarbonHeaderMenu` that was opened with the pointer. Tab closes the menu and
-    continues with the next header element, and Shift+Tab returns to the
-    trigger. The menu also closes when focus moves elsewhere (#593).
+    continues with the next element, in the header or after it, and Shift+Tab
+    returns to the trigger. The menu also closes when focus moves elsewhere
+    (#593).
   - `CarbonHeaderGlobalAction` shows its `label` in a tooltip on hover and focus,
     until it is activated. Assistive technology still reads the label once. Tests
     that use `find.text` can now match the tooltip. There is no tooltip without
