@@ -120,6 +120,7 @@ class NotificationFixtureState extends State<NotificationFixture> {
           title: 'Toast $revision',
           subtitle: 'The operation failed.',
           caption: 'Just now',
+          onClose: () => setState(() => closes++),
         ),
         const SizedBox(height: 16),
         CarbonActionableNotification(

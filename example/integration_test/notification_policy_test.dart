@@ -61,6 +61,14 @@ void main() {
               _document.querySelectorAll('[role="alertdialog"]').length,
               0,
             );
+            stage = 'toast reading order';
+            await tester.ensureVisible(find.text('Just now'));
+            await _settle(tester);
+            _expectTextOrder(_message('Toast 0'), <String>[
+              'The operation failed.',
+              'Just now',
+              'Close notification',
+            ]);
             stage = 'static callout';
             await tester.ensureVisible(find.byType(CarbonCallout));
             await _settle(tester);
@@ -97,6 +105,11 @@ void main() {
                     .dy,
               ),
             );
+            _expectTextOrder(_message('Actionable 1'), <String>[
+              'Supporting detail for the optional action.',
+              'Retry operation',
+              'Close notification',
+            ]);
             await tester.tap(action);
             stage = 'action pointer';
             await _settle(tester);
@@ -161,6 +174,12 @@ Future<void> _settle(WidgetTester tester) async {
     EnginePhase.sendSemanticsUpdate,
     const Duration(seconds: 5),
   );
+}
+
+/// Checks that [parts] follow each other in the DOM below [message].
+void _expectTextOrder(_Element message, List<String> parts) {
+  final String content = message.textContent ?? '';
+  expect(content, matches(parts.map(RegExp.escape).join('.*')));
 }
 
 _Element _message(String prefix) {
