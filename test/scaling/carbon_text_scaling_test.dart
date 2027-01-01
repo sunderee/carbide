@@ -25,10 +25,6 @@ Widget _host(double scale, Widget child) =>
 /// Real component defects the narrow sweep found (#473), skipped until fixed
 /// in `lib/`. Remove an entry together with its fix.
 final Set<(String, double)> _knownNarrowDefects = <(String, double)>{
-  // The footers fix their height at 64px, which leaves 34px for the 36px line
-  // of a button label. This happens at every width.
-  ('modal', 2.0),
-  ('dialog', 2.0),
   // The batch-actions bar is a rigid row and overflows on the right.
   ('data_table', 2.0),
   // CarbonTimePickerSelect.defaultWidth ignores the text scale, so the value
