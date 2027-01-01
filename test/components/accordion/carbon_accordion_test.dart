@@ -3,7 +3,12 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +31,72 @@ double _bodyFactor(WidgetTester tester, String body) => tester
       find.ancestor(of: find.text(body), matching: find.byType(Align)).first,
     )
     .heightFactor!;
+
+/// Renders the accordion under [_flushHost] and returns a pixel reader.
+///
+/// Reading pixels rather than paint calls also proves the paint order: a
+/// hovered row has to cover the rules its neighbours draw.
+Future<Color Function(double x, double y)> _capture(WidgetTester tester) async {
+  final RenderRepaintBoundary boundary = tester.renderObject(
+    find.byKey(_boundaryKey),
+  );
+  late final ByteData bytes;
+  late final int width;
+  await tester.runAsync(() async {
+    final ui.Image image = await boundary.toImage();
+    width = image.width;
+    bytes = (await image.toByteData())!;
+    image.dispose();
+  });
+  return (double x, double y) {
+    final int offset = (y.floor() * width + x.floor()) * 4;
+    return Color.fromARGB(
+      bytes.getUint8(offset + 3),
+      bytes.getUint8(offset),
+      bytes.getUint8(offset + 1),
+      bytes.getUint8(offset + 2),
+    );
+  };
+}
+
+const Key _boundaryKey = ValueKey<String>('accordion-pixels');
+
+/// Draws [child] 360px wide, 10px below the top of the boundary.
+Widget _flushHost(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: CarbonTheme(
+    data: CarbonThemeData.white,
+    child: Align(
+      alignment: Alignment.topLeft,
+      child: RepaintBoundary(
+        key: _boundaryKey,
+        child: ColoredBox(
+          color: CarbonThemeData.white.background,
+          child: SizedBox(
+            width: 360,
+            height: 300,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+Future<void> _hover(WidgetTester tester, String title) async {
+  final TestGesture mouse = await tester.createGesture(
+    kind: PointerDeviceKind.mouse,
+  );
+  addTearDown(mouse.removePointer);
+  await mouse.addPointer(location: tester.getCenter(find.text(title)));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   final CarbonThemeData theme = CarbonThemeData.white;
@@ -339,6 +410,203 @@ void main() {
     }
   });
 
+  group('flush', () {
+    final Color rule = theme.borderSubtle00;
+    final Color page = theme.background;
+    final Color hover = theme.layerHover01;
+
+    CarbonAccordion accordion({
+      bool flush = true,
+      CarbonAccordionAlign align = CarbonAccordionAlign.end,
+      bool secondDisabled = false,
+      FocusNode? secondFocusNode,
+    }) => CarbonAccordion(
+      flush: flush,
+      align: align,
+      children: <Widget>[
+        const CarbonAccordionItem(title: 'One', child: Text('Body one')),
+        CarbonAccordionItem(
+          title: 'Two',
+          disabled: secondDisabled,
+          focusNode: secondFocusNode,
+          child: const Text('Body two'),
+        ),
+        const CarbonAccordionItem(title: 'Three', child: Text('Body three')),
+      ],
+    );
+
+    test('is off by default', () {
+      expect(const CarbonAccordion(children: <Widget>[]).flush, isFalse);
+      expect(const CarbonAccordionSkeleton().flush, isFalse);
+    });
+
+    testWidgets('insets every rule and closes the list', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_flushHost(accordion()));
+      final Color Function(double, double) pixel = await _capture(tester);
+      // Four 1px rules around three 40px title rows.
+      expect(tester.getSize(find.byType(CarbonAccordion)).height, 124);
+      for (final double y in <double>[10, 51, 92, 133]) {
+        expect(pixel(15, y), page, reason: 'y=$y start inset');
+        expect(pixel(16, y), rule, reason: 'y=$y start');
+        expect(pixel(343, y), rule, reason: 'y=$y end');
+        expect(pixel(344, y), page, reason: 'y=$y end inset');
+      }
+    });
+
+    testWidgets('off keeps full-width rules', (WidgetTester tester) async {
+      await tester.pumpWidget(_flushHost(accordion(flush: false)));
+      final Color Function(double, double) pixel = await _capture(tester);
+      for (final double y in <double>[10, 50, 90]) {
+        expect(pixel(0, y), rule, reason: 'y=$y');
+        expect(pixel(359, y), rule, reason: 'y=$y');
+      }
+    });
+
+    testWidgets('has no effect when aligned to the start', (
+      WidgetTester tester,
+    ) async {
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      Future<(Size, Uint8List)> render({required bool flush}) async {
+        await tester.pumpWidget(
+          _flushHost(
+            accordion(flush: flush, align: CarbonAccordionAlign.start),
+          ),
+        );
+        await mouse.moveTo(tester.getCenter(find.text('Two')));
+        await tester.pumpAndSettle();
+        late final Uint8List pixels;
+        await tester.runAsync(() async {
+          final ui.Image image = await tester
+              .renderObject<RenderRepaintBoundary>(find.byKey(_boundaryKey))
+              .toImage();
+          pixels = (await image.toByteData())!.buffer.asUint8List();
+          image.dispose();
+        });
+        return (tester.getSize(find.byType(CarbonAccordion)), pixels);
+      }
+
+      final (Size plainSize, Uint8List plain) = await render(flush: false);
+      await tester.pumpWidget(const SizedBox());
+      final (Size flushSize, Uint8List flushed) = await render(flush: true);
+      expect(flushSize, plainSize);
+      expect(flushed, plain);
+    });
+
+    testWidgets('a hovered row covers the rules on both sides', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_flushHost(accordion()));
+      await _hover(tester, 'Two');
+      final Color Function(double, double) pixel = await _capture(tester);
+      for (final double x in <double>[0, 16, 180, 343, 359]) {
+        expect(pixel(x, 51), hover, reason: 'x=$x above');
+        expect(pixel(x, 92), hover, reason: 'x=$x below');
+      }
+      // The outer rules are untouched.
+      expect(pixel(180, 10), rule);
+      expect(pixel(180, 133), rule);
+    });
+
+    testWidgets('a hovered focused row leaves the rules visible', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(_flushHost(accordion(secondFocusNode: node)));
+      node.requestFocus();
+      await _hover(tester, 'Two');
+      final Color Function(double, double) pixel = await _capture(tester);
+      for (final double y in <double>[51, 92]) {
+        expect(pixel(0, y), page, reason: 'y=$y inset');
+        expect(pixel(180, y), rule, reason: 'y=$y rule');
+      }
+    });
+
+    testWidgets('a hovered disabled row leaves the rules visible', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_flushHost(accordion(secondDisabled: true)));
+      await _hover(tester, 'Two');
+      final Color Function(double, double) pixel = await _capture(tester);
+      for (final double y in <double>[51, 92]) {
+        expect(pixel(0, y), page, reason: 'y=$y inset');
+        expect(pixel(180, y), rule, reason: 'y=$y rule');
+      }
+    });
+
+    testWidgets('the hover lines follow the fill and reduced motion', (
+      WidgetTester tester,
+    ) async {
+      final Finder lines = find.byType(TweenAnimationBuilder<Color?>);
+      await tester.pumpWidget(_flushHost(accordion()));
+      final TweenAnimationBuilder<Color?> animated = tester.widget(lines.first);
+      expect(animated.duration, CarbonDuration.fast02);
+      expect(animated.curve, CarbonEasing.standardProductive);
+
+      await tester.pumpWidget(
+        _flushHost(
+          MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: accordion(),
+          ),
+        ),
+      );
+      expect(
+        tester.widget<TweenAnimationBuilder<Color?>>(lines.first).duration,
+        Duration.zero,
+      );
+    });
+
+    testWidgets('switching flush keeps an open item open', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_flushHost(accordion(flush: false)));
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_flushHost(accordion()));
+      await tester.pumpAndSettle();
+      expect(_bodyFactor(tester, 'Body two'), 1);
+    });
+
+    testWidgets('an empty flush accordion takes no space', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _flushHost(const CarbonAccordion(flush: true, children: <Widget>[])),
+      );
+      expect(tester.getSize(find.byType(CarbonAccordion)).height, 0);
+    });
+
+    testWidgets('the skeleton matches the loaded accordion', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _flushHost(const CarbonAccordionSkeleton(count: 3, flush: true)),
+      );
+      final Color Function(double, double) pixel = await _capture(tester);
+      expect(tester.getSize(find.byType(CarbonAccordionSkeleton)).height, 124);
+      for (final double y in <double>[10, 51, 92, 133]) {
+        expect(pixel(15, y), page, reason: 'y=$y start inset');
+        expect(pixel(16, y), rule, reason: 'y=$y start');
+        expect(pixel(343, y), rule, reason: 'y=$y end');
+        expect(pixel(344, y), page, reason: 'y=$y end inset');
+      }
+      final Rect bar = tester.getRect(find.byType(CarbonSkeleton).first);
+      expect(bar.left, CarbonSpacing.spacing05);
+
+      await tester.pumpWidget(
+        _flushHost(const CarbonAccordionSkeleton(count: 0, flush: true)),
+      );
+      expect(tester.getSize(find.byType(CarbonAccordionSkeleton)).height, 0);
+    });
+  });
+
   group('controlled', () {
     testWidgets('open + onOpenChanged are honoured', (
       WidgetTester tester,
@@ -447,6 +715,67 @@ void main() {
         afterPump: (WidgetTester tester) async {
           await tester.pumpAndSettle();
         },
+      );
+    });
+  });
+
+  group('flush goldens', () {
+    testWidgets('flush accordion with a hovered row across themes', (
+      WidgetTester tester,
+    ) async {
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await expectThemeGoldens(
+        tester,
+        name: 'accordion_flush',
+        containsText: true,
+        size: const Size(360, 260),
+        builder: (BuildContext context) => const Center(
+          child: SizedBox(
+            width: 320,
+            child: CarbonAccordion(
+              flush: true,
+              children: <Widget>[
+                CarbonAccordionItem(
+                  title: 'Getting started',
+                  initiallyOpen: true,
+                  child: Text('A short description of how to begin.'),
+                ),
+                CarbonAccordionItem(
+                  title: 'Configuration',
+                  child: Text('Hidden body.'),
+                ),
+                CarbonAccordionItem(
+                  title: 'Unavailable',
+                  disabled: true,
+                  child: Text('Hidden body.'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        afterPump: (WidgetTester tester) async {
+          await tester.pumpAndSettle();
+          await mouse.moveTo(tester.getCenter(find.text('Configuration')));
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets('flush skeleton across themes', (WidgetTester tester) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'accordion_flush_skeleton',
+        size: const Size(360, 180),
+        builder: (BuildContext context) => const Center(
+          child: SizedBox(
+            width: 320,
+            child: CarbonAccordionSkeleton(count: 3, flush: true),
+          ),
+        ),
       );
     });
   });

@@ -23,6 +23,7 @@ import '../../foundations/typography.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../accordion/accordion_flush_rule.dart';
 import '../data_table/carbon_data_table.dart' show CarbonTableSize;
 import '../form/carbon_form.dart' show CarbonFieldSize;
 import 'carbon_skeleton.dart';
@@ -420,29 +421,66 @@ class CarbonProgressIndicatorSkeleton extends StatelessWidget {
 /// A loading placeholder for an accordion.
 class CarbonAccordionSkeleton extends StatelessWidget {
   /// Creates an accordion skeleton.
-  const CarbonAccordionSkeleton({super.key, this.count = 4});
+  const CarbonAccordionSkeleton({
+    super.key,
+    this.count = 4,
+    this.flush = false,
+  });
 
   /// The number of accordion-item placeholders.
   final int count;
 
+  /// Whether to stand in for a `CarbonAccordion` with its `flush` set.
+  ///
+  /// The placeholders then sit in medium title rows between rules that line up
+  /// with them, so nothing moves when a medium flush accordion replaces them.
+  final bool flush;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return AccordionFlushRule(
+      edge: VerticalDirection.up,
+      visible: flush && count > 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (int i = 0; i < count; i++) _AccordionSkeletonRow(flush: flush),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccordionSkeletonRow extends StatelessWidget {
+  const _AccordionSkeletonRow({required this.flush});
+
+  final bool flush;
+
+  @override
+  Widget build(BuildContext context) {
+    const Widget bars = Row(
       children: <Widget>[
-        for (int i = 0; i < count; i++)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 1),
-            child: Row(
-              children: <Widget>[
-                Expanded(child: CarbonSkeleton(height: 14)),
-                SizedBox(width: CarbonSpacing.spacing05),
-                CarbonSkeleton(width: 16, height: 16),
-              ],
-            ),
-          ),
+        Expanded(child: CarbonSkeleton(height: 14)),
+        SizedBox(width: CarbonSpacing.spacing05),
+        CarbonSkeleton(width: 16, height: 16),
       ],
+    );
+    if (!flush) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 1),
+        child: bars,
+      );
+    }
+    return AccordionFlushRule(
+      edge: VerticalDirection.down,
+      child: SizedBox(
+        height: CarbonFieldSize.md.height,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: CarbonSpacing.spacing05),
+          child: bars,
+        ),
+      ),
     );
   }
 }

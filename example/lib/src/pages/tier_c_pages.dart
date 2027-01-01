@@ -458,8 +458,15 @@ class _TabsPageState extends State<_TabsPage> {
   }
 }
 
-class _AccordionPage extends StatelessWidget {
+class _AccordionPage extends StatefulWidget {
   const _AccordionPage();
+  @override
+  State<_AccordionPage> createState() => _AccordionPageState();
+}
+
+class _AccordionPageState extends State<_AccordionPage> {
+  CarbonAccordionAlign _align = CarbonAccordionAlign.end;
+  bool _flush = false;
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData t = CarbonTheme.of(context);
@@ -472,6 +479,8 @@ class _AccordionPage extends StatelessWidget {
       preview: SizedBox(
         width: 480,
         child: CarbonAccordion(
+          align: _align,
+          flush: _flush,
           children: <CarbonAccordionItem>[
             CarbonAccordionItem(
               title: 'Shipping',
@@ -489,6 +498,21 @@ class _AccordionPage extends StatelessWidget {
           ],
         ),
       ),
+      controls: <Widget>[
+        choiceKnob<CarbonAccordionAlign>(
+          label: 'Chevron',
+          value: _align,
+          options: CarbonAccordionAlign.values,
+          labelOf: (CarbonAccordionAlign align) => align.name,
+          onChanged: (CarbonAccordionAlign align) =>
+              setState(() => _align = align),
+        ),
+        boolKnob(
+          label: 'Flush (end chevron only)',
+          value: _flush,
+          onChanged: (bool value) => setState(() => _flush = value),
+        ),
+      ],
       code: exampleSource,
     );
   }

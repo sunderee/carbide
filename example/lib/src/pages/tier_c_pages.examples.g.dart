@@ -312,16 +312,26 @@ class _TabsExampleState extends State<TabsExample> {
   }
 }
 
-extension _AccordionPageSource on _AccordionPage {
+extension _AccordionPageStateSource on _AccordionPageState {
   String get exampleSource {
     final ExampleConfiguration configuration = ExampleConfiguration(
-      <String, String>{},
+      <String, String>{
+        '_align': 'CarbonAccordionAlign.${_align.name}',
+        '_flush': sourceValue(_flush),
+      },
     );
     return configuration.fill(r'''import 'package:carbide/carbide.dart';
 import 'package:flutter/widgets.dart';
 
-class AccordionExample extends StatelessWidget {
+class AccordionExample extends StatefulWidget {
   const AccordionExample();
+  @override
+  State<AccordionExample> createState() => _AccordionExampleState();
+}
+
+class _AccordionExampleState extends State<AccordionExample> {
+  CarbonAccordionAlign _align = @@_align@@;
+  bool _flush = @@_flush@@;
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData t = CarbonTheme.of(context);
@@ -330,6 +340,8 @@ class AccordionExample extends StatelessWidget {
     return SizedBox(
       width: 480,
       child: CarbonAccordion(
+        align: _align,
+        flush: _flush,
         children: <CarbonAccordionItem>[
           CarbonAccordionItem(
             title: 'Shipping',
