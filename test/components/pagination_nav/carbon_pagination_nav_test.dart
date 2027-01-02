@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 import '../../support/specimens.dart';
 import '../../support/tab_traversal.dart';
 
@@ -184,6 +185,46 @@ void main() {
         CarbonThemeData.white.backgroundHover,
       );
     });
+  });
+
+  testWidgets('an arrow has the compact icon tooltip until it is pressed '
+      '(#598, #599)', (WidgetTester tester) async {
+    int? requested;
+    await tester.pumpWidget(
+      _host(
+        CarbonPaginationNav(
+          totalItems: 5,
+          page: 0,
+          onChange: (int page) => requested = page,
+        ),
+      ),
+    );
+    final Finder next = find.byWidgetPredicate(
+      (Widget w) => w is CarbonIconButton && w.label == 'Next page',
+    );
+    final Finder label = find.text('Next page');
+    final TestGesture mouse = await tester.createGesture(
+      kind: PointerDeviceKind.mouse,
+    );
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(next));
+    await tester.pumpAndSettle(const Duration(milliseconds: 150));
+    expectIconTooltip(tester, bubble: label, trigger: next);
+
+    // IconButton/index.tsx: leaveDelayMs = 100.
+    await mouse.moveTo(Offset.zero);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(label, findsNothing);
+
+    await mouse.moveTo(tester.getCenter(next));
+    await tester.pumpAndSettle(const Duration(milliseconds: 150));
+    await mouse.down(tester.getCenter(next));
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(requested, 1);
+    expect(label, findsNothing);
   });
 
   group('truncation', () {

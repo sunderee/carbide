@@ -313,14 +313,12 @@ class _ToggletipPage extends StatelessWidget {
   const _ToggletipPage();
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData t = CarbonTheme.of(context);
     return DemoScaffold(
       title: 'Toggletip',
       description: 'Click to reveal interactive content.',
-      preview: CarbonToggletip(
+      preview: const CarbonToggletip(
         content: Text(
           'Toggletips hold interactive content and stay open until dismissed.',
-          style: CarbonTypeStyles.body01.copyWith(color: t.textPrimary),
         ),
       ),
       code: exampleSource,

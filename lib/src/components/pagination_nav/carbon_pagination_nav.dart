@@ -23,9 +23,9 @@ import '../../theme/carbon_theme_data.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/interaction.dart';
 import '../button/carbon_button.dart';
+import '../icon_button/carbon_icon_button.dart';
 import '../menu/carbon_menu.dart';
 import '../overflow_menu/carbon_overflow_menu.dart';
-import '../tooltip/carbon_tooltip.dart';
 
 /// The button height of a [CarbonPaginationNav].
 enum CarbonPaginationNavSize {
@@ -186,15 +186,12 @@ class CarbonPaginationNav extends StatelessWidget {
     required CarbonIconData icon,
     required String label,
     required VoidCallback? onPressed,
-  }) => CarbonTooltip(
+  }) => CarbonIconButton(
+    icon: icon,
     label: label,
-    child: CarbonButton.iconOnly(
-      icon: icon,
-      iconDescription: label,
-      kind: CarbonButtonKind.ghost,
-      size: size.buttonSize,
-      onPressed: onPressed,
-    ),
+    kind: CarbonButtonKind.ghost,
+    size: size.buttonSize,
+    onPressed: onPressed,
   );
 
   Widget _page(int index) => _PageButton(

@@ -16,6 +16,7 @@ import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
 import '../../support/painted_opacity.dart';
+import '../../support/popover_surface.dart';
 import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
@@ -426,8 +427,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
       expect(tooltip(), findsOneWidget);
+      expectIconTooltip(
+        tester,
+        bubble: tooltip(),
+        trigger: find.byType(CarbonDialogCloseButton),
+      );
       await mouse.moveTo(Offset.zero);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 100));
       await tester.pumpAndSettle();
       expect(tooltip(), findsNothing);
     });
@@ -604,8 +610,8 @@ void main() {
     );
 
     for (final bool modal in <bool>[true, false]) {
-      testWidgets('pressing Close fades its tooltip with the '
-          '${modal ? 'modal' : 'non-modal'} dialog and keeps focus', (
+      testWidgets('pressing Close hides its tooltip before the '
+          '${modal ? 'modal' : 'non-modal'} dialog and keeps focus (#599)', (
         WidgetTester tester,
       ) async {
         bool open = true;
@@ -638,7 +644,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         final double dialog = paintedOpacity(tester, find.text('Dialog title'));
         expect(dialog, inExclusiveRange(0, 0.5));
-        expect(paintedOpacity(tester, tooltip), closeTo(dialog, 0.001));
+        expect(tooltip, findsNothing);
         expect(FocusManager.instance.primaryFocus, same(focused));
 
         await tester.pumpAndSettle();

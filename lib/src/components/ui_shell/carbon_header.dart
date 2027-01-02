@@ -880,7 +880,7 @@ class _CarbonHeaderGlobalActionState extends State<CarbonHeaderGlobalAction> {
       ),
     );
     if (widget._isMenuButton || Overlay.maybeOf(context) == null) return button;
-    return CarbonTooltip(
+    return CarbonTooltip.icon(
       label: widget.label,
       align: CarbonPopoverAlignment.bottom,
       leaveDelayMs: 100,

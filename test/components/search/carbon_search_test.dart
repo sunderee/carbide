@@ -14,6 +14,7 @@ import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/legibility.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 
 /// The collapsed magnifier's tooltip needs an [Overlay], as in any app.
 ///
@@ -459,6 +460,11 @@ void main() {
         final Rect button = tester.getRect(_magnifier);
         expect(bubble.bottom, lessThan(button.top));
         expect(bubble.center.dx, moreOrLessEquals(button.center.dx));
+        expectIconTooltip(
+          tester,
+          bubble: find.text('Search'),
+          trigger: _magnifier,
+        );
       });
 
       testWidgets('keyboard focus shows the tooltip immediately', (

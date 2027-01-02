@@ -730,7 +730,7 @@ class _CollapsedMagnifier extends StatelessWidget {
       ),
     );
     if (!enabled || toolbar) return button;
-    return CarbonTooltip(
+    return CarbonTooltip.icon(
       label: tooltipLabel,
       align: tooltipAlignment,
       excludeFromSemantics: true,

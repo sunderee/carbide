@@ -19,6 +19,8 @@
 // mirror together). Callers who want a direction-relative side pick
 // left/right themselves from Directionality.of(context).
 
+import 'dart:math' as math;
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
@@ -137,6 +139,8 @@ class CarbonPopover extends StatefulWidget {
     required this.child,
     this.align = CarbonPopoverAlignment.bottom,
     this.caret = true,
+    this.offset,
+    this.caretSize = const Size(12, 6),
     this.dropShadow = true,
     this.border = false,
     this.highContrast = false,
@@ -163,8 +167,22 @@ class CarbonPopover extends StatefulWidget {
 
   /// Whether to draw the caret (arrow) pointing at the trigger.
   ///
-  /// A caret also introduces a 10px gap between the trigger and the surface.
+  /// A caret also introduces a gap between the trigger and the surface; see
+  /// [offset].
   final bool caret;
+
+  /// The gap between the trigger and the surface, in logical pixels.
+  ///
+  /// Carbon's `--cds-popover-offset`. Defaults to 10 with a [caret] and to 0
+  /// without one.
+  final double? offset;
+
+  /// The caret's width along the surface edge, and its height towards the
+  /// trigger.
+  ///
+  /// Carbon's `--cds-popover-caret-width` and `--cds-popover-caret-height`. The
+  /// same values apply on every side.
+  final Size caretSize;
 
   /// Whether to cast the drop shadow.
   final bool dropShadow;
@@ -295,8 +313,8 @@ class _CarbonPopoverState extends State<CarbonPopover> {
     }
   }
 
-  /// The gap between trigger and surface: present only with a caret.
-  double get _gap => widget.caret ? 10 : 0;
+  // _popover.scss: a caret sets the offset to 10px.
+  double get _gap => widget.offset ?? (widget.caret ? 10 : 0);
 
   static CarbonOverlaySide _sideFor(CarbonPopoverAlignment align) =>
       switch (align) {
@@ -389,6 +407,7 @@ class _CarbonPopoverState extends State<CarbonPopover> {
         align: _resolved,
         caretTarget: widget.autoAlign ? _caretTarget : null,
         caret: widget.caret,
+        caretSize: widget.caretSize,
         border: hasBorder,
         dropShadow: widget.dropShadow,
         background: background,
@@ -445,6 +464,7 @@ class _Surface extends StatelessWidget {
     required this.align,
     required this.caretTarget,
     required this.caret,
+    required this.caretSize,
     required this.border,
     required this.dropShadow,
     required this.background,
@@ -457,6 +477,7 @@ class _Surface extends StatelessWidget {
   final CarbonPopoverAlignment align;
   final Offset? caretTarget;
   final bool caret;
+  final Size caretSize;
   final bool border;
   final bool dropShadow;
   final Color background;
@@ -465,9 +486,8 @@ class _Surface extends StatelessWidget {
   final TextDirection textDirection;
   final Widget child;
 
-  // Caret dimensions (_popover.scss: $popover-caret-width 12px / height 6px).
-  static const double _caretMain = 6;
-  static const double _caretCross = 12;
+  double get _caretMain => caretSize.height;
+  double get _caretCross => caretSize.width;
 
   @override
   Widget build(BuildContext context) {
@@ -510,7 +530,11 @@ class _Surface extends StatelessWidget {
                 if (caretTarget case final Offset target)
                   _targetedCaret(target, constraints.biggest)
                 else
-                  _alignedCaret(context, readTriggerSize()),
+                  _alignedCaret(
+                    context,
+                    readTriggerSize(),
+                    constraints.biggest,
+                  ),
               ],
             ),
           ),
@@ -543,8 +567,8 @@ class _Surface extends StatelessWidget {
       bottom: direction == _CaretDirection.down ? -_caretMain : null,
       child: CustomPaint(
         size: vertical
-            ? const Size(_caretCross, _caretMain)
-            : const Size(_caretMain, _caretCross),
+            ? Size(_caretCross, _caretMain)
+            : Size(_caretMain, _caretCross),
         painter: _CaretPainter(
           direction: direction,
           color: background,
@@ -554,14 +578,18 @@ class _Surface extends StatelessWidget {
     );
   }
 
-  /// Places the caret from the alignment and the size of the trigger.
-  Widget _alignedCaret(BuildContext context, Size? triggerSize) {
+  /// Places the caret from the alignment and the sizes of trigger and surface.
+  Widget _alignedCaret(
+    BuildContext context,
+    Size? triggerSize,
+    Size surfaceSize,
+  ) {
     final _CaretDirection direction = _caretDirection;
     final bool vertical = align.isVertical;
     final Widget paint = CustomPaint(
       size: vertical
-          ? const Size(_caretCross, _caretMain)
-          : const Size(_caretMain, _caretCross),
+          ? Size(_caretCross, _caretMain)
+          : Size(_caretMain, _caretCross),
       painter: _CaretPainter(
         direction: direction,
         color: background,
@@ -571,7 +599,7 @@ class _Surface extends StatelessWidget {
 
     // The cross-axis inset that lines the caret up with the trigger centre on
     // the Start/End variants; null centres it.
-    final double? inset = _edgeInset(triggerSize);
+    final double? inset = _edgeInset(triggerSize, surfaceSize);
 
     // Main-axis placement: pull the caret just outside the box on its side.
     final double? top = switch (direction) {
@@ -644,12 +672,16 @@ class _Surface extends StatelessWidget {
 
   /// The distance from the aligned edge to the caret so it points at the
   /// trigger centre, or null when centred / not measurable.
-  double? _edgeInset(Size? triggerSize) {
+  ///
+  /// A surface shorter than half the trigger cannot reach that centre, so the
+  /// caret then stops at the end of the surface instead of floating beside it.
+  double? _edgeInset(Size? triggerSize, Size surfaceSize) {
     if (triggerSize == null || (!_isStart && !_isEnd)) return null;
-    final double extent = align.isVertical
-        ? triggerSize.width
-        : triggerSize.height;
-    return (extent / 2) - (_caretCross / 2);
+    final bool vertical = align.isVertical;
+    final double extent = vertical ? triggerSize.width : triggerSize.height;
+    final double room =
+        (vertical ? surfaceSize.width : surfaceSize.height) - _caretCross;
+    return math.min((extent - _caretCross) / 2, math.max(0, room));
   }
 
   _CaretDirection get _caretDirection => switch (align) {

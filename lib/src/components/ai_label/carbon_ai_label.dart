@@ -226,6 +226,8 @@ class _CarbonAILabelState extends State<CarbonAILabel> {
       open: _open,
       align: widget.align,
       autoAlign: widget.autoAlign,
+      // An AILabel is a Toggletip; _toggletip.scss: popover-offset 13px.
+      offset: 13,
       onRequestClose: _close,
       tapRegionGroupId: _group,
       // The AI callout: ai-popover-background fill with an ai-border-start edge.

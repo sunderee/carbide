@@ -91,6 +91,18 @@ void main() {
         ),
       );
       expect(styleOf().fontSize, CarbonTypeStyles.heading01.fontSize);
+      expect(styleOf().color, CarbonThemeData.white.textPrimary);
+
+      final Color inverse = CarbonThemeData.white.textInverse;
+      await tester.pumpWidget(
+        _host(
+          CarbonHeading(
+            'Title',
+            style: CarbonTypeStyles.heading01.copyWith(color: inverse),
+          ),
+        ),
+      );
+      expect(styleOf().color, inverse);
     });
   });
 

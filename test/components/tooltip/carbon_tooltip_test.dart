@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
@@ -292,6 +293,99 @@ void main() {
     }
   });
 
+  group('geometry (_tooltip.scss)', () {
+    Future<void> pump(WidgetTester tester, CarbonTooltip tooltip) async {
+      await tester.pumpWidget(_host(tooltip));
+      await tester.pumpAndSettle();
+    }
+
+    const Widget trigger = SizedBox.square(key: _edgeTrigger, dimension: 48);
+    final Finder label = find.text('Label');
+
+    testWidgets('the standard bubble has 16px padding, a 12px offset and no '
+        'shadow (#600, #601)', (WidgetTester tester) async {
+      await pump(
+        tester,
+        const CarbonTooltip(label: 'Label', defaultOpen: true, child: trigger),
+      );
+      final Rect surface = tester.getRect(popoverSurface(label));
+      expect(surface.height, closeTo(52, 0.5));
+      expect(tester.getRect(label).left - surface.left, 16);
+      expect(
+        gapBetween(surface, tester.getRect(find.byKey(_edgeTrigger))),
+        closeTo(12, 0.01),
+      );
+      expect(popoverDecoration(tester, label).boxShadow, isNull);
+      expect(
+        tester.widget<Text>(label).style?.height,
+        CarbonTypeStyles.body01.height,
+      );
+    });
+
+    for (final CarbonPopoverAlignment align in CarbonPopoverAlignment.values) {
+      for (final bool autoAlign in <bool>[false, true]) {
+        testWidgets('the icon bubble is compact with its caret attached: '
+            '${align.name}, autoAlign=$autoAlign (#535)', (
+          WidgetTester tester,
+        ) async {
+          await pump(
+            tester,
+            CarbonTooltip.icon(
+              label: 'Label',
+              align: align,
+              autoAlign: autoAlign,
+              defaultOpen: true,
+              child: trigger,
+            ),
+          );
+          expectIconTooltip(
+            tester,
+            bubble: label,
+            trigger: find.byKey(_edgeTrigger),
+          );
+          final Rect surface = tester.getRect(popoverSurface(label));
+          final Rect caret = tester.getRect(
+            find.byWidgetPredicate(
+              (Widget widget) =>
+                  widget is CustomPaint &&
+                  (widget.size == const Size(8, 4) ||
+                      widget.size == const Size(4, 8)),
+            ),
+          );
+          expect(gapBetween(surface, caret), closeTo(0, 0.01));
+          // Along the edge it touches, the caret stays within the surface.
+          final bool vertical =
+              align.name.startsWith('top') || align.name.startsWith('bottom');
+          expect(
+            vertical ? caret.left : caret.top,
+            greaterThanOrEqualTo(
+              (vertical ? surface.left : surface.top) - 0.01,
+            ),
+          );
+          expect(
+            vertical ? caret.right : caret.bottom,
+            lessThanOrEqualTo(
+              (vertical ? surface.right : surface.bottom) + 0.01,
+            ),
+          );
+        });
+      }
+    }
+
+    testWidgets('padding replaces the default', (WidgetTester tester) async {
+      await pump(
+        tester,
+        const CarbonTooltip.icon(
+          label: 'Label',
+          padding: EdgeInsets.all(16),
+          defaultOpen: true,
+          child: trigger,
+        ),
+      );
+      expect(tester.getSize(popoverSurface(label)).height, closeTo(50, 0.5));
+    });
+  });
+
   group('triggerFocused', () {
     testWidgets('opens and closes with the containing control', (
       WidgetTester tester,
@@ -469,7 +563,7 @@ void main() {
         tester,
         name: 'tooltip_bubble',
         containsText: true,
-        size: const Size(220, 160),
+        size: const Size(220, 200),
         builder: (BuildContext context) => Overlay(
           initialEntries: <OverlayEntry>[
             managedOverlayEntry(

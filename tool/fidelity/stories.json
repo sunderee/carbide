@@ -1495,7 +1495,7 @@
     {
       "component": "dialog",
       "storyId": "preview-preview-dialog--modal",
-      "threshold": 0.029566,
+      "threshold": 0.027971,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Dialog/Dialog.stories.js",
@@ -1524,14 +1524,14 @@
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "1956f9583bcfbdce863003561f5fe79c36d2f0a9",
+        "sourceCommit": "532efa9bed5a0ead9daaef460221a8c6e2ce4d5b",
         "themes": {
-          "white": 0.018925,
-          "g10": 0.019566,
-          "g90": 0.016264,
-          "g100": 0.018929
+          "white": 0.017424,
+          "g10": 0.017971,
+          "g90": 0.014773,
+          "g100": 0.017276
         },
-        "maximum": 0.019566,
+        "maximum": 0.017971,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
@@ -2018,7 +2018,7 @@
     {
       "component": "icon-button",
       "storyId": "components-iconbutton--default",
-      "threshold": 0.024072,
+      "threshold": 0.010156,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/IconButton/IconButton.stories.js",
@@ -2033,21 +2033,21 @@
           "width": 1280,
           "height": 176
         },
-        "finding": "Match the large primary Edit button with its tooltip open and the button not hovered. Known difference: Carbide uses the 16px standard tooltip padding where upstream uses 2px for icon tooltips, so the bubble is 50px tall instead of 22px."
+        "finding": "Match the large primary Edit button with its tooltip open and the button not hovered. The compact icon tooltip matches: 22px tall, 8px from the button, with an 8x4px caret and no shadow (#535, #600)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "532efa9bed5a0ead9daaef460221a8c6e2ce4d5b",
         "themes": {
-          "white": 0.012652,
-          "g10": 0.011944,
-          "g90": 0.013037,
-          "g100": 0.014072
+          "white": 0.000068,
+          "g10": 0.000068,
+          "g90": 0.000156,
+          "g100": 0.000156
         },
-        "maximum": 0.014072,
+        "maximum": 0.000156,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",

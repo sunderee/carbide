@@ -603,7 +603,8 @@ void main() {
         }
 
         // The caret always points at the trigger centre on the cross axis
-        // (via the Start/End edge inset, or by being centred on the surface).
+        // (via the Start/End edge inset, or by being centred on the surface),
+        // or stops at the end of a surface too short to reach it.
         final Finder caret = find.byWidgetPredicate(
           (Widget w) =>
               w is CustomPaint &&
@@ -611,12 +612,55 @@ void main() {
         );
         final Offset c = tester.getCenter(caret);
         if (vertical) {
-          expect(c.dx, moreOrLessEquals(t.center.dx, epsilon: 0.5));
+          expect(
+            c.dx,
+            closeTo(t.center.dx.clamp(s.left + 6, s.right - 6), 0.5),
+          );
         } else {
-          expect(c.dy, moreOrLessEquals(t.center.dy, epsilon: 0.5));
+          expect(
+            c.dy,
+            closeTo(t.center.dy.clamp(s.top + 6, s.bottom - 6), 0.5),
+          );
         }
       });
     }
+  });
+
+  testWidgets('offset and caretSize replace the 10px gap and 12x6 caret', (
+    WidgetTester tester,
+  ) async {
+    Future<void> pump({double? offset, bool caret = true}) => tester.pumpWidget(
+      // The host's overlay entry keeps its first child, so start afresh.
+      KeyedSubtree(
+        key: UniqueKey(),
+        child: _host(
+          CarbonPopover(
+            open: true,
+            offset: offset,
+            caret: caret,
+            caretSize: const Size(8, 4),
+            content: const Text('Body'),
+            child: _trigger(),
+          ),
+        ),
+      ),
+    );
+    double gap() => _surfaceRect(tester).top - _triggerRect(tester).bottom;
+
+    await pump(offset: 8);
+    expect(gap(), closeTo(8, 0.01));
+    final Rect caret = tester.getRect(
+      find.byWidgetPredicate(
+        (Widget w) => w is CustomPaint && w.size == const Size(8, 4),
+      ),
+    );
+    expect(caret.bottom, closeTo(_surfaceRect(tester).top, 0.01));
+    await pump();
+    expect(gap(), closeTo(10, 0.01));
+    await pump(caret: false);
+    expect(gap(), closeTo(0, 0.01));
+    await pump(caret: false, offset: 4);
+    expect(gap(), closeTo(4, 0.01));
   });
 
   group('mounted open (#531)', () {

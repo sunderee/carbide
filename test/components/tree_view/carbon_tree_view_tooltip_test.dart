@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 
 const String _long = 'Application development and integration solutions';
 const String _otherLong = 'Business process automation and process mapping';
@@ -106,7 +107,7 @@ Finder _tooltip(String label) => find.byWidgetPredicate(
   (Widget widget) => widget is CarbonTooltip && widget.label == label,
 );
 
-/// The label inside its row; the tooltip bubble uses `body01` instead.
+/// The label inside its row, which has one line; the bubble wraps.
 Finder _label(String label) => find.byWidgetPredicate(
   (Widget widget) =>
       widget is Text && widget.data == label && widget.maxLines == 1,
@@ -263,6 +264,20 @@ void main() {
       final CarbonTooltip tooltip = tester.widget(_tooltip(_long));
       expect(tooltip.align, CarbonPopoverAlignment.bottom);
       expect(tooltip.autoAlign, isFalse);
+      // _treeview.scss keeps 1rem padding in the compact icon tooltip.
+      expect(tooltip.padding, const EdgeInsets.all(16));
+      await _focus(tester, _long);
+      final Rect surface = tester.getRect(popoverSurface(_bubble(_long)));
+      final Rect text = tester.getRect(_bubble(_long));
+      expect(text.top - surface.top, 16);
+      expect(
+        gapBetween(surface, tester.getRect(_tooltip(_long))),
+        closeTo(8, 0.01),
+      );
+      expect(
+        tester.widget<Text>(_bubble(_long)).style?.height,
+        CarbonTypeStyles.bodyCompact01.height,
+      );
     });
 
     testWidgets('a fitting label has no tooltip', (WidgetTester tester) async {

@@ -184,11 +184,9 @@ class ToggletipExample extends StatelessWidget {
   const ToggletipExample();
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData t = CarbonTheme.of(context);
-    return CarbonToggletip(
+    return const CarbonToggletip(
       content: Text(
         'Toggletips hold interactive content and stay open until dismissed.',
-        style: CarbonTypeStyles.body01.copyWith(color: t.textPrimary),
       ),
     );
   }
