@@ -25,7 +25,8 @@
   surface is at most 288px wide instead of 368px, and 13px from its trigger
   instead of 10px. The callout of `CarbonAILabel` is also 13px away.
 - The caret of a start- or end-aligned `CarbonPopover` stays on a surface that is
-  too short to reach the centre of its trigger. It was drawn beside the surface.
+  too short to reach the centre of its trigger (#603). It was drawn beside the
+  surface.
 - Tab and Shift+Tab in an open `CarbonOverflowMenu`, `CarbonMenuButton` or
   `CarbonComboButton` menu close it and return focus to the trigger, as in
   Carbon (#597). Focus moved through the items and into the page, and the menu
