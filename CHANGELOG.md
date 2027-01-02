@@ -11,13 +11,20 @@
   or has no callback is no longer a Tab stop (#613). Enabled ones now report
   keyboard focus to assistive technology.
 - `CarbonFileUploaderDropContainer` has Carbon's link-colored label (#615). Hover
-  and focus underline it and draw the focus outline, and a disabled zone ignores
-  `dragOver`. The outline of the zone and of the remove control has no inner
-  ring.
+  and focus underline it and draw the focus outline, a press underlines it, and a
+  disabled zone ignores `dragOver`. The outline of the zone and of the remove
+  control has no inner ring.
 - `CarbonFileUploaderDropContainer` grows when its label needs more than 96px,
   such as with large text (#616). The label was cut off.
+- The remove control of a `CarbonFileUploaderItem` no longer draws a focus ring
+  without focus after `status` changes (#619), and it keeps keyboard focus when
+  `invalid` changes (#622).
+- A `CarbonFileUploaderDropContainer` or a file's remove control without a
+  callback shows the basic cursor instead of the click cursor (#621).
 - Disabling a `CarbonCopyButton` or `CarbonCopy` during a press no longer throws
   (#617).
+- Disabling a hovered `CarbonCopyButton` or `CarbonCopy` closes its tooltip and
+  ends the hover (#620). The tooltip stayed open.
 - `CarbonPaginationNav` marks the current page with Carbon's centered 16x4px bar
   instead of a 2px line across the button, and its overflow ellipsis is
   horizontal (#536). With `disableOverflow`, assistive technology reads the
