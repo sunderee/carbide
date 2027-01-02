@@ -3,7 +3,12 @@
 // This file is part of Carbide and is licensed under the Apache License,
 // Version 2.0. See the LICENSE file in the project root.
 
+import 'dart:math' as math;
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:carbide/carbide.dart';
+import 'package:flutter/gestures.dart' show kPressTimeout;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +50,8 @@ CarbonFileUploaderItem _invalidItem(
   errorBody: 'Only PDFs are allowed.',
   onDelete: () {},
 );
+
+final Finder _dropZone = find.byType(CarbonFileUploaderDropContainer);
 
 final Finder _item = find.byType(CarbonFileUploaderItem);
 
@@ -139,16 +146,7 @@ void main() {
         ),
       );
       expect(
-        tester
-            .widget<SizedBox>(
-              find
-                  .descendant(
-                    of: find.byType(CarbonFileUploaderDropContainer),
-                    matching: find.byType(SizedBox),
-                  )
-                  .first,
-            )
-            .height,
+        tester.getSize(_dropZone).height,
         CarbonFileUploaderDropContainer.height,
       );
       await tester.tap(find.text('Drag and drop or click'));
@@ -188,6 +186,125 @@ void main() {
       );
       await tester.tap(find.text('Drop zone'));
       expect(taps, 0);
+    });
+
+    for (final double scale in <double>[1.3, 2]) {
+      testWidgets('grows with its label at ${scale}x', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonFileUploaderDropContainer(
+              label: 'Drag and drop files here or click to upload them all',
+              onPressed: () {},
+            ),
+            scale: scale,
+          ),
+        );
+        final RenderParagraph label = tester.renderObject(
+          find.descendant(of: _dropZone, matching: find.byType(RichText)),
+        );
+        final double needed = label.getMaxIntrinsicHeight(label.size.width);
+        expect(label.size.height, greaterThanOrEqualTo(needed));
+        expect(
+          tester.getSize(_dropZone).height,
+          math.max(
+            CarbonFileUploaderDropContainer.height,
+            needed + 2 * CarbonSpacing.spacing05,
+          ),
+        );
+      });
+    }
+
+    testWidgets('label and outline follow hover, press and focus', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonFileUploaderDropContainer(label: 'Drop zone', onPressed: () {}),
+        ),
+      );
+      final Finder label = find.text('Drop zone');
+      void expectLook(Color color, {required bool active}) {
+        final TextStyle style = tester.widget<Text>(label).style!;
+        expect(style.color, color);
+        expect(style.decoration, active ? TextDecoration.underline : null);
+        final CarbonFocusRing ring = _ringAround(tester, label);
+        expect(ring.visible, active);
+        expect(ring.inset, isFalse);
+      }
+
+      expectLook(theme.linkPrimary, active: false);
+
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: const Offset(700, 500));
+      await mouse.moveTo(tester.getCenter(_dropZone));
+      await tester.pump();
+      expectLook(theme.linkPrimary, active: true);
+
+      await mouse.down(tester.getCenter(_dropZone));
+      await tester.pump(kPressTimeout);
+      expectLook(theme.textPrimary, active: true);
+
+      await mouse.up();
+      await mouse.moveTo(const Offset(700, 500));
+      await tester.pump();
+      expectLook(theme.linkPrimary, active: false);
+
+      Focus.of(tester.element(label)).requestFocus();
+      await tester.pumpAndSettle();
+      expectLook(theme.linkPrimary, active: true);
+    });
+
+    testWidgets('disabling during a press clears the pressed color', (
+      WidgetTester tester,
+    ) async {
+      Widget zone({required bool disabled}) => _host(
+        CarbonFileUploaderDropContainer(
+          label: 'Drop zone',
+          disabled: disabled,
+          onPressed: () {},
+        ),
+      );
+      await tester.pumpWidget(zone(disabled: false));
+      final TestGesture touch = await tester.startGesture(
+        tester.getCenter(_dropZone),
+      );
+      await tester.pump(kPressTimeout);
+      await tester.pumpWidget(zone(disabled: true));
+      await touch.up();
+      await tester.pumpWidget(zone(disabled: false));
+      expect(
+        tester.widget<Text>(find.text('Drop zone')).style!.color,
+        theme.linkPrimary,
+      );
+    });
+
+    testWidgets('disabled ignores hover and drag-over', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonFileUploaderDropContainer(
+            label: 'Drop zone',
+            disabled: true,
+            dragOver: true,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: tester.getCenter(_dropZone));
+      await tester.pump();
+      expect(_ringAround(tester, find.text('Drop zone')).visible, isFalse);
+      expect(
+        tester.widget<Text>(find.text('Drop zone')).style!.decoration,
+        isNull,
+      );
     });
 
     testWidgets('exposes a button semantics node with the label', (
@@ -447,6 +564,56 @@ void main() {
   });
 
   group('uploader', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets('caps the drop zone and rows at 320px, ${direction.name}', (
+        WidgetTester tester,
+      ) async {
+        for (final (double available, double expected) in <(double, double)>[
+          (600, 320),
+          (280, 280),
+        ]) {
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: direction,
+              child: MediaQuery(
+                data: const MediaQueryData(),
+                child: CarbonTheme(
+                  data: CarbonThemeData.white,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: available,
+                      child: CarbonFileUploader(
+                        items: <CarbonFileUploaderItem>[
+                          const CarbonFileUploaderItem(name: 'a.pdf'),
+                          _invalidItem(CarbonFieldSize.md),
+                        ],
+                        child: const CarbonFileUploaderDropContainer(
+                          label: 'Drop zone',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          for (final Finder box in <Finder>[
+            _dropZone,
+            _item.first,
+            _item.last,
+          ]) {
+            final Rect rect = tester.getRect(box);
+            expect(rect.width, expected);
+            expect(
+              direction == TextDirection.ltr ? rect.left : rect.right,
+              direction == TextDirection.ltr ? 0 : available,
+            );
+          }
+        }
+      });
+    }
+
     testWidgets('renders the title, description and the file list', (
       WidgetTester tester,
     ) async {
@@ -581,6 +748,85 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pump();
       expect(removed, 2);
+    });
+
+    for (final (String name, Widget control) in <(String, Widget)>[
+      (
+        'disabled drop zone',
+        CarbonFileUploaderDropContainer(
+          label: 'Drop zone',
+          disabled: true,
+          onPressed: () {},
+        ),
+      ),
+      (
+        'drop zone without a callback',
+        const CarbonFileUploaderDropContainer(label: 'Drop zone'),
+      ),
+      (
+        'remove control of a disabled row',
+        CarbonFileUploaderItem(name: 'a.pdf', disabled: true, onDelete: () {}),
+      ),
+      (
+        'remove control without a callback',
+        const CarbonFileUploaderItem(name: 'a.pdf'),
+      ),
+    ]) {
+      testWidgets('$name is not a focus stop', (WidgetTester tester) async {
+        final FocusScopeNode scope = FocusScopeNode();
+        addTearDown(scope.dispose);
+        await tester.pumpWidget(
+          _host(FocusScope(node: scope, autofocus: true, child: control)),
+        );
+        scope.nextFocus();
+        await tester.pump();
+        expect(scope.focusedChild, isNull);
+        expect(
+          tester
+              .widgetList<CarbonFocusRing>(find.byType(CarbonFocusRing))
+              .where((CarbonFocusRing ring) => ring.visible),
+          isEmpty,
+        );
+      });
+    }
+
+    testWidgets('the drop zone and remove control report focus', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CarbonFileUploader(
+            items: <CarbonFileUploaderItem>[
+              CarbonFileUploaderItem(name: 'a.pdf', onDelete: () {}),
+            ],
+            child: CarbonFileUploaderDropContainer(
+              label: 'Drop zone',
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      for (final (String label, Finder child) in <(String, Finder)>[
+        ('Drop zone', find.text('Drop zone')),
+        (
+          'Remove file',
+          find.descendant(of: _item, matching: find.byType(CarbonIcon)),
+        ),
+      ]) {
+        final Finder node = find.bySemanticsLabel(label);
+        expect(
+          tester.getSemantics(node),
+          isSemantics(isFocusable: true, isFocused: false),
+        );
+        Focus.of(tester.element(child)).requestFocus();
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(node),
+          isSemantics(isFocusable: true, isFocused: true),
+        );
+      }
+      handle.dispose();
     });
 
     testWidgets('the drop zone is focusable; Enter and Space open the '

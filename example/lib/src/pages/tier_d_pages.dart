@@ -409,7 +409,7 @@ class _FileUploaderPageState extends State<_FileUploaderPage> {
             ],
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 CarbonFileUploaderButton(
                   label: 'Select demo file',
