@@ -245,6 +245,8 @@ Future<void> checkFidelityStructure(
             .items,
         isEmpty,
       );
+      // The coarse score samples past an icon this thin.
+      expect(find.byType(CarbonIcon), findsNothing);
     case 'menu':
       expect(find.byType(CarbonMenuItemDivider), findsNWidgets(4));
       expect(find.text('Product team'), findsNothing);

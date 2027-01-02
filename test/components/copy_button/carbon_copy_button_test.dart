@@ -4,7 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPressTimeout;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -105,6 +105,46 @@ void main() {
         tester.getSize(find.byKey(const ValueKey<String>('lg'))),
         const Size(48, 48),
       );
+    });
+
+    testWidgets('disabling during a press ends the press', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
+      addTearDown(enabled.dispose);
+      await tester.pumpWidget(
+        _host(
+          ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, bool value, _) =>
+                CarbonCopyButton(value: 'token', enabled: value),
+          ),
+        ),
+      );
+      Color fill() => tester
+          .widget<ColoredBox>(
+            find
+                .descendant(
+                  of: find.byType(CarbonCopyButton),
+                  matching: find.byType(ColoredBox),
+                )
+                .first,
+          )
+          .color;
+      final TestGesture touch = await tester.startGesture(
+        tester.getCenter(find.byType(CarbonCopyButton)),
+      );
+      await tester.pump(kPressTimeout);
+      expect(fill(), CarbonThemeData.white.layerActive01);
+
+      enabled.value = false;
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await touch.up();
+
+      enabled.value = true;
+      await tester.pump();
+      expect(fill(), CarbonThemeData.white.layer01);
     });
 
     testWidgets('rest fill is the contextual layer token', (
@@ -276,6 +316,100 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.pumpAndSettle();
       expect(find.text('Copy to clipboard'), findsOneWidget);
+    });
+
+    testWidgets('disabling while hovered ends the hover', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
+      addTearDown(enabled.dispose);
+      await tester.pumpWidget(
+        _host(
+          ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, bool value, _) => CarbonCopyButton(enabled: value),
+          ),
+        ),
+      );
+      final Finder button = find.byType(CarbonCopyButton);
+      final Finder tooltip = find.text('Copy to clipboard');
+      Color fill() => tester
+          .widget<ColoredBox>(
+            find
+                .descendant(of: button, matching: find.byType(ColoredBox))
+                .first,
+          )
+          .color;
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      // Once with the tooltip open, once within the 100ms hover delay.
+      for (final int hoverMs in <int>[150, 50]) {
+        await mouse.moveTo(tester.getCenter(button));
+        await tester.pump(Duration(milliseconds: hoverMs));
+        await tester.pump();
+        expect(tooltip, hoverMs > 100 ? findsOneWidget : findsNothing);
+
+        enabled.value = false;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.takeException(), isNull);
+        expect(tooltip, findsNothing);
+
+        await mouse.moveTo(Offset.zero);
+        await tester.pump();
+        enabled.value = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tooltip, findsNothing);
+        expect(fill(), CarbonThemeData.white.layer01);
+      }
+
+      // Enabling it under a resting mouse starts the hover again.
+      enabled.value = false;
+      await tester.pump();
+      await mouse.moveTo(tester.getCenter(button));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(tooltip, findsNothing);
+      enabled.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pumpAndSettle();
+      expect(tooltip, findsOneWidget);
+      expect(fill(), CarbonThemeData.white.layerHover01);
+    });
+
+    testWidgets('disabling while focused closes the tooltip and the ring', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
+      addTearDown(enabled.dispose);
+      final FocusNode node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _host(
+          ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, bool value, _) =>
+                CarbonCopyButton(enabled: value, focusNode: node),
+          ),
+        ),
+      );
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expect(find.text('Copy to clipboard'), findsOneWidget);
+
+      enabled.value = false;
+      await tester.pump();
+      expect(
+        tester.widget<CarbonFocusRing>(find.byType(CarbonFocusRing)).visible,
+        isFalse,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Copy to clipboard'), findsNothing);
     });
 
     testWidgets('keyboard focus shows the icon description', (

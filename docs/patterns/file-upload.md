@@ -47,6 +47,10 @@ that dependency; Carbide does not include it or imply iOS drop support.
 The adapter should clear hover state after a drop, cancellation, route removal
 or error. Keep an accessible selection button as an alternative to dropping.
 
+The drop zone and the file rows are at most 320px wide, as in Carbon. They
+shrink with a narrower parent. A parent that forces a width, such as a stretched
+`Column`, overrides the maximum.
+
 ## Mobile and desktop selection
 
 `file_selector` documents Android, iOS, Linux, macOS, Windows and web targets.
@@ -77,4 +81,5 @@ application's transport layer.
 
 `CarbonFileUploader.disabled` styles its labels. Also disable the supplied
 button/drop container and item actions in application state; the container
-does not recursively override arbitrary children.
+does not recursively override arbitrary children. A disabled drop zone or remove
+control, or one without a callback, is not a Tab stop.

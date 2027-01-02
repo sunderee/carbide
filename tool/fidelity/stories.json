@@ -1704,14 +1704,14 @@
           "width": 1196,
           "height": 116
         },
-        "finding": "Match the title, description and medium primary button, including the empty file list's 16px margin. Known difference: Carbide adds an add icon to the button."
+        "finding": "Match the title, description and medium primary button, including the empty file list's 16px margin. The button has no icon, as upstream (#537); the coarse score samples past an icon this thin, so the structural check asserts it."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "e3495864eb095a11cd597d99b12bc79c357b509f",
         "themes": {
           "white": 0.002658,
           "g10": 0.002493,

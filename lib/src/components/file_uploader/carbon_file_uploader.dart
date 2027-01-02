@@ -31,6 +31,8 @@ import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_layer.dart';
 import '../../theme/carbon_theme.dart';
 import '../../theme/carbon_theme_data.dart';
+import '../../utils/control_semantics.dart';
+import '../../utils/control_state.dart';
 import '../../utils/focus_ring.dart';
 import '../../utils/truncation_observer.dart';
 import '../button/carbon_button.dart';
@@ -38,6 +40,9 @@ import '../form/carbon_form.dart';
 import '../loading/carbon_loading.dart';
 import '../popover/carbon_popover.dart';
 import '../tooltip/carbon_tooltip.dart';
+
+/// The widest drop zone and file row (`max-inline-size: 320px`).
+const double _maxWidth = 320;
 
 /// The upload status of a [CarbonFileUploaderItem].
 enum CarbonFileStatus {
@@ -78,19 +83,17 @@ class CarbonFileUploaderButton extends StatelessWidget {
   final CarbonButtonSize size;
 
   @override
-  Widget build(BuildContext context) => CarbonButton(
-    label: label,
-    onPressed: onPressed,
-    kind: kind,
-    size: size,
-    icon: CarbonIcons.add,
-  );
+  Widget build(BuildContext context) =>
+      CarbonButton(label: label, onPressed: onPressed, kind: kind, size: size);
 }
 
 /// A dashed drag-and-drop zone that also opens the file picker on click.
 ///
 /// Platform file drag-and-drop is app-provided: set [dragOver] from your drag
 /// callbacks to show the highlight, and open the picker from [onPressed].
+///
+/// The zone fills the available width up to Carbon's 320px maximum. A parent
+/// that forces a width, such as a stretched [Column], overrides that maximum.
 class CarbonFileUploaderDropContainer extends StatefulWidget {
   /// Creates a drop container.
   const CarbonFileUploaderDropContainer({
@@ -104,7 +107,9 @@ class CarbonFileUploaderDropContainer extends StatefulWidget {
   /// The instructional label, e.g. 'Drag and drop files here or click'.
   final String label;
 
-  /// Opens the file picker; disabled when null or [disabled].
+  /// Opens the file picker.
+  ///
+  /// When null or [disabled], the zone cannot be activated or focused.
   final VoidCallback? onPressed;
 
   /// Whether a file is currently dragged over (drives the focus highlight).
@@ -113,7 +118,9 @@ class CarbonFileUploaderDropContainer extends StatefulWidget {
   /// Whether the container is disabled.
   final bool disabled;
 
-  /// The drop-container height (`block-size: 6rem`).
+  /// The minimum drop-container height (`block-size: 6rem`).
+  ///
+  /// The zone grows when its label needs more room, such as with large text.
   static const double height = 96;
 
   @override
@@ -124,74 +131,136 @@ class CarbonFileUploaderDropContainer extends StatefulWidget {
 class _CarbonFileUploaderDropContainerState
     extends State<CarbonFileUploaderDropContainer> {
   bool _focused = false;
+  bool _hovered = false;
+  bool _pressed = false;
 
   VoidCallback? get _action => widget.disabled ? null : widget.onPressed;
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (_action != null &&
-        event is KeyDownEvent &&
-        (event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.space)) {
-      _action!();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
+  @override
+  void didUpdateWidget(CarbonFileUploaderDropContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Disabling during a press cancels the tap while this widget rebuilds, when
+    // `setState` is not allowed. Ending the press here makes that a no-op.
+    if (_action == null) _pressed = false;
+  }
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
   }
 
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    final Color border = widget.disabled
-        ? theme.buttonDisabled
-        : theme.borderStrong01;
-    final Color text = widget.disabled ? theme.textDisabled : theme.textPrimary;
+    final VoidCallback? action = _action;
+    final bool enabled = action != null;
 
-    return Semantics(
-      button: true,
-      enabled: _action != null,
-      label: widget.label,
-      onTap: _action,
-      child: ExcludeSemantics(
-        child: MouseRegion(
-          cursor: widget.disabled
-              ? SystemMouseCursors.forbidden
-              : SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _action,
-            child: Focus(
-              onKeyEvent: _onKey,
-              onFocusChange: (bool f) => setState(() => _focused = f),
-              // Drag-over and focus both paint the 2px focus outline
-              // (`outline: 2px solid $focus; outline-offset: -2px`).
-              child: CarbonFocusRing(
-                visible: _focused || widget.dragOver,
-                inset: true,
-                child: CustomPaint(
-                  // `border: 1px dashed` — Flutter has no dashed border, so
-                  // it is stroked by hand.
-                  painter: _DashedBorderPainter(color: border),
-                  child: SizedBox(
-                    height: CarbonFileUploaderDropContainer.height,
-                    child: Padding(
-                      padding: const EdgeInsets.all(CarbonSpacing.spacing05),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              widget.label,
-                              style: CarbonTypeStyles.bodyCompact01.copyWith(
-                                color: text,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: CarbonControlSemantics(
+        state: CarbonControlState.resolve(hasCallback: enabled),
+        button: true,
+        label: widget.label,
+        readOnlyHint: '',
+        onActivate: action,
+        builder: (FocusNode focusNode) => ExcludeSemantics(
+          child: MouseRegion(
+            cursor: _cursor(action, disabled: widget.disabled),
+            onEnter: (_) => setState(() => _hovered = true),
+            onExit: (_) => setState(() => _hovered = false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: action,
+              onTapDown: enabled ? (_) => _setPressed(true) : null,
+              onTapUp: enabled ? (_) => _setPressed(false) : null,
+              onTapCancel: enabled ? () => _setPressed(false) : null,
+              child: Focus(
+                focusNode: focusNode,
+                canRequestFocus: enabled,
+                onKeyEvent: (_, KeyEvent event) =>
+                    _activateOnKey(event, action),
+                onFocusChange: (bool f) => setState(() => _focused = f),
+                child: _DropZone(
+                  label: widget.label,
+                  disabled: widget.disabled,
+                  active: enabled && (_hovered || _focused),
+                  pressed: enabled && _pressed,
+                  dragOver: widget.dragOver && !widget.disabled,
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The cursor over a control that runs [action].
+MouseCursor _cursor(VoidCallback? action, {required bool disabled}) {
+  if (disabled) return SystemMouseCursors.forbidden;
+  return action == null ? SystemMouseCursors.basic : SystemMouseCursors.click;
+}
+
+/// Runs [action] when [event] presses Enter or Space.
+KeyEventResult _activateOnKey(KeyEvent event, VoidCallback? action) {
+  if (action == null ||
+      event is! KeyDownEvent ||
+      (event.logicalKey != LogicalKeyboardKey.enter &&
+          event.logicalKey != LogicalKeyboardKey.space)) {
+    return KeyEventResult.ignored;
+  }
+  action();
+  return KeyEventResult.handled;
+}
+
+/// The painted drop zone (`.cds--file__drop-container.cds--file-browse-btn`).
+class _DropZone extends StatelessWidget {
+  const _DropZone({
+    required this.label,
+    required this.disabled,
+    required this.active,
+    required this.pressed,
+    required this.dragOver,
+  });
+
+  final String label;
+  final bool disabled;
+
+  /// Whether the zone is hovered or focused.
+  final bool active;
+  final bool pressed;
+  final bool dragOver;
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    final Color color = disabled
+        ? theme.textDisabled
+        : pressed
+        ? theme.textPrimary
+        : theme.linkPrimary;
+
+    // Hover, focus and drag-over all draw `outline: 2px solid $focus;
+    // outline-offset: -2px`. Hover, focus and press underline the label.
+    return CarbonFocusRing(
+      visible: active || dragOver,
+      child: CustomPaint(
+        // `border: 1px dashed` — Flutter has no dashed border, so it is
+        // stroked by hand.
+        painter: _DashedBorderPainter(
+          color: disabled ? theme.buttonDisabled : theme.borderStrong01,
+        ),
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(
+            minHeight: CarbonFileUploaderDropContainer.height,
+          ),
+          padding: const EdgeInsets.all(CarbonSpacing.spacing05),
+          child: Text(
+            label,
+            style: CarbonTypeStyles.bodyCompact01.copyWith(
+              color: color,
+              decoration: active || pressed ? TextDecoration.underline : null,
+              decorationColor: color,
             ),
           ),
         ),
@@ -262,6 +331,9 @@ extension _FileRowSpacing on CarbonFieldSize {
 /// A selected-file row: the filename, a status icon, and (when [invalid]) an
 /// error message.
 ///
+/// The row fills the available width up to Carbon's 320px maximum. A parent
+/// that forces a width, such as a stretched [Column], overrides that maximum.
+///
 /// A name too long for the row ends in an ellipsis. It then becomes a Tab stop,
 /// and hovering or focusing it shows the full name in a tooltip placed by
 /// [align] and [autoAlign]. Escape hides the tooltip. A name that fits has
@@ -319,6 +391,8 @@ class CarbonFileUploaderItem extends StatefulWidget {
   final String? errorBody;
 
   /// Removes the file (shown for [CarbonFileStatus.edit]).
+  ///
+  /// When null or [disabled], the remove control cannot be focused.
   final VoidCallback? onDelete;
 
   /// Whether the row is disabled.
@@ -339,7 +413,9 @@ class CarbonFileUploaderItem extends StatefulWidget {
 }
 
 class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
-  bool _deleteFocused = false;
+  /// Keeps the row's state, and with it the focused control, when [build]
+  /// nests the row differently because `invalid` changed.
+  final GlobalKey _rowKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -348,6 +424,7 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
     final Color text = widget.disabled ? theme.textDisabled : theme.textPrimary;
 
     final Widget row = ConstrainedBox(
+      key: _rowKey,
       // `min-block-size: layout.size('height')`. An invalid row reaches it
       // with its block padding around `grid-template-rows: minmax(24px, auto)`.
       constraints: BoxConstraints(
@@ -377,9 +454,7 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
             status: widget.status,
             invalid: widget.invalid,
             disabled: widget.disabled,
-            deleteFocused: _deleteFocused,
             onDelete: widget.onDelete,
-            onDeleteFocusChange: (bool f) => setState(() => _deleteFocused = f),
           ),
         ],
       ),
@@ -417,7 +492,10 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
 
     // A container so the row is one group, with explicit children so the
     // filename and the remove control stay separately discoverable.
-    return Semantics(container: true, explicitChildNodes: true, child: box);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: Semantics(container: true, explicitChildNodes: true, child: box),
+    );
   }
 }
 
@@ -518,17 +596,13 @@ class _StateContainer extends StatelessWidget {
     required this.status,
     required this.invalid,
     required this.disabled,
-    required this.deleteFocused,
     required this.onDelete,
-    required this.onDeleteFocusChange,
   });
 
   final CarbonFileStatus status;
   final bool invalid;
   final bool disabled;
-  final bool deleteFocused;
   final VoidCallback? onDelete;
-  final ValueChanged<bool> onDeleteFocusChange;
 
   @override
   Widget build(BuildContext context) {
@@ -558,9 +632,7 @@ class _StateContainer extends StatelessWidget {
               ),
               CarbonFileStatus.edit => _DeleteButton(
                 disabled: disabled,
-                focused: deleteFocused,
                 onDelete: onDelete,
-                onFocusChange: onDeleteFocusChange,
               ),
             },
           ],
@@ -571,52 +643,44 @@ class _StateContainer extends StatelessWidget {
 }
 
 /// The close (remove) control for an editable item.
-class _DeleteButton extends StatelessWidget {
-  const _DeleteButton({
-    required this.disabled,
-    required this.focused,
-    required this.onDelete,
-    required this.onFocusChange,
-  });
+class _DeleteButton extends StatefulWidget {
+  const _DeleteButton({required this.disabled, required this.onDelete});
 
   final bool disabled;
-  final bool focused;
   final VoidCallback? onDelete;
-  final ValueChanged<bool> onFocusChange;
+
+  @override
+  State<_DeleteButton> createState() => _DeleteButtonState();
+}
+
+class _DeleteButtonState extends State<_DeleteButton> {
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final VoidCallback? action = disabled ? null : onDelete;
+    final bool disabled = widget.disabled;
+    final VoidCallback? action = disabled ? null : widget.onDelete;
 
-    return Semantics(
+    return CarbonControlSemantics(
+      state: CarbonControlState.resolve(hasCallback: action != null),
       button: true,
-      enabled: action != null,
       label: 'Remove file',
-      onTap: action,
-      child: ExcludeSemantics(
+      readOnlyHint: '',
+      onActivate: action,
+      builder: (FocusNode focusNode) => ExcludeSemantics(
         child: MouseRegion(
-          cursor: disabled
-              ? SystemMouseCursors.forbidden
-              : SystemMouseCursors.click,
+          cursor: _cursor(action, disabled: disabled),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: action,
             child: Focus(
-              onKeyEvent: (FocusNode node, KeyEvent event) {
-                if (action != null &&
-                    event is KeyDownEvent &&
-                    (event.logicalKey == LogicalKeyboardKey.enter ||
-                        event.logicalKey == LogicalKeyboardKey.space)) {
-                  action();
-                  return KeyEventResult.handled;
-                }
-                return KeyEventResult.ignored;
-              },
-              onFocusChange: onFocusChange,
+              focusNode: focusNode,
+              canRequestFocus: action != null,
+              onKeyEvent: (_, KeyEvent event) => _activateOnKey(event, action),
+              onFocusChange: (bool f) => setState(() => _focused = f),
               child: CarbonFocusRing(
-                visible: focused,
-                inset: true,
+                visible: action != null && _focused,
                 child: SizedBox.square(
                   dimension: CarbonSpacing.spacing06,
                   child: Center(
@@ -763,7 +827,7 @@ class CarbonFileUploader extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: CarbonSpacing.spacing05),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 for (int i = 0; i < items.length; i++) ...<Widget>[
