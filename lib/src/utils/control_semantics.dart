@@ -33,6 +33,7 @@ class CarbonControlSemantics extends StatefulWidget {
     this.expanded,
     this.selected,
     this.activeOptionHint,
+    this.hint,
     this.checked,
     this.mixed = false,
     this.toggled,
@@ -72,6 +73,9 @@ class CarbonControlSemantics extends StatefulWidget {
 
   /// The keyboard-highlight announcement, separate from the selected value.
   final String? activeOptionHint;
+
+  /// A supplementary description, such as a keyboard shortcut.
+  final String? hint;
 
   /// The checkbox or radio value; omitted for a switch.
   final bool? checked;
@@ -163,7 +167,7 @@ class _CarbonControlSemanticsState extends State<CarbonControlSemantics> {
     enabled: widget.state.canActivate,
     hint: widget.state.isReadOnly
         ? widget.readOnlyHint
-        : widget.activeOptionHint,
+        : widget.activeOptionHint ?? widget.hint,
     focusable: widget.state.canFocus,
     focused: widget.state.canFocus ? _focus.hasFocus : null,
     onFocus: widget.state.canFocus ? _focus.requestFocus : null,

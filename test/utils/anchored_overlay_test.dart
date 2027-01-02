@@ -297,35 +297,64 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('a bounded action menu reveals keyboard focus below the fold', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 160);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
-    await tester.pumpWidget(
-      _host(
-        CarbonOverflowMenu(
-          items: <Widget>[
-            for (int n = 0; n < 20; n++)
-              CarbonMenuItem(label: 'Action $n', onPressed: () {}),
+  for (final (String kind, List<Widget> items) in <(String, List<Widget>)>[
+    (
+      'action',
+      <Widget>[
+        for (int n = 0; n < 20; n++)
+          CarbonMenuItem(label: 'Action $n', onPressed: () {}),
+      ],
+    ),
+    (
+      'selectable',
+      <Widget>[
+        for (int n = 0; n < 20; n++)
+          CarbonMenuItemSelectable(
+            label: 'Action $n',
+            selected: false,
+            onChanged: (_) {},
+          ),
+      ],
+    ),
+    (
+      'radio',
+      <Widget>[
+        CarbonMenuItemRadioGroup<int>(
+          label: 'Actions',
+          value: 0,
+          options: <(int, String)>[
+            for (int n = 0; n < 20; n++) (n, 'Action $n'),
           ],
+          onChanged: (_) {},
         ),
-        TextDirection.ltr,
-        Alignment.topLeft,
-      ),
-    );
-    await _open(tester, 'overflow menu');
-    await tester.sendKeyEvent(LogicalKeyboardKey.end);
-    await tester.pumpAndSettle();
-    final Rect viewport = tester.getRect(find.byType(SingleChildScrollView));
-    final Rect row = tester.getRect(find.text('Action 19'));
-    expect(row.top, greaterThanOrEqualTo(viewport.top));
-    expect(row.bottom, lessThanOrEqualTo(viewport.bottom));
-    expect(tester.takeException(), isNull);
-  });
+      ],
+    ),
+  ]) {
+    testWidgets('a bounded $kind menu reveals keyboard focus below the fold', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 160);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+      await tester.pumpWidget(
+        _host(
+          CarbonOverflowMenu(items: items),
+          TextDirection.ltr,
+          Alignment.topLeft,
+        ),
+      );
+      await _open(tester, 'overflow menu');
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
+      final Rect viewport = tester.getRect(find.byType(SingleChildScrollView));
+      final Rect row = tester.getRect(find.text('Action 19'));
+      expect(row.top, greaterThanOrEqualTo(viewport.top));
+      expect(row.bottom, lessThanOrEqualTo(viewport.bottom));
+      expect(tester.takeException(), isNull);
+    });
+  }
   testWidgets(
     'placement follows retained layers without idle frames or rebuilding the popup',
     (tester) async {

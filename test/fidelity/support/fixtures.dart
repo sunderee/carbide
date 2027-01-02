@@ -692,11 +692,15 @@ class _MenuStory extends StatelessWidget {
               children: <Widget>[
                 CarbonMenuItemSelectable(
                   label: 'Bold',
+                  shortcut: '⌘B',
+                  icon: CarbonIcons.textBold,
                   selected: true,
                   onChanged: (bool _) {},
                 ),
                 CarbonMenuItemSelectable(
                   label: 'Italic',
+                  shortcut: '⌘I',
+                  icon: CarbonIcons.textItalic,
                   selected: false,
                   onChanged: (bool _) {},
                 ),

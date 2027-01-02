@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- `CarbonMenu` shows checkmarks and icons in separate columns, as in Carbon
+  (#538). A menu with both indents its labels by 24px more. A menu with
+  checkmarks but no icons is at least 160px wide instead of 192px.
+- `CarbonMenuItemSelectable` gains `icon` and `shortcut` (#538).
+- A focused menu row shows only the focus outline, without a fill, text color
+  change or inner ring (#538). A focused danger row keeps its red fill. This
+  also applies to the menus of `CarbonOverflowMenu`, `CarbonMenuButton`,
+  `CarbonComboButton`, `CarbonContextMenu` and `CarbonHeaderMenu`.
+- Selectable and radio menu items scroll into view when they get keyboard focus
+  (#623).
+- Arrow keys, Home and End follow the visual order after rows are added to an
+  open `CarbonMenu` (#624).
+- Assistive technology reads the `shortcut` of a menu item as its hint (#625),
+  and an item with a submenu as expanded or collapsed (#627).
+- The border of a `CarbonMenu` is outside its surface, where filled rows no
+  longer cover it (#626).
+- Escape in a submenu closes only the submenu and focuses its parent item
+  (#628). It closed the whole menu.
 - `CarbonFileUploaderButton` no longer shows an add icon, as in Carbon (#537).
   Its size is unchanged, except for the ghost kinds, which are 24px narrower.
 - `CarbonFileUploaderDropContainer` and `CarbonFileUploaderItem` are at most

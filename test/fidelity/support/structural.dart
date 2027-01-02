@@ -117,6 +117,8 @@ Future<void> checkFidelityStructure(
     'menu' => <(Offset, Color)>[
       (const Offset(100, 10), theme.layer01),
       (const Offset(9, 28), theme.focus),
+      // The focused row has no fill (#538).
+      (const Offset(14, 28), theme.layer01),
       (const Offset(100, 48.5), theme.borderSubtle00),
     ],
     'popover' => <(Offset, Color)>[
@@ -250,6 +252,22 @@ Future<void> checkFidelityStructure(
     case 'menu':
       expect(find.byType(CarbonMenuItemDivider), findsNWidgets(4));
       expect(find.text('Product team'), findsNothing);
+      // Checkmarks, icons and labels have separate columns (#538).
+      final double start = tester.getTopLeft(find.byType(CarbonMenu)).dx;
+      double column(CarbonIconData icon) =>
+          tester
+              .getTopLeft(
+                find
+                    .byWidgetPredicate(
+                      (Widget w) => w is CarbonIcon && w.icon == icon,
+                    )
+                    .first,
+              )
+              .dx -
+          start;
+      expect(column(CarbonIcons.checkmark), 16);
+      expect(column(CarbonIcons.textBold), 40);
+      expect(tester.getTopLeft(find.text('Italic')).dx - start, 64);
     case 'popover':
       final CarbonPopover popover = tester.widget(find.byType(CarbonPopover));
       expect(popover.open, isTrue);

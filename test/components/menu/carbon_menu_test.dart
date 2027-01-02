@@ -40,6 +40,31 @@ AnimatedContainer _row(WidgetTester tester, String label) =>
           .first,
     );
 
+Color? _fill(WidgetTester tester, String label) =>
+    (_row(tester, label).decoration! as BoxDecoration).color;
+
+CarbonFocusRing _ring(WidgetTester tester, String label) =>
+    tester.widget<CarbonFocusRing>(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byType(CarbonFocusRing),
+      ),
+    );
+
+/// The distance from the start edge of the row to the start of [finder].
+double _inset(WidgetTester tester, String label, Finder finder) {
+  final Rect row = tester.getRect(find.byWidget(_row(tester, label)));
+  final Rect target = tester.getRect(finder);
+  return Directionality.of(tester.element(find.text(label))) ==
+          TextDirection.rtl
+      ? row.right - target.right
+      : target.left - row.left;
+}
+
+Finder _icon(CarbonIconData icon) => find.byWidgetPredicate(
+  (Widget widget) => widget is CarbonIcon && widget.icon == icon,
+);
+
 void main() {
   final CarbonThemeData theme = CarbonThemeData.white;
 
@@ -109,6 +134,8 @@ void main() {
               as BoxDecoration;
       final Border border = deco.border! as Border;
       expect(border.top.width, 1);
+      // `outline`, so row fills never cover it (#626).
+      expect(border.top.strokeAlign, BorderSide.strokeAlignOutside);
       expect(border.top.color, theme.borderSubtle00);
     });
 
@@ -497,14 +524,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Focus paints the hover tokens on the row.
-      expect(
-        (_row(tester, 'Wrap').decoration! as BoxDecoration).color,
-        theme.layerHover01,
-      );
+      // Focus draws the outline alone; only hover fills the row.
+      expect(_fill(tester, 'Wrap'), const Color(0x00000000));
       expect(
         tester.widget<Text>(find.text('Wrap')).style!.color,
-        theme.textPrimary,
+        theme.textSecondary,
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pump();
@@ -682,7 +706,293 @@ void main() {
     });
   });
 
+  // `_menu.scss`: `grid-template-columns: 1rem 1rem 1fr max-content` with an
+  // 8px column gap and 16px inline padding.
+  group('columns', () {
+    for (final TextDirection direction in TextDirection.values) {
+      testWidgets('checkmarks and icons have separate columns in '
+          '${direction.name}', (WidgetTester tester) async {
+        await tester.pumpWidget(_host(_mixedMenu(), textDirection: direction));
+        expect(_inset(tester, 'Bold', _icon(CarbonIcons.checkmark)), 16);
+        expect(_inset(tester, 'Bold', _icon(CarbonIcons.textBold)), 40);
+        for (final String label in <String>['Cut', 'Bold', 'Light']) {
+          expect(_inset(tester, label, find.text(label)), 64, reason: label);
+        }
+        // The shortcut ends at the inline padding.
+        final Rect row = tester.getRect(find.byWidget(_row(tester, 'Bold')));
+        final Rect shortcut = tester.getRect(find.text('Ctrl+B'));
+        expect(
+          direction == TextDirection.ltr
+              ? row.right - shortcut.right
+              : shortcut.left - row.left,
+          16,
+        );
+        expect(tester.getSize(find.byType(CarbonMenu)).width >= 192, isTrue);
+      });
+    }
+
+    testWidgets('a menu reserves only the columns it uses', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          Column(
+            children: <Widget>[
+              IntrinsicWidth(
+                child: CarbonMenu(
+                  autofocus: false,
+                  children: <Widget>[
+                    CarbonMenuItem(label: 'A', onPressed: () {}),
+                    CarbonMenuItemSelectable(
+                      label: 'B',
+                      selected: true,
+                      onChanged: (_) {},
+                    ),
+                  ],
+                ),
+              ),
+              IntrinsicWidth(
+                child: CarbonMenu(
+                  autofocus: false,
+                  children: <Widget>[
+                    CarbonMenuItem(label: 'C', onPressed: () {}),
+                    CarbonMenuItem(
+                      label: 'D',
+                      icon: CarbonIcons.cut,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final String label in <String>['A', 'B', 'C', 'D']) {
+        expect(_inset(tester, label, find.text(label)), 40, reason: label);
+      }
+      // Only `--with-icons` raises the minimum width, to 12rem.
+      expect(tester.getSize(find.byType(CarbonMenu).first).width, 160);
+      expect(tester.getSize(find.byType(CarbonMenu).last).width, 192);
+    });
+
+    testWidgets('an item wrapped in another widget keeps its own columns', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonMenu(
+            autofocus: false,
+            children: <Widget>[
+              Builder(
+                builder: (_) => CarbonMenuItemSelectable(
+                  label: 'Bold',
+                  icon: CarbonIcons.textBold,
+                  selected: true,
+                  onChanged: (_) {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(_icon(CarbonIcons.checkmark), findsOneWidget);
+      expect(_icon(CarbonIcons.textBold), findsOneWidget);
+    });
+  });
+
+  // `_menu.scss`: `:focus` is `focus-outline('outline')`; only a danger row
+  // also fills, with a 1px visible `$background` inner ring.
+  group('focus treatment', () {
+    testWidgets('focus draws the ring alone', (WidgetTester tester) async {
+      await tester.pumpWidget(_host(_mixedMenu(autofocus: true)));
+      await tester.pumpAndSettle();
+      for (final String label in <String>['Cut', 'Bold', 'Light']) {
+        expect(_focusedLabel(tester), label);
+        expect(_ring(tester, label).visible, isTrue, reason: label);
+        expect(_ring(tester, label).inset, isFalse, reason: label);
+        expect(_fill(tester, label), const Color(0x00000000), reason: label);
+        expect(
+          tester.widget<Text>(find.text(label)).style!.color,
+          theme.textSecondary,
+          reason: label,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
+      expect(_focusedLabel(tester), 'Delete');
+      expect(_ring(tester, 'Delete').visible, isTrue);
+      expect(_ring(tester, 'Delete').inset, isTrue);
+      expect(_ring(tester, 'Delete').insetColor, theme.background);
+      expect(_fill(tester, 'Delete'), theme.buttonDangerPrimary);
+    });
+
+    testWidgets('hovering a focused row fills it and keeps the ring', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_host(_mixedMenu(autofocus: true)));
+      await tester.pumpAndSettle();
+      final TestGesture gesture = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(find.text('Cut')));
+      await tester.pumpAndSettle();
+      expect(_fill(tester, 'Cut'), theme.layerHover01);
+      expect(_ring(tester, 'Cut').visible, isTrue);
+    });
+  });
+
+  testWidgets('assistive technology reads shortcuts (#625)', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await tester.pumpWidget(_host(_mixedMenu()));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Cut')),
+      isSemantics(label: 'Cut', hint: 'Ctrl+X'),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Bold')),
+      isSemantics(label: 'Bold', hint: 'Ctrl+B', isChecked: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a row added to an open menu follows the visual order '
+      '(#624)', (WidgetTester tester) async {
+    bool added = false;
+    late StateSetter update;
+    await tester.pumpWidget(
+      _host(
+        StatefulBuilder(
+          builder: (BuildContext context, StateSetter setState) {
+            update = setState;
+            return CarbonMenu(
+              children: <Widget>[
+                if (added)
+                  CarbonMenuItem(
+                    key: const ValueKey<String>('new'),
+                    label: 'New',
+                    onPressed: () {},
+                  ),
+                CarbonMenuItem(
+                  key: const ValueKey<String>('one'),
+                  label: 'One',
+                  onPressed: () {},
+                ),
+                CarbonMenuItem(
+                  key: const ValueKey<String>('two'),
+                  label: 'Two',
+                  onPressed: () {},
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    update(() => added = true);
+    await tester.pumpAndSettle();
+    expect(_focusedLabel(tester), 'One');
+    await tester.sendKeyEvent(LogicalKeyboardKey.home);
+    await tester.pump();
+    expect(_focusedLabel(tester), 'New');
+    await tester.sendKeyEvent(LogicalKeyboardKey.end);
+    await tester.pump();
+    expect(_focusedLabel(tester), 'Two');
+  });
+
   group('submenu', () {
+    testWidgets('the parent item reports its expanded state (#627)', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_shareMenu()));
+      await tester.pumpAndSettle();
+      final Finder share = find.bySemanticsLabel('Share');
+      expect(
+        tester.getSemantics(share),
+        isSemantics(hasExpandedState: true, isExpanded: false),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(share),
+        isSemantics(hasExpandedState: true, isExpanded: true),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(share),
+        isSemantics(hasExpandedState: true, isExpanded: false),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('Escape closes one level at a time (#628)', (
+      WidgetTester tester,
+    ) async {
+      int closes = 0;
+      await tester.pumpWidget(_host(_shareMenu(onClose: () => closes++)));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(_focusedLabel(tester), 'Email');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Email'), findsNothing);
+      expect(_focusedLabel(tester), 'Share');
+      expect(closes, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(closes, 1);
+    });
+
+    testWidgets('activating a nested item closes every level once', (
+      WidgetTester tester,
+    ) async {
+      int closes = 0;
+      int pressed = 0;
+      await tester.pumpWidget(
+        _host(
+          CarbonMenu(
+            onClose: () => closes++,
+            children: <Widget>[
+              CarbonMenuItem(
+                label: 'Share',
+                submenu: <Widget>[
+                  CarbonMenuItem(
+                    label: 'People',
+                    submenu: <Widget>[
+                      CarbonMenuItem(
+                        label: 'Email',
+                        onPressed: () => pressed++,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (int level = 0; level < 2; level++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+      }
+      expect(_focusedLabel(tester), 'Email');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(pressed, 1);
+      expect(closes, 1);
+      expect(find.text('People'), findsNothing);
+      expect(find.text('Email'), findsNothing);
+    });
+
     // MenuItem.tsx:356 @ v11.123.0 (472442bb88ab):
     // `{rtl ? <CaretLeft /> : <CaretRight />}`.
     for (final (TextDirection direction, CarbonIconData caret)
@@ -883,6 +1193,39 @@ void main() {
       );
     });
 
+    testWidgets('checkmark and icon columns with a focused row', (
+      WidgetTester tester,
+    ) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'menu_columns_focus',
+        directions: const <TextDirection>{TextDirection.ltr, TextDirection.rtl},
+        containsText: true,
+        size: const Size(320, 180),
+        builder: (BuildContext context) => Center(child: _mixedMenu()),
+        afterPump: (WidgetTester tester) async {
+          Focus.of(tester.element(find.text('Bold'))).requestFocus();
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
+    testWidgets('focused danger row across themes', (
+      WidgetTester tester,
+    ) async {
+      await expectThemeGoldens(
+        tester,
+        name: 'menu_danger_focus',
+        containsText: true,
+        size: const Size(320, 180),
+        builder: (BuildContext context) => Center(child: _mixedMenu()),
+        afterPump: (WidgetTester tester) async {
+          Focus.of(tester.element(find.text('Delete'))).requestFocus();
+          await tester.pumpAndSettle();
+        },
+      );
+    });
+
     testWidgets('submenu indicator across themes', (WidgetTester tester) async {
       await expectThemeGoldens(
         tester,
@@ -950,6 +1293,55 @@ void main() {
     });
   });
 }
+
+/// A menu with every leading column, a shortcut and a danger row.
+Widget _mixedMenu({bool autofocus = false}) => CarbonMenu(
+  autofocus: autofocus,
+  border: true,
+  children: <Widget>[
+    CarbonMenuItem(
+      label: 'Cut',
+      icon: CarbonIcons.cut,
+      shortcut: 'Ctrl+X',
+      onPressed: () {},
+    ),
+    CarbonMenuItemGroup(
+      label: 'Font style',
+      children: <Widget>[
+        CarbonMenuItemSelectable(
+          label: 'Bold',
+          icon: CarbonIcons.textBold,
+          shortcut: 'Ctrl+B',
+          selected: true,
+          onChanged: (_) {},
+        ),
+      ],
+    ),
+    CarbonMenuItemRadioGroup<String>(
+      label: 'Theme',
+      value: 'dark',
+      onChanged: (_) {},
+      options: const <(String, String)>[('light', 'Light')],
+    ),
+    CarbonMenuItem(
+      label: 'Delete',
+      icon: CarbonIcons.trashCan,
+      kind: CarbonMenuItemKind.danger,
+      onPressed: () {},
+    ),
+  ],
+);
+
+/// A menu whose only item opens a submenu.
+Widget _shareMenu({VoidCallback? onClose}) => CarbonMenu(
+  onClose: onClose,
+  children: <Widget>[
+    CarbonMenuItem(
+      label: 'Share',
+      submenu: <Widget>[CarbonMenuItem(label: 'Email', onPressed: () {})],
+    ),
+  ],
+);
 
 /// The label of the menu row that currently owns primary focus.
 String? _focusedLabel(WidgetTester tester) {

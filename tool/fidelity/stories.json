@@ -1734,7 +1734,7 @@
     {
       "component": "menu",
       "storyId": "components-menu--default",
-      "threshold": 0.036591,
+      "threshold": 0.021794,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/Menu/Menu.stories.js",
@@ -1756,21 +1756,21 @@
           "height": 420
         },
         "target": ".cds--menu--open",
-        "finding": "Capture the open menu, which paints outside its 0px story root, with focus on Share with and its submenu closed. Known differences: Carbide shares one column between checkmarks and icons, fills the focused row, and gives selectable items no icon or shortcut. The test font has no command or delete symbols, and test shadows are solid."
+        "finding": "Capture the open menu, which paints outside its 0px story root, with focus on Share with and its submenu closed. The checkmark and icon columns, selectable icons and shortcuts, and the unfilled focused row match (#538). The test font has no command or delete symbols, and test shadows are solid."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "34b64d1136945a896848c651b3e9455560920f9a",
         "themes": {
-          "white": 0.024012,
-          "g10": 0.026591,
-          "g90": 0.019514,
-          "g100": 0.020474
+          "white": 0.011725,
+          "g10": 0.011794,
+          "g90": 0.00758,
+          "g100": 0.007378
         },
-        "maximum": 0.026591,
+        "maximum": 0.011794,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
