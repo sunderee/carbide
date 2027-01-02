@@ -222,6 +222,8 @@ class _MenuPageState extends State<_MenuPage> {
               ),
               CarbonMenuItemSelectable(
                 label: 'Show archived',
+                icon: CarbonIcons.archive,
+                shortcut: 'Ctrl+H',
                 selected: _selected,
                 onChanged: (bool v) => setState(() => _selected = v),
               ),
