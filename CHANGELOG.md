@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `CarbonPaginationNav` marks the current page with Carbon's centered 16x4px bar
+  instead of a 2px line across the button, and its overflow ellipsis is
+  horizontal (#536). With `disableOverflow`, assistive technology reads the
+  ellipsis as a disabled "More pages" button. Tests that look for the `…` text
+  or the `overflowMenuVertical` icon need `overflowMenuHorizontal`.
+- `CarbonPaginationNav` shows fewer items on viewports of at most 320px: 4 for
+  `lg`, 5 for `md` and up to 7 for `sm` (#605). It overflowed the screen. An
+  `itemsShown` below 4 uses the same counts instead of always 5.
+- `CarbonPaginationNav` page numbers have 4px side padding and the letter
+  spacing of `body-compact-01` (#606). Buttons grow for wide numbers.
+- `CarbonPaginationNav` announces "Page 3 of 25" when the page changes (#607).
+- Assistive technology reads the triggers of `CarbonOverflowMenu`,
+  `CarbonMenuButton`, `CarbonComboButton`, the `CarbonPaginationNav` overflow
+  and the `CarbonPageHeader` action overflow as expanded or collapsed (#608).
 - `CarbonIconButton` shows Carbon's compact icon tooltip (#535). The bubble of a
   one-line label is 22px tall instead of 52px, with `body-compact-01` text and an
   8x4px caret, 8px from the button. The new `CarbonTooltip.icon` constructor
