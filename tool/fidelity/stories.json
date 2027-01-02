@@ -1704,7 +1704,7 @@
           "width": 1196,
           "height": 116
         },
-        "finding": "Match the title, description and medium primary button, including the empty file list's 16px margin. Known difference: Carbide adds an add icon to the button."
+        "finding": "Match the title, description and medium primary button, including the empty file list's 16px margin. The button has no icon, as upstream (#537)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
