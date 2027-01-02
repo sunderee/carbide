@@ -85,6 +85,9 @@ class CarbonHeading extends StatelessWidget {
   final String text;
 
   /// Overrides the visual style; the semantic level is unaffected.
+  ///
+  /// Its color, when set, replaces `text-primary`, for example on an inverse
+  /// surface.
   final TextStyle? style;
 
   /// Overrides the ambient [Directionality] for this heading, like
@@ -113,7 +116,7 @@ class CarbonHeading extends StatelessWidget {
         text,
         textDirection: textDirection,
         style: (style ?? styleForLevel(level)).copyWith(
-          color: CarbonTheme.of(context).textPrimary,
+          color: style?.color ?? CarbonTheme.of(context).textPrimary,
         ),
       ),
     );

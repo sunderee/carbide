@@ -4,6 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 import '../../support/specimens.dart';
 import '../../support/tab_traversal.dart';
 
@@ -133,6 +135,105 @@ void main() {
       expect(
         tester.getTopLeft(find.text('Apply')).dy,
         greaterThan(tester.getTopLeft(find.text('Body')).dy),
+      );
+    });
+  });
+
+  group('surface (#602)', () {
+    final Finder body = find.textContaining('Body');
+
+    Future<void> pump(
+      WidgetTester tester,
+      CarbonThemeData theme, {
+      bool highContrast = false,
+      FocusNode? linkFocus,
+      String text = 'Body',
+    }) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(highContrast: highContrast),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: CarbonTheme(
+              data: theme,
+              child: Overlay.wrap(
+                child: Center(
+                  child: CarbonToggletip(
+                    defaultOpen: true,
+                    content: Text(text),
+                    actions: <Widget>[
+                      CarbonLink(
+                        label: 'Link',
+                        focusNode: linkFocus,
+                        onPressed: () {},
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Color? textColor(WidgetTester tester, Finder text) => tester
+        .renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        )
+        .text
+        .style
+        ?.color;
+
+    for (final CarbonThemeData theme in <CarbonThemeData>[
+      CarbonThemeData.white,
+      CarbonThemeData.gray10,
+      CarbonThemeData.gray90,
+      CarbonThemeData.gray100,
+    ]) {
+      for (final bool highContrast in <bool>[false, true]) {
+        testWidgets('is inverse without a shadow '
+            '(${theme.background}, high contrast: $highContrast)', (
+          WidgetTester tester,
+        ) async {
+          final FocusNode node = FocusNode();
+          addTearDown(node.dispose);
+          await pump(
+            tester,
+            theme,
+            highContrast: highContrast,
+            linkFocus: node,
+          );
+          final BoxDecoration surface = popoverDecoration(tester, body);
+          expect(surface.color, theme.backgroundInverse);
+          expect(surface.boxShadow, isNull);
+          expect(textColor(tester, body), theme.textInverse);
+          expect(textColor(tester, find.text('Link')), theme.linkInverse);
+
+          final CarbonThemeData content = CarbonTheme.of(
+            tester.element(find.byType(CarbonLink)),
+          );
+          // High contrast strengthens focus for the inverse surface.
+          expect(
+            content.focus,
+            highContrast
+                ? CarbonThemeData.highContrast(theme).focusInverse
+                : theme.focusInverse,
+          );
+        });
+      }
+    }
+
+    testWidgets('is at most 288px wide and 13px from the trigger', (
+      WidgetTester tester,
+    ) async {
+      await pump(tester, CarbonThemeData.white, text: 'Body ' * 40);
+      final Rect surface = tester.getRect(popoverSurface(body));
+      expect(surface.width, 288);
+      expect(
+        gapBetween(surface, tester.getRect(find.byType(CarbonToggletip))),
+        closeTo(13, 0.01),
       );
     });
   });

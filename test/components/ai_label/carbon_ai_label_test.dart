@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 
 /// OverlayPortal needs an Overlay ancestor; TapRegion needs a surface.
 Widget _host(Widget child) => Directionality(
@@ -196,6 +197,22 @@ void main() {
         greaterThan(tester.getTopLeft(find.text('Body')).dy),
       );
     });
+  });
+
+  testWidgets('the callout is 13px from the trigger (#602)', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(const CarbonAILabel(defaultOpen: true, content: Text('Details'))),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      gapBetween(
+        tester.getRect(popoverSurface(find.text('Details'))),
+        tester.getRect(find.byType(CarbonAILabel)),
+      ),
+      closeTo(13, 0.01),
+    );
   });
 
   group('revert', () {

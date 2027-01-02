@@ -36,6 +36,11 @@ import '../popover/carbon_popover.dart';
 /// to the trigger. Assistive technology hears whether the trigger is expanded;
 /// the [content] is not repeated as the trigger's description.
 ///
+/// The surface is inverse: dark on light themes and light on dark themes. Text
+/// without a color of its own uses `text-inverse`, and links and focus rings use
+/// their inverse tokens. Give other colored content an inverse color, such as
+/// [CarbonThemeData.textInverse].
+///
 /// The popover shows and hides instantly — Carbon defines no toggletip
 /// motion, so reduced motion needs no special handling.
 ///
@@ -121,6 +126,11 @@ class _CarbonToggletipState extends State<CarbonToggletip> {
       open: _open,
       align: widget.align,
       autoAlign: widget.autoAlign,
+      // Toggletip/index.tsx: highContrast, dropShadow={false}.
+      highContrast: true,
+      dropShadow: false,
+      // _toggletip.scss: popover-offset 13px.
+      offset: 13,
       onRequestClose: _close,
       tapRegionGroupId: _group,
       content: _ToggletipContent(
@@ -233,24 +243,50 @@ class _ToggletipContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    return Padding(
-      // padding: $spacing-05.
-      padding: const EdgeInsets.all(CarbonSpacing.spacing05),
-      child: DefaultTextStyle.merge(
-        style: CarbonTypeStyles.body01.copyWith(color: theme.textPrimary),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            content,
-            if (actions != null && actions!.isNotEmpty) ...<Widget>[
-              const SizedBox(height: CarbonSpacing.spacing05),
-              _ToggletipActions(actions: actions!),
-            ],
+    final Widget body = DefaultTextStyle.merge(
+      style: CarbonTypeStyles.body01.copyWith(
+        color: CarbonTheme.of(context).textInverse,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          content,
+          if (actions != null && actions!.isNotEmpty) ...<Widget>[
+            const SizedBox(height: CarbonSpacing.spacing05),
+            _ToggletipActions(actions: actions!),
           ],
+        ],
+      ),
+    );
+    return CarbonTheme(
+      data: _inverse(
+        // The unadapted tokens: [CarbonTheme.of] applies high contrast again
+        // below, for the brightness of the inverse surface.
+        context.dependOnInheritedWidgetOfExactType<CarbonTheme>()!.data,
+      ),
+      child: ConstrainedBox(
+        // max-inline-size: 18rem.
+        constraints: const BoxConstraints(maxWidth: 288),
+        child: Padding(
+          // padding: $spacing-05.
+          padding: const EdgeInsets.all(CarbonSpacing.spacing05),
+          child: body,
         ),
       ),
+    );
+  }
+
+  /// The link and focus tokens `_toggletip.scss` redefines for its content.
+  static CarbonThemeData _inverse(CarbonThemeData theme) {
+    return theme.copyWith(
+      brightness: theme.brightness == Brightness.dark
+          ? Brightness.light
+          : Brightness.dark,
+      linkPrimary: theme.linkInverse,
+      linkPrimaryHover: theme.linkInverseHover,
+      linkVisited: theme.linkInverseVisited,
+      focus: theme.focusInverse,
     );
   }
 }
