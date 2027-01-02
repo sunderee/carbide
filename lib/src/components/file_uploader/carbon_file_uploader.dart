@@ -83,7 +83,6 @@ class CarbonFileUploaderButton extends StatelessWidget {
     onPressed: onPressed,
     kind: kind,
     size: size,
-    icon: CarbonIcons.add,
   );
 }
 

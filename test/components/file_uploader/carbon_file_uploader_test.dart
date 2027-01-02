@@ -106,6 +106,15 @@ void main() {
       expect(taps, 1);
     });
 
+    testWidgets('has no icon, as in Carbon', (WidgetTester tester) async {
+      for (final CarbonButtonKind kind in CarbonButtonKind.values) {
+        await tester.pumpWidget(
+          _host(CarbonFileUploaderButton(kind: kind, onPressed: () {})),
+        );
+        expect(find.byType(CarbonIcon), findsNothing, reason: kind.name);
+      }
+    });
+
     testWidgets('is disabled when onPressed is null', (
       WidgetTester tester,
     ) async {
