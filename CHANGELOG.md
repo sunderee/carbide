@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- `CarbonIconButton` shows Carbon's compact icon tooltip (#535). The bubble of a
+  one-line label is 22px tall instead of 52px, with `body-compact-01` text and an
+  8x4px caret, 8px from the button. The new `CarbonTooltip.icon` constructor
+  gives other icon-only controls the same tooltip, and `CarbonTooltip.padding`
+  changes its padding. `CarbonPopover` gains `offset` and `caretSize`.
+- `CarbonPaginationNav` arrows, `CarbonHeaderGlobalAction`,
+  `CarbonDialogCloseButton` and `CarbonExpandableSearch` use the compact tooltip
+  too (#598). Truncated `CarbonTreeView` labels use its caret, gap and text
+  style, and keep 16px padding as in Carbon. The tooltips of the arrows and the
+  dialog close button hide after 100ms instead of 300ms.
+- Activating a `CarbonIconButton`, a `CarbonPaginationNav` arrow or a
+  `CarbonDialogCloseButton` hides its tooltip until the pointer or focus returns
+  (#599). It stayed open.
+- `CarbonTooltip` no longer casts a shadow (#600), and is 12px from its trigger
+  instead of 10px (#601).
+- `CarbonToggletip` has Carbon's inverse surface: dark on light themes and light
+  on dark themes, without a shadow (#602). Text without a color, links and focus
+  rings inside it use the inverse tokens. Content that sets its own color needs
+  an inverse one: remove the color, or replace `textPrimary` with `textInverse`.
+  `CarbonHeading` now keeps the color of its `style`, so it can do the same. The
+  surface is at most 288px wide instead of 368px, and 13px from its trigger
+  instead of 10px. The callout of `CarbonAILabel` is also 13px away.
+- The caret of a start- or end-aligned `CarbonPopover` stays on a surface that is
+  too short to reach the centre of its trigger. It was drawn beside the surface.
 - Tab and Shift+Tab in an open `CarbonOverflowMenu`, `CarbonMenuButton` or
   `CarbonComboButton` menu close it and return focus to the trigger, as in
   Carbon (#597). Focus moved through the items and into the page, and the menu
