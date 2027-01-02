@@ -1973,7 +1973,7 @@
     {
       "component": "pagination-nav",
       "storyId": "components-paginationnav--default",
-      "threshold": 0.014191,
+      "threshold": 0.01313,
       "fixture": {
         "carbonTag": "v11.123.0",
         "source": "documentation/carbon/packages/react/src/components/PaginationNav/PaginationNav.stories.js",
@@ -1988,21 +1988,21 @@
           "width": 1196,
           "height": 48
         },
-        "finding": "Match page 1 of 25 with ten items shown in an 800px container. Known differences: Carbide underlines the whole 48px page button where upstream centers a 16px bar, and its ellipsis is vertical."
+        "finding": "Match page 1 of 25 with ten items shown in an 800px container. The current-page bar is a centered 16x4px and the ellipsis is horizontal, 4px below the center, as upstream (#536)."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
         "platform": "Linux",
         "flutter": "3.50.4",
         "carbonReact": "1.123.0",
-        "sourceCommit": "c3970506e1ff3f1f837622f21d83f81e96943a82",
+        "sourceCommit": "2b42d2cb63ac60c51ab697780effbe718410efda",
         "themes": {
-          "white": 0.004191,
-          "g10": 0.003937,
-          "g90": 0.003373,
-          "g100": 0.003691
+          "white": 0.00313,
+          "g10": 0.002949,
+          "g90": 0.002784,
+          "g100": 0.002998
         },
-        "maximum": 0.004191,
+        "maximum": 0.00313,
         "margin": 0.01
       },
       "rationale": "Maximum of the four measured Linux theme scores plus 0.01 for cross-platform glyph rasterization and grid-edge rounding. This is a drift budget around the reviewed fixture, not a claim of pixel parity.",
