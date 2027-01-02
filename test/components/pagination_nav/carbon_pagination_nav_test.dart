@@ -741,6 +741,96 @@ void main() {
     });
   });
 
+  group('focus after an overflow choice (#612)', () {
+    for (final (bool front, int expected) in <(bool, int)>[
+      (true, 1),
+      (false, 18),
+    ]) {
+      testWidgets('page ${expected + 1} takes focus from the '
+          '${front ? 'front' : 'back'} overflow it removes', (
+        WidgetTester tester,
+      ) async {
+        final List<int> changes = <int>[];
+        await tester.pumpWidget(
+          _controlled(
+            totalItems: 20,
+            page: 10,
+            itemsShown: 7,
+            changes: changes,
+          ),
+        );
+        final Finder trigger = front ? _ellipsis.first : _ellipsis.last;
+        focusNodeOf(tester, trigger).requestFocus();
+        await tester.pumpAndSettle();
+        await pressKey(tester, LogicalKeyboardKey.enter);
+        await pressKey(
+          tester,
+          front ? LogicalKeyboardKey.home : LogicalKeyboardKey.end,
+        );
+        await pressKey(tester, LogicalKeyboardKey.enter);
+        expect(changes, <int>[expected]);
+        expect(_ellipsis, findsOneWidget);
+        final Finder page = find.text('${expected + 1}');
+        expect(focusNodeOf(tester, page).hasPrimaryFocus, isTrue);
+        // Tab continues from there.
+        await pressKey(tester, LogicalKeyboardKey.tab);
+        final Finder next = find.text('${expected + 2}');
+        expect(focusNodeOf(tester, next).hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('an overflow that stays keeps focus', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 0, itemsShown: 7, changes: <int>[]),
+      );
+      focusNodeOf(tester, _ellipsis).requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(_window(tester), '1 … 7 8 9 … 20');
+      expect(focusNodeOf(tester, _ellipsis.last).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a wider viewport that removes the overflow moves focus', (
+      WidgetTester tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery.fromView(
+          view: tester.view,
+          child: _controlled(totalItems: 6, page: 0, changes: <int>[]),
+        ),
+      );
+      focusNodeOf(tester, _ellipsis).requestFocus();
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(800, 640);
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 2 3 4 5 6');
+      expect(focusNodeOf(tester, find.text('1')).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a page change does not take focus from elsewhere', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: <int>[]),
+      );
+      await tester.pumpAndSettle();
+      final FocusNode? before = FocusManager.instance.primaryFocus;
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+      expect(_ellipsis, findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(before));
+    });
+  });
+
   group('keyboard', () {
     final Finder more = find.byWidgetPredicate(
       (Widget w) =>

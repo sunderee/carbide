@@ -122,6 +122,12 @@ class _CarbonPaginationNavState extends State<CarbonPaginationNav> {
   /// The hidden pages. Kept between builds so that visible pages stay put.
   _Cuts _cuts = (front: 0, back: 0);
 
+  final FocusNode _frontFocus = FocusNode(debugLabel: 'Carbon front overflow');
+  final FocusNode _backFocus = FocusNode(debugLabel: 'Carbon back overflow');
+
+  /// Whether the current page takes focus from an overflow that disappeared.
+  bool _focusCurrentPage = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -129,6 +135,7 @@ class _CarbonPaginationNavState extends State<CarbonPaginationNav> {
     if (displayed != _displayed) {
       _centerWindow(displayed);
     }
+    _updateFocusTarget();
   }
 
   @override
@@ -140,7 +147,23 @@ class _CarbonPaginationNavState extends State<CarbonPaginationNav> {
     } else if (widget.page != oldWidget.page && _isHidden(widget.page)) {
       _revealPage(forward: widget.page > oldWidget.page);
     }
+    _updateFocusTarget();
   }
+
+  void _updateFocusTarget() {
+    _focusCurrentPage =
+        (_frontFocus.hasFocus && !_hasMenu(_cuts.front)) ||
+        (_backFocus.hasFocus && !_hasMenu(_cuts.back));
+  }
+
+  @override
+  void dispose() {
+    _frontFocus.dispose();
+    _backFocus.dispose();
+    super.dispose();
+  }
+
+  bool _hasMenu(int hiddenPages) => hiddenPages > 0 && !widget.disableOverflow;
 
   void _centerWindow(int displayed) {
     _displayed = displayed;
@@ -232,14 +255,14 @@ class _CarbonPaginationNavState extends State<CarbonPaginationNav> {
       items.add(_page(0));
     }
     if (cuts.front > 0) {
-      items.add(_overflow('front', startOffset, cuts.front));
+      items.add(_overflow(_frontFocus, startOffset, cuts.front));
     }
     final int midEnd = totalItems - cuts.back - 1;
     for (int i = startOffset + cuts.front; i < midEnd; i++) {
       items.add(_page(i));
     }
     if (cuts.back > 0) {
-      items.add(_overflow('back', totalItems - cuts.back - 1, cuts.back));
+      items.add(_overflow(_backFocus, totalItems - cuts.back - 1, cuts.back));
     }
     if (totalItems > 1) {
       items.add(_page(totalItems - 1));
@@ -276,20 +299,24 @@ class _CarbonPaginationNavState extends State<CarbonPaginationNav> {
     key: ValueKey<int>(index),
     number: index + 1,
     active: index == widget.page,
+    takesFocus: index == widget.page && _focusCurrentPage,
     height: widget.size.height,
     onPressed: () => widget.onChange(index),
   );
 
-  Widget _overflow(String side, int fromIndex, int count) =>
-      widget.disableOverflow
-      ? _StaticEllipsis(key: ValueKey<String>(side), height: widget.size.height)
-      : _PageOverflow(
-          key: ValueKey<String>(side),
-          firstPage: fromIndex,
-          count: count,
-          height: widget.size.height,
-          onSelected: widget.onChange,
-        );
+  Widget _overflow(FocusNode focusNode, int fromIndex, int count) {
+    final Key key = ObjectKey(focusNode);
+    return _hasMenu(count)
+        ? _PageOverflow(
+            key: key,
+            firstPage: fromIndex,
+            count: count,
+            height: widget.size.height,
+            focusNode: focusNode,
+            onSelected: widget.onChange,
+          )
+        : _StaticEllipsis(key: key, height: widget.size.height);
+  }
 }
 
 /// The accessible name of the overflow control.
@@ -329,10 +356,11 @@ class _PageStatusState extends State<_PageStatus> {
 }
 
 /// A single page-number button.
-class _PageButton extends StatelessWidget {
+class _PageButton extends StatefulWidget {
   const _PageButton({
     required this.number,
     required this.active,
+    required this.takesFocus,
     required this.height,
     required this.onPressed,
     super.key,
@@ -340,20 +368,55 @@ class _PageButton extends StatelessWidget {
 
   final int number;
   final bool active;
+
+  /// Requests focus when it becomes true.
+  final bool takesFocus;
   final double height;
   final VoidCallback onPressed;
 
   @override
+  State<_PageButton> createState() => _PageButtonState();
+}
+
+class _PageButtonState extends State<_PageButton> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'Carbon page');
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.takesFocus) {
+      _focusNode.requestFocus();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PageButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.takesFocus && !oldWidget.takesFocus) {
+      _focusNode.requestFocus();
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final int number = widget.number;
+    final bool active = widget.active;
     // The text below names this node; CarbonInteraction adds tap and focus.
     return Semantics(
       container: true,
       button: true,
       selected: active,
       child: _PageCell(
-        height: height,
+        height: widget.height,
         showBar: active,
-        onPressed: onPressed,
+        focusNode: _focusNode,
+        onPressed: widget.onPressed,
         child: Text(
           '$number',
           semanticsLabel: active ? 'Active, Page $number' : 'Page $number',
@@ -433,11 +496,12 @@ class _PageCell extends StatelessWidget {
 }
 
 /// An ellipsis that opens a menu of the hidden pages.
-class _PageOverflow extends StatefulWidget {
+class _PageOverflow extends StatelessWidget {
   const _PageOverflow({
     required this.firstPage,
     required this.count,
     required this.height,
+    required this.focusNode,
     required this.onSelected,
     super.key,
   });
@@ -446,27 +510,14 @@ class _PageOverflow extends StatefulWidget {
   final int firstPage;
   final int count;
   final double height;
+  final FocusNode focusNode;
   final ValueChanged<int> onSelected;
 
   @override
-  State<_PageOverflow> createState() => _PageOverflowState();
-}
-
-class _PageOverflowState extends State<_PageOverflow> {
-  final FocusNode _focusNode = FocusNode(debugLabel: 'Carbon page overflow');
-
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final int firstPage = widget.firstPage;
     return CarbonOverflowMenu(
       iconDescription: _overflowLabel,
-      focusNode: _focusNode,
+      focusNode: focusNode,
       triggerBuilder: (BuildContext context, bool open, VoidCallback toggle) =>
           Semantics(
             container: true,
@@ -474,18 +525,18 @@ class _PageOverflowState extends State<_PageOverflow> {
             expanded: open,
             label: _overflowLabel,
             child: _PageCell(
-              height: widget.height,
+              height: height,
               open: open,
-              focusNode: _focusNode,
+              focusNode: focusNode,
               onPressed: toggle,
               child: const _Ellipsis(),
             ),
           ),
       items: <Widget>[
-        for (int page = firstPage; page < firstPage + widget.count; page++)
+        for (int page = firstPage; page < firstPage + count; page++)
           CarbonMenuItem(
             label: '${page + 1}',
-            onPressed: () => widget.onSelected(page),
+            onPressed: () => onSelected(page),
           ),
       ],
     );
