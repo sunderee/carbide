@@ -985,7 +985,7 @@
     "CarbonPaginationNav": {
       "source": "lib/src/components/pagination_nav/carbon_pagination_nav.dart",
       "kind": "class",
-      "base": "StatelessWidget",
+      "base": "StatefulWidget",
       "visual": true
     },
     "CarbonPaginationNavSize": {

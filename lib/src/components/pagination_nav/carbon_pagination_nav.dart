@@ -10,6 +10,7 @@
 // PaginationNav is page-number navigation (‹ 1 2 … N ›), distinct from the
 // item-range Pagination. When the pages exceed `itemsShown` the middle
 // collapses into overflow menus of the hidden pages (Carbon's calculateCuts).
+// The visible window only moves when the current page would be hidden.
 //
 // The ellipsis sits 4px below the centre, near the baseline of the numbers:
 // `__select-icon` is 16px tall and starts at `calc(50% - 4px)`.
@@ -66,7 +67,7 @@ typedef _Cuts = ({int front, int back});
 ///   onChange: (int p) => setState(() => _page = p),
 /// )
 /// ```
-class CarbonPaginationNav extends StatelessWidget {
+class CarbonPaginationNav extends StatefulWidget {
   /// Creates a pagination nav.
   const CarbonPaginationNav({
     required this.totalItems,
@@ -90,6 +91,8 @@ class CarbonPaginationNav extends StatelessWidget {
   final int page;
 
   /// Called with the requested page index.
+  ///
+  /// As in Carbon, this includes activating the button of the current page.
   final ValueChanged<int> onChange;
 
   /// The number of page buttons to show before collapsing.
@@ -108,14 +111,58 @@ class CarbonPaginationNav extends StatelessWidget {
   /// Whether to render overflow as a static ellipsis instead of a menu.
   final bool disableOverflow;
 
+  @override
+  State<CarbonPaginationNav> createState() => _CarbonPaginationNavState();
+}
+
+class _CarbonPaginationNavState extends State<CarbonPaginationNav> {
+  /// The number of page and overflow buttons, or 0 before the first layout.
+  int _displayed = 0;
+
+  /// The hidden pages. Kept between builds so that visible pages stay put.
+  _Cuts _cuts = (front: 0, back: 0);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final int displayed = _displayedItems();
+    if (displayed != _displayed) {
+      _centerWindow(displayed);
+    }
+  }
+
+  @override
+  void didUpdateWidget(CarbonPaginationNav oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int displayed = _displayedItems();
+    if (displayed != _displayed || widget.totalItems != oldWidget.totalItems) {
+      _centerWindow(displayed);
+    } else if (widget.page != oldWidget.page && _isHidden(widget.page)) {
+      _revealPage(forward: widget.page > oldWidget.page);
+    }
+  }
+
+  void _centerWindow(int displayed) {
+    _displayed = displayed;
+    _cuts = _calculateCuts((displayed / 2).ceil() - 1);
+  }
+
+  /// Moves the window so that the current page is near the edge it came from.
+  void _revealPage({required bool forward}) {
+    final int backwardSplit = _displayed > 4 ? 2 : 1;
+    _cuts = _calculateCuts(forward ? _displayed - 3 : backwardSplit);
+  }
+
   /// Port of Carbon's `calculateCuts`: how many pages to hide front/back.
-  static _Cuts _calculateCuts(int page, int total, int displayed) {
-    if (displayed >= total) {
+  ///
+  /// [split] is the number of buttons before the current page.
+  _Cuts _calculateCuts(int split) {
+    final int total = widget.totalItems;
+    if (_displayed >= total) {
       return (front: 0, back: 0);
     }
-    final int split = (displayed / 2).ceil() - 1;
-    int front = page + 1 - split;
-    int back = total - page - (displayed - split) + 1;
+    int front = widget.page + 1 - split;
+    int back = total - widget.page - (_displayed - split) + 1;
     if (front <= 1) {
       if (front <= 0) {
         back -= front.abs() + 1;
@@ -131,33 +178,44 @@ class CarbonPaginationNav extends StatelessWidget {
     return (front: front, back: back);
   }
 
+  /// The index of the first page that can be in the front overflow.
+  int _startOffset(int page) => _displayed <= 4 && page > 1 ? 0 : 1;
+
+  /// Port of Carbon's `pageWouldBeHidden`.
+  ///
+  /// The first page counts as hidden, so choosing it always moves the window
+  /// back to the start.
+  bool _isHidden(int page) {
+    final int total = widget.totalItems;
+    final bool inFront = page >= _startOffset(page) && page <= _cuts.front;
+    final bool inBack = page >= total - _cuts.back - 1 && page <= total - 2;
+    return page == 0 || inFront || inBack;
+  }
+
   /// Port of Carbon's `itemsDisplayedOnPage`.
-  int _displayedItems(BuildContext context) {
+  int _displayedItems() {
     final double viewport = MediaQuery.maybeSizeOf(context)?.width ?? 0;
     final bool small = viewport > 0 && viewport <= CarbonBreakpoint.sm.width;
+    final int itemsShown = widget.itemsShown;
     if (itemsShown >= 4 && !small) {
       return itemsShown;
     }
-    return switch (size) {
+    return switch (widget.size) {
       CarbonPaginationNavSize.sm => itemsShown.clamp(4, 7),
       CarbonPaginationNavSize.md => itemsShown == 4 ? 4 : 5,
       CarbonPaginationNavSize.lg => 4,
     };
   }
 
-  void _go(int index) {
-    if (index >= 0 && index < totalItems && index != page) {
-      onChange(index);
-    } else if (loop) {
-      onChange((index + totalItems) % totalItems);
-    }
-  }
+  /// Requests the page [delta] away, around the ends when looping.
+  void _step(int delta) =>
+      widget.onChange((widget.page + delta) % widget.totalItems);
 
   @override
   Widget build(BuildContext context) {
-    final int displayed = _displayedItems(context);
-    final _Cuts cuts = _calculateCuts(page, totalItems, displayed);
-    final int startOffset = (displayed <= 4 && page > 1) ? 0 : 1;
+    final CarbonPaginationNav(:int totalItems, :int page, :bool loop) = widget;
+    final _Cuts cuts = _cuts;
+    final int startOffset = _startOffset(page);
 
     // The prev/next carets point along the reading direction
     // (`[dir='rtl'] svg { rotate(0.5turn) }` upstream).
@@ -166,22 +224,22 @@ class CarbonPaginationNav extends StatelessWidget {
       _arrow(
         icon: rtl ? CarbonIcons.caretRight : CarbonIcons.caretLeft,
         label: 'Previous page',
-        onPressed: (loop || page > 0) ? () => _go(page - 1) : null,
+        onPressed: (loop || page > 0) ? () => _step(-1) : null,
       ),
     ];
 
-    if (displayed >= 5 || (displayed <= 4 && page <= 1)) {
+    if (_displayed >= 5 || page <= 1) {
       items.add(_page(0));
     }
     if (cuts.front > 0) {
-      items.add(_overflow(startOffset, cuts.front));
+      items.add(_overflow('front', startOffset, cuts.front));
     }
     final int midEnd = totalItems - cuts.back - 1;
     for (int i = startOffset + cuts.front; i < midEnd; i++) {
       items.add(_page(i));
     }
     if (cuts.back > 0) {
-      items.add(_overflow(totalItems - cuts.back - 1, cuts.back));
+      items.add(_overflow('back', totalItems - cuts.back - 1, cuts.back));
     }
     if (totalItems > 1) {
       items.add(_page(totalItems - 1));
@@ -191,7 +249,7 @@ class CarbonPaginationNav extends StatelessWidget {
       _arrow(
         icon: rtl ? CarbonIcons.caretLeft : CarbonIcons.caretRight,
         label: 'Next page',
-        onPressed: (loop || page < totalItems - 1) ? () => _go(page + 1) : null,
+        onPressed: (loop || page < totalItems - 1) ? () => _step(1) : null,
       ),
     );
 
@@ -209,24 +267,28 @@ class CarbonPaginationNav extends StatelessWidget {
     icon: icon,
     label: label,
     kind: CarbonButtonKind.ghost,
-    size: size.buttonSize,
+    size: widget.size.buttonSize,
     onPressed: onPressed,
   );
 
+  // The keys keep focus on a page or an overflow when the window moves.
   Widget _page(int index) => _PageButton(
+    key: ValueKey<int>(index),
     number: index + 1,
-    active: index == page,
-    height: size.height,
-    onPressed: () => _go(index),
+    active: index == widget.page,
+    height: widget.size.height,
+    onPressed: () => widget.onChange(index),
   );
 
-  Widget _overflow(int fromIndex, int count) => disableOverflow
-      ? _StaticEllipsis(height: size.height)
+  Widget _overflow(String side, int fromIndex, int count) =>
+      widget.disableOverflow
+      ? _StaticEllipsis(key: ValueKey<String>(side), height: widget.size.height)
       : _PageOverflow(
+          key: ValueKey<String>(side),
           firstPage: fromIndex,
           count: count,
-          height: size.height,
-          onSelected: _go,
+          height: widget.size.height,
+          onSelected: widget.onChange,
         );
 }
 
@@ -273,6 +335,7 @@ class _PageButton extends StatelessWidget {
     required this.active,
     required this.height,
     required this.onPressed,
+    super.key,
   });
 
   final int number;
@@ -376,6 +439,7 @@ class _PageOverflow extends StatefulWidget {
     required this.count,
     required this.height,
     required this.onSelected,
+    super.key,
   });
 
   /// The 0-based index of the first hidden page.
@@ -430,7 +494,7 @@ class _PageOverflowState extends State<_PageOverflow> {
 
 /// A static overflow ellipsis (when overflow menus are disabled).
 class _StaticEllipsis extends StatelessWidget {
-  const _StaticEllipsis({required this.height});
+  const _StaticEllipsis({required this.height, super.key});
 
   final double height;
 

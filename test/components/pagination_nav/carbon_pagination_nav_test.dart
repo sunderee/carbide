@@ -35,6 +35,47 @@ Widget _host(Widget child) => Directionality(
   ),
 );
 
+/// Applies each requested page, as the page is controlled.
+Widget _controlled({
+  required int totalItems,
+  required int page,
+  required List<int> changes,
+  int itemsShown = 10,
+  bool loop = false,
+}) => _host(
+  tabTraversal(
+    StatefulBuilder(
+      builder: (BuildContext context, StateSetter setState) =>
+          CarbonPaginationNav(
+            totalItems: totalItems,
+            page: page,
+            itemsShown: itemsShown,
+            loop: loop,
+            onChange: (int next) {
+              changes.add(next);
+              setState(() => page = next);
+            },
+          ),
+    ),
+  ),
+);
+
+/// The bar from left to right, with `…` for an overflow.
+String _window(WidgetTester tester) {
+  final Finder parts = find.descendant(
+    of: find.byType(CarbonPaginationNav),
+    matching: find.byWidgetPredicate(
+      (Widget w) =>
+          w is Text ||
+          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
+    ),
+  );
+  return tester
+      .widgetList(parts)
+      .map((Widget w) => w is Text ? w.data! : '…')
+      .join(' ');
+}
+
 CarbonButton _arrow(WidgetTester tester, String label) =>
     tester.widget<CarbonButton>(
       find.byWidgetPredicate(
@@ -505,30 +546,202 @@ void main() {
     });
   });
 
-  group('keyboard', () {
-    // The page is controlled, so a stateful host applies each change.
-    Widget controlled({
-      required int totalItems,
-      required int page,
-      required List<int> changes,
-      int itemsShown = 10,
-    }) => _host(
-      tabTraversal(
-        StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) =>
-              CarbonPaginationNav(
-                totalItems: totalItems,
-                page: page,
-                itemsShown: itemsShown,
-                onChange: (int next) {
-                  changes.add(next);
-                  setState(() => page = next);
-                },
-              ),
-        ),
-      ),
-    );
+  group('current page activation (#610)', () {
+    for (final bool loop in <bool>[false, true]) {
+      for (final int page in <int>[0, 2, 4]) {
+        testWidgets('tapping current page ${page + 1} reports it, '
+            'loop: $loop', (WidgetTester tester) async {
+          final List<int> changes = <int>[];
+          await tester.pumpWidget(
+            _controlled(
+              totalItems: 5,
+              page: page,
+              loop: loop,
+              changes: changes,
+            ),
+          );
+          await tester.tap(find.text('${page + 1}'));
+          await tester.pumpAndSettle();
+          expect(changes, <int>[page]);
+        });
+      }
+    }
 
+    testWidgets('loop wraps the next arrow at the last page', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        _controlled(totalItems: 5, page: 4, loop: true, changes: changes),
+      );
+      _arrow(tester, 'Next page').onPressed!();
+      expect(changes, <int>[0]);
+    });
+  });
+
+  group('visible window (#611)', () {
+    testWidgets('a visible page stays under the pointer', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+      );
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      final Offset twelve = tester.getCenter(find.text('12'));
+      await tester.tapAt(twelve);
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      await tester.tapAt(twelve);
+      await tester.tap(find.text('10'));
+      await tester.tap(find.text('20'));
+      await tester.pumpAndSettle();
+      expect(changes, <int>[11, 11, 9, 19]);
+      expect(_window(tester), '1 … 10 11 12 … 20');
+    });
+
+    testWidgets('a hidden page moves the window in its direction', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: <int>[]),
+      );
+      Future<void> press(String arrow) async {
+        _arrow(tester, arrow).onPressed!();
+        await tester.pumpAndSettle();
+      }
+
+      await press('Next page');
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      await press('Next page');
+      expect(_window(tester), '1 … 11 12 13 … 20');
+      await press('Previous page');
+      await press('Previous page');
+      expect(_window(tester), '1 … 11 12 13 … 20');
+      await press('Previous page');
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 2 3 4 5 … 20');
+    });
+
+    testWidgets('a new total or item count centers the window again', (
+      WidgetTester tester,
+    ) async {
+      late StateSetter update;
+      int total = 20;
+      int shown = 7;
+      int page = 10;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              update = setState;
+              return CarbonPaginationNav(
+                totalItems: total,
+                page: page,
+                itemsShown: shown,
+                onChange: (_) {},
+              );
+            },
+          ),
+        ),
+      );
+      update(() => page = 11);
+      await tester.pump();
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      update(() => total = 30);
+      await tester.pump();
+      expect(_window(tester), '1 … 11 12 13 … 30');
+      update(() => shown = 5);
+      await tester.pump();
+      expect(_window(tester), '1 … 12 … 30');
+    });
+
+    for (final int shown in <int>[4, 5, 6, 7]) {
+      testWidgets('every page change keeps the current page visible and the '
+          'count at $shown', (WidgetTester tester) async {
+        late StateSetter update;
+        int page = 0;
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                update = setState;
+                return CarbonPaginationNav(
+                  totalItems: 9,
+                  page: page,
+                  itemsShown: shown,
+                  onChange: (_) {},
+                );
+              },
+            ),
+          ),
+        );
+        for (int from = 0; from < 9; from++) {
+          for (int to = 0; to < 9; to++) {
+            update(() => page = from);
+            await tester.pump();
+            final List<String> before = _window(tester).split(' ');
+            update(() => page = to);
+            await tester.pump();
+            final List<String> after = _window(tester).split(' ');
+            final String reason = '$from to $to: $before, $after';
+            expect(after, contains('${to + 1}'), reason: reason);
+            expect(after, hasLength(shown), reason: reason);
+            if (to > 0 && before.contains('${to + 1}')) {
+              expect(after, before, reason: reason);
+            }
+          }
+        }
+      });
+    }
+
+    for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+    ]) {
+      testWidgets('${key.keyLabel} keeps focus on the activated page', (
+        WidgetTester tester,
+      ) async {
+        final List<int> changes = <int>[];
+        await tester.pumpWidget(
+          _controlled(
+            totalItems: 20,
+            page: 10,
+            itemsShown: 7,
+            changes: changes,
+          ),
+        );
+        focusNodeOf(tester, find.text('12')).requestFocus();
+        await tester.pumpAndSettle();
+        await pressKey(tester, key);
+        await pressKey(tester, key);
+        expect(changes, <int>[11, 11]);
+        expect(focusNodeOf(tester, find.text('12')).hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('focus stays on its page when the window moves', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 11, itemsShown: 7, changes: <int>[]),
+      );
+      expect(_window(tester), '1 … 11 12 13 … 20');
+      focusNodeOf(tester, find.text('13')).requestFocus();
+      await tester.pumpAndSettle();
+      _arrow(tester, 'Next page').onPressed!();
+      _arrow(tester, 'Next page').onPressed!();
+      await tester.pump();
+      _arrow(tester, 'Next page').onPressed!();
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 … 12 13 14 … 20');
+      expect(focusNodeOf(tester, find.text('13')).hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('keyboard', () {
     final Finder more = find.byWidgetPredicate(
       (Widget w) =>
           w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
@@ -539,7 +752,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 3, page: 0, changes: changes),
+        _controlled(totalItems: 3, page: 0, changes: changes),
       );
       await tester.pumpAndSettle();
       // The previous arrow is disabled on the first page, so Tab skips it.
@@ -560,7 +773,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 5, page: 0, changes: changes),
+        _controlled(totalItems: 5, page: 0, changes: changes),
       );
       final FocusNode next = focusNodeOf(
         tester,
@@ -580,7 +793,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
       );
       focusNodeOf(tester, more.first).requestFocus();
       await tester.pumpAndSettle();
@@ -599,7 +812,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
       );
       focusNodeOf(tester, more.last).requestFocus();
       await tester.pumpAndSettle();
