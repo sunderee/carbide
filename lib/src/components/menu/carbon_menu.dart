@@ -51,15 +51,23 @@ enum CarbonMenuSize {
   final double height;
 }
 
-/// Registers the focusable rows of a [CarbonMenu] in visual order so the menu
-/// can rove focus across them with the arrow keys, Home/End and type-ahead.
+/// Registers the focusable rows of a [CarbonMenu] so the menu can rove focus
+/// across them with the arrow keys, Home/End and type-ahead.
 class _MenuRegistry {
   final List<({FocusNode node, String label})> _entries =
       <({FocusNode node, String label})>[];
 
-  List<({FocusNode node, String label})> get entries => _entries
-      .where((entry) => entry.node.canRequestFocus && !entry.node.skipTraversal)
-      .toList(growable: false);
+  /// The focusable rows from top to bottom.
+  ///
+  /// Rows register when they mount, so a row added later to the top of an open
+  /// menu would otherwise come last. Read this only after layout.
+  List<({FocusNode node, String label})> get entries =>
+      _entries
+          .where(
+            (entry) => entry.node.canRequestFocus && !entry.node.skipTraversal,
+          )
+          .toList(growable: false)
+        ..sort((a, b) => a.node.rect.top.compareTo(b.node.rect.top));
 
   void register(FocusNode node, String label) =>
       _entries.add((node: node, label: label));
@@ -78,16 +86,18 @@ class _MenuRegistry {
 class _MenuScope extends InheritedWidget {
   const _MenuScope({
     required this.size,
-    required this.reserveLeading,
+    required this.columns,
     required this.registry,
-    required this.onClose,
+    required this.onActivated,
     required super.child,
   });
 
   final CarbonMenuSize size;
-  final bool reserveLeading;
+  final _MenuColumns columns;
   final _MenuRegistry registry;
-  final VoidCallback? onClose;
+
+  /// Closes the whole menu, including any parent menus, after an activation.
+  final VoidCallback? onActivated;
 
   static _MenuScope of(BuildContext context) {
     final _MenuScope? scope = context
@@ -98,8 +108,24 @@ class _MenuScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_MenuScope old) =>
-      size != old.size || reserveLeading != old.reserveLeading;
+      size != old.size || columns != old.columns;
 }
+
+/// Tells the menu inside a submenu how to close the whole menu tree.
+class _SubmenuScope extends InheritedWidget {
+  const _SubmenuScope({required this.onActivated, required super.child});
+
+  final VoidCallback onActivated;
+
+  @override
+  bool updateShouldNotify(_SubmenuScope old) => false;
+}
+
+/// The leading columns that every row of a menu reserves.
+///
+/// `_menu.scss`: `--with-selectable-items` adds a checkmark column and
+/// `--with-icons` adds an icon column after it.
+typedef _MenuColumns = ({bool selection, bool icons});
 
 /// A floating action menu: a shadowed surface of [children] rows that the user
 /// roves with the keyboard.
@@ -247,7 +273,9 @@ class _CarbonMenuState extends State<CarbonMenu> {
   Widget build(BuildContext context) {
     final CarbonLayerTokens layer = CarbonLayer.of(context);
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final bool reserveLeading = _reservesLeading(widget.children);
+    final _MenuColumns columns = _menuColumns(widget.children);
+    final _SubmenuScope? submenu = context
+        .dependOnInheritedWidgetOfExactType<_SubmenuScope>();
     final Widget rows = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,13 +288,13 @@ class _CarbonMenuState extends State<CarbonMenu> {
       onKeyEvent: _onKey,
       child: _MenuScope(
         size: widget.size,
-        reserveLeading: reserveLeading,
+        columns: columns,
         registry: _registry,
-        onClose: widget.onClose,
+        onActivated: submenu?.onActivated ?? widget.onClose,
         child: ConstrainedBox(
           // _menu.scss: min 10rem (12rem with icons), max 18rem.
           constraints: BoxConstraints(
-            minWidth: reserveLeading ? 192 : 160,
+            minWidth: columns.icons ? 192 : 160,
             maxWidth: 288,
           ),
           child: DecoratedBox(
@@ -274,7 +302,12 @@ class _CarbonMenuState extends State<CarbonMenu> {
               color: layer.layer,
               boxShadow: <BoxShadow>[carbonMenuShadow(theme.shadow)],
               border: widget.border
-                  ? Border.all(color: layer.borderSubtle)
+                  // `--menu--border` is an outline, outside the surface, so
+                  // row fills never cover it.
+                  ? Border.all(
+                      color: layer.borderSubtle,
+                      strokeAlign: BorderSide.strokeAlignOutside,
+                    )
                   : null,
             ),
             child: Padding(
@@ -298,17 +331,26 @@ class _CarbonMenuState extends State<CarbonMenu> {
   }
 }
 
-/// Whether any item (recursively) reserves a leading icon/selection column.
-bool _reservesLeading(List<Widget> children) {
+/// The leading columns needed by [children], including grouped items.
+_MenuColumns _menuColumns(List<Widget> children) {
+  bool selection = false;
+  bool icons = false;
   for (final Widget child in children) {
-    if (child is CarbonMenuItem && child.icon != null) return true;
-    if (child is CarbonMenuItemSelectable) return true;
-    if (child is CarbonMenuItemRadioGroup) return true;
-    if (child is CarbonMenuItemGroup && _reservesLeading(child.children)) {
-      return true;
+    switch (child) {
+      case CarbonMenuItem(:final CarbonIconData? icon):
+        icons |= icon != null;
+      case CarbonMenuItemSelectable(:final CarbonIconData? icon):
+        selection = true;
+        icons |= icon != null;
+      case CarbonMenuItemRadioGroup():
+        selection = true;
+      case CarbonMenuItemGroup(:final List<Widget> children):
+        final _MenuColumns group = _menuColumns(children);
+        selection |= group.selection;
+        icons |= group.icons;
     }
   }
-  return false;
+  return (selection: selection, icons: icons);
 }
 
 /// The visual kind of a [CarbonMenuItem].
@@ -316,7 +358,7 @@ enum CarbonMenuItemKind {
   /// The default appearance.
   normal,
 
-  /// A destructive action: red fill on hover/focus.
+  /// A destructive action: red fill on hover and focus.
   danger,
 }
 
@@ -359,15 +401,21 @@ class CarbonMenuItem extends StatefulWidget {
   State<CarbonMenuItem> createState() => _CarbonMenuItemState();
 }
 
-class _CarbonMenuItemState extends State<CarbonMenuItem> {
+/// The focus node, menu registration and pointer state that every row shares.
+abstract class _MenuRowState<T extends StatefulWidget> extends State<T> {
   final FocusNode _node = FocusNode();
-  final OverlayPortalController _submenu = OverlayPortalController();
-  final LayerLink _link = LayerLink();
   bool _hovered = false;
   bool _focused = false;
   _MenuRegistry? _registry;
 
-  bool get _hasSubmenu => widget.submenu != null;
+  /// The row's current label, used for type-ahead and semantics.
+  String get _label;
+
+  /// Whether the row can be focused and activated.
+  bool get _enabled;
+
+  /// Performs the row's action.
+  void _activate();
 
   @override
   void didChangeDependencies() {
@@ -376,16 +424,14 @@ class _CarbonMenuItemState extends State<CarbonMenuItem> {
     if (registry != _registry) {
       _registry?.unregister(_node);
       _registry = registry;
-      registry.register(_node, widget.label);
+      registry.register(_node, _label);
     }
   }
 
   @override
-  void didUpdateWidget(CarbonMenuItem oldWidget) {
+  void didUpdateWidget(T oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.label != oldWidget.label) {
-      _registry?.updateLabel(_node, widget.label);
-    }
+    _registry?.updateLabel(_node, _label);
   }
 
   @override
@@ -395,25 +441,139 @@ class _CarbonMenuItemState extends State<CarbonMenuItem> {
     super.dispose();
   }
 
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        (event.logicalKey == LogicalKeyboardKey.enter ||
+            event.logicalKey == LogicalKeyboardKey.space)) {
+      _activate();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// Builds the row with its interaction and semantics.
+  ///
+  /// [checked] is null for a plain action. [trailing] replaces [shortcut].
+  Widget _buildRow({
+    bool? checked,
+    bool radio = false,
+    bool danger = false,
+    bool? expanded,
+    CarbonIconData? icon,
+    String? shortcut,
+    CarbonIconData? trailing,
+  }) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    // `_menu.scss`: hover fills every row. Focus draws the outline alone,
+    // except on a danger row, which it also fills.
+    final bool dangerFill = _enabled && danger && (_hovered || _focused);
+    final bool hoverFill = _enabled && _hovered;
+    final Color foreground = !_enabled
+        ? theme.textDisabled
+        : dangerFill
+        ? theme.textOnColor
+        : hoverFill
+        ? theme.textPrimary
+        : theme.textSecondary;
+
+    final Widget row = _MenuItemRow(
+      checked: checked,
+      icon: icon,
+      label: _label,
+      shortcut: trailing == null ? shortcut : null,
+      trailing: trailing,
+      foreground: foreground,
+      background: dangerFill
+          ? theme.buttonDangerPrimary
+          : hoverFill
+          ? CarbonLayer.of(context).layerHover
+          : const Color(0x00000000),
+    );
+
+    return CarbonControlSemantics(
+      focusNode: _node,
+      state: _enabled
+          ? CarbonControlState.interactive
+          : CarbonControlState.disabled,
+      button: checked == null,
+      checked: checked,
+      inMutuallyExclusiveGroup: radio,
+      expanded: expanded,
+      label: _label,
+      hint: trailing == null ? shortcut : null,
+      readOnlyHint: '',
+      onActivate: _activate,
+      builder: (_) => ExcludeSemantics(
+        child: MouseRegion(
+          cursor: _enabled
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.forbidden,
+          onEnter: (_) => setState(() => _hovered = true),
+          onExit: (_) => setState(() => _hovered = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _enabled ? _activate : null,
+            child: Focus(
+              focusNode: _node,
+              canRequestFocus: _enabled,
+              onKeyEvent: _onKey,
+              onFocusChange: (bool f) => setState(() => _focused = f),
+              child: ScrollIntoView(
+                active: _focused && isCarbonOverlaySurface(context),
+                child: CarbonFocusRing(
+                  visible: _focused,
+                  // Only a danger row has the inner ring, a 3px `$background`
+                  // inset shadow under the 2px outline.
+                  inset: danger,
+                  insetColor: theme.background,
+                  child: row,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CarbonMenuItemState extends _MenuRowState<CarbonMenuItem> {
+  final OverlayPortalController _submenu = OverlayPortalController();
+  final LayerLink _link = LayerLink();
+
+  bool get _hasSubmenu => widget.submenu != null;
+
+  @override
+  String get _label => widget.label;
+
+  @override
+  bool get _enabled => !widget.disabled;
+
+  /// Opens the submenu and announces the expanded state.
+  void _showSubmenu() => setState(_submenu.show);
+
+  void _hideSubmenu({bool restoreFocus = false}) {
+    if (!mounted || !_submenu.isShowing) return;
+    setState(_submenu.hide);
+    if (restoreFocus) _node.requestFocus();
+  }
+
+  @override
   void _activate() {
     if (!mounted || widget.disabled) return;
     if (_hasSubmenu) {
-      _submenu.show();
+      _showSubmenu();
       return;
     }
-    _MenuScope.of(context).onClose?.call();
+    _MenuScope.of(context).onActivated?.call();
     // Restore the menu origin before invoking the consumer so its focus or
     // navigation request takes precedence over dismissal.
     widget.onPressed?.call();
   }
 
+  @override
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
-    if (event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.space) {
-      _activate();
-      return KeyEventResult.handled;
-    }
     // Submenus open toward the end side, so the expand/collapse arrows
     // follow the ambient direction (Right expands in LTR, Left in RTL).
     final bool rtl = Directionality.of(context) == TextDirection.rtl;
@@ -424,93 +584,31 @@ class _CarbonMenuItemState extends State<CarbonMenuItem> {
         ? LogicalKeyboardKey.arrowRight
         : LogicalKeyboardKey.arrowLeft;
     if (_hasSubmenu && event.logicalKey == expandKey && !_submenu.isShowing) {
-      _submenu.show();
+      _showSubmenu();
       return KeyEventResult.handled;
     }
     if (_hasSubmenu && event.logicalKey == collapseKey && _submenu.isShowing) {
-      _submenu.hide();
-      _node.requestFocus();
+      _hideSubmenu(restoreFocus: true);
       return KeyEventResult.handled;
     }
-    return KeyEventResult.ignored;
+    return super._onKey(node, event);
   }
 
   @override
   Widget build(BuildContext context) {
     final _MenuScope scope = _MenuScope.of(context);
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool enabled = !widget.disabled;
-    final bool danger = widget.kind == CarbonMenuItemKind.danger;
-    final bool active = enabled && (_hovered || _focused);
-
-    final Color background = active
-        ? (danger ? theme.buttonDangerPrimary : layer.layerHover)
-        : const Color(0x00000000);
-    final Color foreground = !enabled
-        ? theme.textDisabled
-        : danger && active
-        ? theme.textOnColor
-        : active
-        ? theme.textPrimary
-        : theme.textSecondary;
-
-    final Widget row = _MenuItemRow(
-      size: scope.size,
-      reserveLeading: scope.reserveLeading,
-      leading: widget.icon != null
-          ? CarbonIcon(widget.icon!, color: foreground)
-          : null,
-      label: widget.label,
-      foreground: foreground,
-      trailing: _hasSubmenu
-          // The indicator points toward the submenu side: CaretRight, or
-          // CaretLeft under RTL (MenuItem.tsx:356 @ v11.123.0, 472442bb88ab).
-          ? CarbonIcon(
-              Directionality.of(context) == TextDirection.rtl
-                  ? CarbonIcons.caretLeft
-                  : CarbonIcons.caretRight,
-              color: foreground,
-            )
-          : widget.shortcut != null
-          ? Text(
-              widget.shortcut!,
-              style: CarbonTypeStyles.bodyCompact01.copyWith(color: foreground),
-            )
-          : null,
-      background: background,
-    );
-
-    final Widget interaction = MouseRegion(
-      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.forbidden,
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: enabled ? _activate : null,
-        child: Focus(
-          focusNode: _node,
-          canRequestFocus: enabled,
-          onKeyEvent: _onKey,
-          onFocusChange: (bool f) => setState(() => _focused = f),
-          child: ScrollIntoView(
-            active: _focused && isCarbonOverlaySurface(context),
-            child: CarbonFocusRing(visible: _focused, inset: true, child: row),
-          ),
-        ),
-      ),
-    );
-
-    final Widget item = CarbonControlSemantics(
-      focusNode: _node,
-      state: enabled
-          ? CarbonControlState.interactive
-          : CarbonControlState.disabled,
-      button: true,
-      label: widget.label,
-      readOnlyHint: '',
-      onActivate: _activate,
-      builder: (_) => ExcludeSemantics(child: interaction),
+    final Widget item = _buildRow(
+      danger: widget.kind == CarbonMenuItemKind.danger,
+      expanded: _hasSubmenu ? _submenu.isShowing : null,
+      icon: widget.icon,
+      shortcut: widget.shortcut,
+      // The indicator points toward the submenu side: CaretRight, or CaretLeft
+      // under RTL (MenuItem.tsx:356 @ v11.123.0, 472442bb88ab).
+      trailing: !_hasSubmenu
+          ? null
+          : Directionality.of(context) == TextDirection.rtl
+          ? CarbonIcons.caretLeft
+          : CarbonIcons.caretRight,
     );
 
     if (!_hasSubmenu) return item;
@@ -534,21 +632,24 @@ class _CarbonMenuItemState extends State<CarbonMenuItem> {
                   ? LogicalKeyboardKey.arrowRight
                   : LogicalKeyboardKey.arrowLeft;
               if (event is KeyDownEvent && event.logicalKey == collapseKey) {
-                _submenu.hide();
-                _node.requestFocus();
+                _hideSubmenu(restoreFocus: true);
                 return KeyEventResult.handled;
               }
               return KeyEventResult.ignored;
             },
             child: TapRegion(
-              onTapOutside: (_) => _submenu.hide(),
-              child: CarbonMenu(
-                size: scope.size,
-                onClose: () {
-                  _submenu.hide();
-                  scope.onClose?.call();
+              onTapOutside: (_) => _hideSubmenu(),
+              child: _SubmenuScope(
+                onActivated: () {
+                  _hideSubmenu();
+                  _MenuScope.of(this.context).onActivated?.call();
                 },
-                children: widget.submenu!,
+                child: CarbonMenu(
+                  size: scope.size,
+                  // Escape closes only this level, as in Carbon.
+                  onClose: () => _hideSubmenu(restoreFocus: true),
+                  children: widget.submenu!,
+                ),
               ),
             ),
           ),
@@ -559,34 +660,38 @@ class _CarbonMenuItemState extends State<CarbonMenuItem> {
   }
 }
 
-/// Shared row layout for menu items: optional leading slot, label, trailing.
+/// Shared row layout: checkmark and icon columns, label, then shortcut or caret.
 class _MenuItemRow extends StatelessWidget {
   const _MenuItemRow({
-    required this.size,
-    required this.reserveLeading,
-    required this.leading,
+    required this.checked,
+    required this.icon,
     required this.label,
-    required this.foreground,
+    required this.shortcut,
     required this.trailing,
+    required this.foreground,
     required this.background,
   });
 
-  final CarbonMenuSize size;
-  final bool reserveLeading;
-  final Widget? leading;
+  final bool? checked;
+  final CarbonIconData? icon;
   final String label;
+  final String? shortcut;
+  final CarbonIconData? trailing;
   final Color foreground;
-  final Widget? trailing;
   final Color background;
 
   @override
   Widget build(BuildContext context) {
+    final _MenuScope scope = _MenuScope.of(context);
+    final TextStyle style = CarbonTypeStyles.bodyCompact01.copyWith(
+      color: foreground,
+    );
     // `_menu.scss`: background-color $duration-fast-01
     // motion(standard, productive); instant under reduced motion.
     return AnimatedContainer(
       duration: carbonDuration(context, CarbonDuration.fast01),
       curve: CarbonEasing.standardProductive,
-      constraints: BoxConstraints(minHeight: size.height),
+      constraints: BoxConstraints(minHeight: scope.size.height),
       decoration: BoxDecoration(color: background),
       padding: const EdgeInsets.symmetric(
         horizontal: CarbonSpacing.spacing05,
@@ -594,26 +699,49 @@ class _MenuItemRow extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          if (reserveLeading) ...<Widget>[
-            SizedBox.square(dimension: 16, child: leading),
-            const SizedBox(width: CarbonSpacing.spacing03),
-          ],
+          // The menu can't see items wrapped in another widget, so such a row
+          // still reserves the columns it needs itself.
+          if (scope.columns.selection || checked != null)
+            _LeadingColumn(
+              icon: checked ?? false ? CarbonIcons.checkmark : null,
+              color: foreground,
+            ),
+          if (scope.columns.icons || icon != null)
+            _LeadingColumn(icon: icon, color: foreground),
           Expanded(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: CarbonTypeStyles.bodyCompact01.copyWith(color: foreground),
+              style: style,
             ),
           ),
-          if (trailing != null) ...<Widget>[
+          if (shortcut != null || trailing != null)
             const SizedBox(width: CarbonSpacing.spacing03),
-            trailing!,
-          ],
+          if (shortcut case final String shortcut) Text(shortcut, style: style),
+          if (trailing case final CarbonIconData trailing)
+            CarbonIcon(trailing, color: foreground),
         ],
       ),
     );
   }
+}
+
+/// A 16px leading column and its gap, blank when [icon] is null.
+class _LeadingColumn extends StatelessWidget {
+  const _LeadingColumn({required this.icon, required this.color});
+
+  final CarbonIconData? icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: CarbonSpacing.spacing03),
+    child: SizedBox.square(
+      dimension: 16,
+      child: icon == null ? null : CarbonIcon(icon!, color: color),
+    ),
+  );
 }
 
 /// A 1px divider between menu sections (`_menu.scss` MenuItemDivider).
@@ -662,12 +790,26 @@ class CarbonMenuItemGroup extends StatelessWidget {
 }
 
 /// A toggleable menu item showing a leading checkmark when [selected].
+///
+/// The checkmark has its own column, before the one for [icon].
+///
+/// ```dart
+/// CarbonMenuItemSelectable(
+///   label: 'Bold',
+///   icon: CarbonIcons.textBold,
+///   shortcut: 'Ctrl+B',
+///   selected: _bold,
+///   onChanged: (bool value) => setState(() => _bold = value),
+/// )
+/// ```
 class CarbonMenuItemSelectable extends StatefulWidget {
   /// Creates a selectable menu item.
   const CarbonMenuItemSelectable({
     required this.label,
     required this.selected,
     required this.onChanged,
+    this.icon,
+    this.shortcut,
     this.disabled = false,
     super.key,
   });
@@ -681,6 +823,14 @@ class CarbonMenuItemSelectable extends StatefulWidget {
   /// Called with the new value when toggled.
   final ValueChanged<bool>? onChanged;
 
+  /// An optional icon between the checkmark column and the label.
+  final CarbonIconData? icon;
+
+  /// An optional trailing shortcut hint (for example `⌘B`).
+  ///
+  /// The menu only shows it and does not register the shortcut.
+  final String? shortcut;
+
   /// Whether the item is disabled.
   final bool disabled;
 
@@ -689,114 +839,26 @@ class CarbonMenuItemSelectable extends StatefulWidget {
       _CarbonMenuItemSelectableState();
 }
 
-class _CarbonMenuItemSelectableState extends State<CarbonMenuItemSelectable> {
-  final FocusNode _node = FocusNode();
-  bool _hovered = false;
-  bool _focused = false;
-  _MenuRegistry? _registry;
+class _CarbonMenuItemSelectableState
+    extends _MenuRowState<CarbonMenuItemSelectable> {
+  @override
+  String get _label => widget.label;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final _MenuRegistry registry = _MenuScope.of(context).registry;
-    if (registry != _registry) {
-      _registry?.unregister(_node);
-      _registry = registry;
-      registry.register(_node, widget.label);
-    }
-  }
+  bool get _enabled => !widget.disabled;
 
   @override
-  void didUpdateWidget(CarbonMenuItemSelectable oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.label != oldWidget.label) {
-      _registry?.updateLabel(_node, widget.label);
-    }
-  }
-
-  @override
-  void dispose() {
-    _registry?.unregister(_node);
-    _node.dispose();
-    super.dispose();
-  }
-
-  void _toggle() {
+  void _activate() {
     if (!mounted || widget.disabled) return;
     widget.onChanged?.call(!widget.selected);
   }
 
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        (event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.space)) {
-      _toggle();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final CarbonMenuSize size = _MenuScope.of(context).size;
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool enabled = !widget.disabled;
-    final bool active = enabled && (_hovered || _focused);
-    final Color foreground = !enabled
-        ? theme.textDisabled
-        : active
-        ? theme.textPrimary
-        : theme.textSecondary;
-
-    final Widget row = _MenuItemRow(
-      size: size,
-      reserveLeading: true,
-      leading: widget.selected
-          ? CarbonIcon(CarbonIcons.checkmark, color: foreground)
-          : null,
-      label: widget.label,
-      foreground: foreground,
-      trailing: null,
-      background: active ? layer.layerHover : const Color(0x00000000),
-    );
-
-    return CarbonControlSemantics(
-      focusNode: _node,
-      state: enabled
-          ? CarbonControlState.interactive
-          : CarbonControlState.disabled,
-      inMutuallyExclusiveGroup: false,
-      checked: widget.selected,
-      label: widget.label,
-      readOnlyHint: '',
-      onActivate: _toggle,
-      builder: (_) => ExcludeSemantics(
-        child: MouseRegion(
-          cursor: enabled
-              ? SystemMouseCursors.click
-              : SystemMouseCursors.forbidden,
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: enabled ? _toggle : null,
-            child: Focus(
-              focusNode: _node,
-              canRequestFocus: enabled,
-              onKeyEvent: _onKey,
-              onFocusChange: (bool f) => setState(() => _focused = f),
-              child: CarbonFocusRing(
-                visible: _focused,
-                inset: true,
-                child: row,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _buildRow(
+    checked: widget.selected,
+    icon: widget.icon,
+    shortcut: widget.shortcut,
+  );
 }
 
 /// A single-select group of radio menu items.
@@ -858,101 +920,19 @@ class _RadioItem<T> extends StatefulWidget {
   State<_RadioItem<T>> createState() => _RadioItemState<T>();
 }
 
-class _RadioItemState<T> extends State<_RadioItem<T>> {
-  final FocusNode _node = FocusNode();
-  bool _hovered = false;
-  bool _focused = false;
-  _MenuRegistry? _registry;
+class _RadioItemState<T> extends _MenuRowState<_RadioItem<T>> {
+  @override
+  String get _label => widget.label;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final _MenuRegistry registry = _MenuScope.of(context).registry;
-    if (registry != _registry) {
-      _registry?.unregister(_node);
-      _registry = registry;
-      registry.register(_node, widget.label);
-    }
-  }
+  bool get _enabled => true;
 
   @override
-  void didUpdateWidget(_RadioItem<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.label != oldWidget.label) {
-      _registry?.updateLabel(_node, widget.label);
-    }
-  }
-
-  @override
-  void dispose() {
-    _registry?.unregister(_node);
-    _node.dispose();
-    super.dispose();
-  }
-
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        (event.logicalKey == LogicalKeyboardKey.enter ||
-            event.logicalKey == LogicalKeyboardKey.space)) {
-      _select();
-      return KeyEventResult.handled;
-    }
-    return KeyEventResult.ignored;
-  }
-
-  void _select() {
+  void _activate() {
     if (mounted) widget.onSelected();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final CarbonMenuSize size = _MenuScope.of(context).size;
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    final CarbonLayerTokens layer = CarbonLayer.of(context);
-    final bool active = _hovered || _focused;
-    final Color foreground = active ? theme.textPrimary : theme.textSecondary;
-
-    final Widget row = _MenuItemRow(
-      size: size,
-      reserveLeading: true,
-      leading: widget.selected
-          ? CarbonIcon(CarbonIcons.checkmark, color: foreground)
-          : null,
-      label: widget.label,
-      foreground: foreground,
-      trailing: null,
-      background: active ? layer.layerHover : const Color(0x00000000),
-    );
-
-    return CarbonControlSemantics(
-      focusNode: _node,
-      state: CarbonControlState.interactive,
-      inMutuallyExclusiveGroup: true,
-      checked: widget.selected,
-      label: widget.label,
-      readOnlyHint: '',
-      onActivate: _select,
-      builder: (_) => ExcludeSemantics(
-        child: MouseRegion(
-          onEnter: (_) => setState(() => _hovered = true),
-          onExit: (_) => setState(() => _hovered = false),
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _select,
-            child: Focus(
-              focusNode: _node,
-              onKeyEvent: _onKey,
-              onFocusChange: (bool f) => setState(() => _focused = f),
-              child: CarbonFocusRing(
-                visible: _focused,
-                inset: true,
-                child: row,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      _buildRow(checked: widget.selected, radio: true);
 }
