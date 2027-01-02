@@ -122,6 +122,9 @@ class CarbonCopy extends StatefulWidget {
 class _CarbonCopyState extends State<CarbonCopy> {
   bool _feedback = false;
   bool _hovered = false;
+
+  /// Whether the mouse is over the button, even while it is disabled.
+  bool _pointerInside = false;
   bool _focused = false;
   bool _pressed = false;
   Timer? _feedbackTimer;
@@ -136,7 +139,14 @@ class _CarbonCopyState extends State<CarbonCopy> {
     super.didUpdateWidget(oldWidget);
     // Disabling during a press cancels the tap while this widget rebuilds, when
     // `setState` is not allowed. Ending the press here makes that a no-op.
-    if (!widget.enabled) _pressed = false;
+    if (!widget.enabled) {
+      _pressed = false;
+      _hoverTimer?.cancel();
+      _hovered = false;
+    } else if (!oldWidget.enabled && _pointerInside) {
+      // No enter event follows when the mouse was already over the button.
+      _setHovered(true);
+    }
   }
 
   @override
@@ -148,13 +158,19 @@ class _CarbonCopyState extends State<CarbonCopy> {
 
   bool get _hasLabel => widget.label != null && widget.label!.isNotEmpty;
 
-  bool get _open => _feedback || (_hasLabel && (_hovered || _focused));
+  bool get _open =>
+      _feedback || (widget.enabled && _hasLabel && (_hovered || _focused));
 
   String get _currentLabel =>
       _feedback ? widget.feedback : (widget.label ?? '');
 
   void _setPressed(bool value) {
     if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  void _setPointerInside(bool value) {
+    _pointerInside = value;
+    if (widget.enabled) _setHovered(value);
   }
 
   void _setHovered(bool value) {
@@ -214,7 +230,7 @@ class _CarbonCopyState extends State<CarbonCopy> {
     // reset + background-color: $layer; hover $layer-hover; active $layer-active.
     final Color background = enabled && _pressed
         ? layer.layerActive
-        : enabled && _hovered
+        : _hovered
         ? layer.layerHover
         : layer.layer;
 
@@ -249,8 +265,8 @@ class _CarbonCopyState extends State<CarbonCopy> {
             cursor: enabled
                 ? SystemMouseCursors.click
                 : SystemMouseCursors.basic,
-            onEnter: enabled ? (_) => _setHovered(true) : null,
-            onExit: enabled ? (_) => _setHovered(false) : null,
+            onEnter: (_) => _setPointerInside(true),
+            onExit: (_) => _setPointerInside(false),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: enabled ? _activate : null,
@@ -263,7 +279,10 @@ class _CarbonCopyState extends State<CarbonCopy> {
                 canRequestFocus: enabled,
                 onKeyEvent: _onKey,
                 onFocusChange: (bool value) => setState(() => _focused = value),
-                child: CarbonFocusRing(visible: _focused, child: surface),
+                child: CarbonFocusRing(
+                  visible: enabled && _focused,
+                  child: surface,
+                ),
               ),
             ),
           ),
