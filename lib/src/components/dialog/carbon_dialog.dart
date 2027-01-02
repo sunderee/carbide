@@ -49,6 +49,7 @@ import '../../utils/equal_height_row.dart';
 import '../../utils/interaction.dart';
 import '../../utils/native_control_focus.dart';
 import '../../utils/overlay_focus_repair.dart';
+import '../../utils/tooltip_dismissal.dart';
 import '../popover/carbon_popover.dart';
 import '../tooltip/carbon_tooltip.dart';
 
@@ -528,8 +529,8 @@ class CarbonDialogControls extends StatelessWidget {
 /// Hovering or focusing it shows [label] in a tooltip on its left, or on its
 /// right where the left has no room. A modal dialog normally focuses this
 /// button when it opens, so the tooltip is then visible from the start. Escape
-/// hides the tooltip and requests close in one press. Assistive technology
-/// reads the label once, from the button.
+/// hides the tooltip and requests close in one press; activating the button
+/// also hides the tooltip. Assistive technology reads the label once, from the button.
 class CarbonDialogCloseButton extends StatefulWidget {
   /// Creates a dialog close button.
   const CarbonDialogCloseButton({
@@ -578,6 +579,11 @@ class _CarbonDialogCloseButtonState extends State<CarbonDialogCloseButton> {
     });
   }
 
+  void _activate(BuildContext context) {
+    const TooltipDismissNotification().dispatch(context);
+    widget.onPressed?.call();
+  }
+
   /// Forwards Escape to the dialog before the open tooltip consumes it.
   ///
   /// The browser cancels a native dialog on Escape whether or not a tooltip is
@@ -594,9 +600,10 @@ class _CarbonDialogCloseButtonState extends State<CarbonDialogCloseButton> {
 
   @override
   Widget build(BuildContext context) {
-    return CarbonTooltip(
+    return CarbonTooltip.icon(
       label: widget.label,
       align: CarbonPopoverAlignment.left,
+      leaveDelayMs: 100,
       autoAlign: true,
       excludeFromSemantics: true,
       onOpenChanged: _tooltipChanged,
@@ -608,11 +615,15 @@ class _CarbonDialogCloseButtonState extends State<CarbonDialogCloseButton> {
         child: Semantics(
           button: true,
           label: widget.label,
-          child: CarbonInteraction(
-            enabled: widget.onPressed != null,
-            onPressed: widget.onPressed,
-            builder: (BuildContext context, Set<WidgetState> states) =>
-                _CloseButtonChrome(states: states),
+          // The builder's context is below the tooltip, where its dismissal
+          // starts.
+          child: Builder(
+            builder: (BuildContext context) => CarbonInteraction(
+              enabled: widget.onPressed != null,
+              onPressed: () => _activate(context),
+              builder: (BuildContext context, Set<WidgetState> states) =>
+                  _CloseButtonChrome(states: states),
+            ),
           ),
         ),
       ),

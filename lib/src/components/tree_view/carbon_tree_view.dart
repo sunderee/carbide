@@ -913,9 +913,11 @@ class _TreeRowState extends State<_TreeRow> {
               onChanged: (bool value) => setState(() => _truncated = value),
               // The row's semantics already carry the full label.
               child: _truncated
-                  ? CarbonTooltip(
+                  ? CarbonTooltip.icon(
                       label: node.label,
                       align: CarbonPopoverAlignment.bottom,
+                      // _treeview.scss: tooltip-content padding 1rem.
+                      padding: const EdgeInsets.all(CarbonSpacing.spacing05),
                       // IconButton/index.tsx `leaveDelayMs = 100`.
                       leaveDelayMs: 100,
                       excludeFromSemantics: true,

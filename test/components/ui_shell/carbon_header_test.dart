@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 
 /// CarbonHeaderMenu's dropdown needs an Overlay + TapRegionSurface + backdrop.
 ///
@@ -763,6 +764,13 @@ void main() {
         greaterThan(tester.getRect(find.byType(CarbonHeader)).bottom),
       );
       expect(find.bySemanticsLabel('Search'), findsOneWidget);
+      expectIconTooltip(
+        tester,
+        bubble: find.text('Search'),
+        trigger: find.byWidgetPredicate(
+          (Widget w) => w is CarbonHeaderGlobalAction && w.label == 'Search',
+        ),
+      );
 
       await tester.tap(icon(CarbonIcons.search), kind: PointerDeviceKind.mouse);
       await tester.pumpAndSettle();

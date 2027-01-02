@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/a11y.dart';
 import '../../support/golden.dart';
 import '../../support/overlay_entries.dart';
+import '../../support/popover_surface.dart';
 import '../../support/tab_traversal.dart';
 
 Widget _host(Widget child) => Directionality(
@@ -120,6 +121,86 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Add item'), findsOneWidget);
     });
+  });
+
+  group('tooltip', () {
+    final Finder label = find.text('Add item');
+
+    Future<FocusNode> pump(WidgetTester tester, VoidCallback onPressed) async {
+      final FocusNode node = FocusNode();
+      addTearDown(node.dispose);
+      await tester.pumpWidget(
+        _host(
+          CarbonIconButton(
+            icon: CarbonIcons.add,
+            label: 'Add item',
+            focusNode: node,
+            onPressed: onPressed,
+          ),
+        ),
+      );
+      return node;
+    }
+
+    testWidgets('is the compact icon tooltip (#535)', (
+      WidgetTester tester,
+    ) async {
+      final FocusNode node = await pump(tester, () {});
+      node.requestFocus();
+      await tester.pumpAndSettle();
+      expectIconTooltip(
+        tester,
+        bubble: label,
+        trigger: find.byType(CarbonButton),
+      );
+    });
+
+    testWidgets('a click hides it until the pointer returns (#599)', (
+      WidgetTester tester,
+    ) async {
+      int presses = 0;
+      await pump(tester, () => presses++);
+      final Offset center = tester.getCenter(find.byType(CarbonButton));
+      final TestGesture mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(center);
+      await tester.pumpAndSettle(const Duration(milliseconds: 150));
+      expect(label, findsOneWidget);
+
+      await mouse.down(center);
+      await mouse.up();
+      await tester.pumpAndSettle(const Duration(milliseconds: 150));
+      expect(presses, 1);
+      expect(label, findsNothing);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle(const Duration(milliseconds: 150));
+      await mouse.moveTo(center);
+      await tester.pumpAndSettle(const Duration(milliseconds: 150));
+      expect(label, findsOneWidget);
+    });
+
+    for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+    ]) {
+      testWidgets('${key.debugName} hides it and keeps focus (#599)', (
+        WidgetTester tester,
+      ) async {
+        int presses = 0;
+        final FocusNode node = await pump(tester, () => presses++);
+        node.requestFocus();
+        await tester.pumpAndSettle();
+        expect(label, findsOneWidget);
+        await pressKey(tester, key);
+        expect(presses, 1);
+        expect(label, findsNothing);
+        expect(node.hasPrimaryFocus, isTrue);
+      });
+    }
   });
 
   group('keyboard', () {
@@ -276,13 +357,14 @@ void main() {
       );
     });
 
-    testWidgets('focus ring', (WidgetTester tester) async {
+    testWidgets('focus ring and tooltip', (WidgetTester tester) async {
       final FocusNode node = FocusNode();
       addTearDown(node.dispose);
       await expectThemeGoldens(
         tester,
         name: 'icon_button_focus',
-        size: const Size(96, 96),
+        containsText: true,
+        size: const Size(96, 128),
         builder: (BuildContext context) => overlaid(
           CarbonIconButton(
             icon: CarbonIcons.add,
@@ -292,6 +374,10 @@ void main() {
           ),
         ),
         afterPump: (WidgetTester tester) async {
+          // The node keeps its focus from the previous theme, whose button is
+          // gone; only a new focus change reaches this one.
+          node.unfocus();
+          await tester.pumpAndSettle();
           node.requestFocus();
           await tester.pumpAndSettle();
         },

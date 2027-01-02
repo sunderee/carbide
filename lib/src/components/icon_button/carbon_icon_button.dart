@@ -13,6 +13,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../../icons/carbon_icon_data.dart';
+import '../../utils/tooltip_dismissal.dart';
 import '../button/carbon_button.dart';
 import '../popover/carbon_popover.dart';
 import '../tooltip/carbon_tooltip.dart';
@@ -20,6 +21,7 @@ import '../tooltip/carbon_tooltip.dart';
 /// An icon-only button that shows its [label] in a tooltip on hover and focus.
 ///
 /// The [label] is both the tooltip text and the button's accessible name.
+/// Activating the button hides the tooltip until the pointer or focus returns.
 ///
 /// ```dart
 /// CarbonIconButton(
@@ -78,23 +80,31 @@ class CarbonIconButton extends StatelessWidget {
   /// Whether to request focus when first built.
   final bool autofocus;
 
+  void _activate(BuildContext context) {
+    const TooltipDismissNotification().dispatch(context);
+    onPressed?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return CarbonTooltip(
+    return CarbonTooltip.icon(
       label: label,
       align: align,
       enterDelayMs: enterDelayMs,
       leaveDelayMs: leaveDelayMs,
-      child: CarbonButton.iconOnly(
-        icon: icon,
-        iconDescription: label,
-        kind: kind,
-        size: size,
-        // isSelected is only valid on ghost buttons; ignore it otherwise.
-        isSelected: kind == CarbonButtonKind.ghost && isSelected,
-        onPressed: onPressed,
-        focusNode: focusNode,
-        autofocus: autofocus,
+      // The builder's context is below the tooltip, where its dismissal starts.
+      child: Builder(
+        builder: (BuildContext context) => CarbonButton.iconOnly(
+          icon: icon,
+          iconDescription: label,
+          kind: kind,
+          size: size,
+          // isSelected is only valid on ghost buttons; ignore it otherwise.
+          isSelected: kind == CarbonButtonKind.ghost && isSelected,
+          onPressed: onPressed == null ? null : () => _activate(context),
+          focusNode: focusNode,
+          autofocus: autofocus,
+        ),
       ),
     );
   }

@@ -32,8 +32,11 @@ import '../popover/carbon_popover.dart';
 /// (the delays above are hover debounce, not animation), so reduced motion
 /// needs no special handling.
 ///
+/// Use [CarbonTooltip.icon] to name an icon-only control, or [CarbonIconButton],
+/// which includes it.
+///
 /// ```dart
-/// CarbonTooltip(
+/// CarbonTooltip.icon(
 ///   label: 'Duplicate',
 ///   child: CarbonButton.iconOnly(
 ///     icon: CarbonIcons.copy,
@@ -57,7 +60,35 @@ class CarbonTooltip extends StatefulWidget {
     this.scrollable = false,
     this.onOpenChanged,
     this.triggerFocused,
-  });
+    this.padding = const EdgeInsets.all(CarbonSpacing.spacing05),
+  }) : _icon = false;
+
+  /// Creates Carbon's compact tooltip for an icon-only control.
+  ///
+  /// The bubble has 2px block [padding], `body-compact-01` text, a smaller
+  /// caret, and sits closer to the trigger.
+  const CarbonTooltip.icon({
+    required this.label,
+    required this.child,
+    super.key,
+    this.align = CarbonPopoverAlignment.top,
+    this.enterDelayMs = 100,
+    this.leaveDelayMs = 300,
+    this.defaultOpen = false,
+    this.autoAlign = false,
+    this.excludeFromSemantics = false,
+    this.scrollable = false,
+    this.onOpenChanged,
+    this.triggerFocused,
+    // _tooltip.scss icon-tooltip: tooltip-padding-block 2px.
+    this.padding = const EdgeInsets.symmetric(
+      vertical: CarbonSpacing.spacing01,
+      horizontal: CarbonSpacing.spacing05,
+    ),
+  }) : _icon = true;
+
+  /// Whether this is the compact icon tooltip.
+  final bool _icon;
 
   /// The tooltip text.
   final String label;
@@ -105,6 +136,9 @@ class CarbonTooltip extends StatefulWidget {
   /// tree row. While the value is true the tooltip behaves as if [child] had
   /// focus: it opens at once, and Escape closes it without reaching the control.
   final ValueListenable<bool>? triggerFocused;
+
+  /// The space between the edge of the bubble and its text.
+  final EdgeInsetsGeometry padding;
 
   @override
   State<CarbonTooltip> createState() => _CarbonTooltipState();
@@ -298,6 +332,10 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
       },
       child: _TooltipContent(
         label: widget.label,
+        padding: widget.padding,
+        style: widget._icon
+            ? CarbonTypeStyles.bodyCompact01
+            : CarbonTypeStyles.body01,
         scrollController: widget.scrollable
             ? (_scroll ??= ScrollController())
             : null,
@@ -331,6 +369,12 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
           align: widget.align,
           autoAlign: widget.autoAlign,
           highContrast: true,
+          // Tooltip.tsx: dropShadow = false.
+          dropShadow: false,
+          // _tooltip.scss: popover-offset 12px; the icon tooltip has 8px and an
+          // 8x4px caret.
+          offset: widget._icon ? 8 : 12,
+          caretSize: widget._icon ? const Size(8, 4) : const Size(12, 6),
           onRequestClose: _dismiss,
           content: bubble,
           child: NotificationListener<TooltipDismissNotification>(
@@ -351,9 +395,16 @@ class _CarbonTooltipState extends State<CarbonTooltip> {
 
 /// The tooltip bubble body: padded inverse text (`_tooltip.scss`).
 class _TooltipContent extends StatelessWidget {
-  const _TooltipContent({required this.label, this.scrollController});
+  const _TooltipContent({
+    required this.label,
+    required this.padding,
+    required this.style,
+    this.scrollController,
+  });
 
   final String label;
+  final EdgeInsetsGeometry padding;
+  final TextStyle style;
   final ScrollController? scrollController;
 
   @override
@@ -362,14 +413,13 @@ class _TooltipContent extends StatelessWidget {
       // max-inline-size: 288px.
       constraints: const BoxConstraints(maxWidth: 288),
       child: Padding(
-        // padding: $spacing-05 both axes.
-        padding: const EdgeInsets.all(CarbonSpacing.spacing05),
+        padding: padding,
         child: scrollController == null
-            ? Text(label, style: CarbonTypeStyles.body01)
+            ? Text(label, style: style)
             : IntrinsicWidth(
                 child: SingleChildScrollView(
                   controller: scrollController,
-                  child: Text(label, style: CarbonTypeStyles.body01),
+                  child: Text(label, style: style),
                 ),
               ),
       ),
