@@ -130,14 +130,17 @@ class CarbonOverflowMenu extends StatelessWidget {
               bool open,
               VoidCallback toggle,
               FocusNode trigger,
-            ) => CarbonButton.iconOnly(
-              icon: CarbonIcons.overflowMenuVertical,
-              iconDescription: iconDescription,
-              kind: CarbonButtonKind.ghost,
-              size: buttonSize,
-              focusNode: trigger,
-              isSelected: open,
-              onPressed: toggle,
+            ) => Semantics(
+              expanded: open,
+              child: CarbonButton.iconOnly(
+                icon: CarbonIcons.overflowMenuVertical,
+                iconDescription: iconDescription,
+                kind: CarbonButtonKind.ghost,
+                size: buttonSize,
+                focusNode: trigger,
+                isSelected: open,
+                onPressed: toggle,
+              ),
             ),
     );
   }
@@ -191,13 +194,16 @@ class CarbonMenuButton extends StatelessWidget {
             bool open,
             VoidCallback toggle,
             FocusNode trigger,
-          ) => CarbonButton(
-            label: label,
-            icon: CarbonIcons.chevronDown,
-            kind: kind,
-            size: size,
-            focusNode: trigger,
-            onPressed: toggle,
+          ) => Semantics(
+            expanded: open,
+            child: CarbonButton(
+              label: label,
+              icon: CarbonIcons.chevronDown,
+              kind: kind,
+              size: size,
+              focusNode: trigger,
+              onPressed: toggle,
+            ),
           ),
     );
   }
@@ -273,15 +279,18 @@ class CarbonComboButton extends StatelessWidget {
                   bool open,
                   VoidCallback toggle,
                   FocusNode trigger,
-                ) => CarbonButton.iconOnly(
-                  icon: CarbonIcons.chevronDown,
-                  iconDescription: menuLabel,
-                  kind: kind,
-                  size: size,
-                  focusNode: trigger,
-                  // isSelected only applies to ghost buttons.
-                  isSelected: kind == CarbonButtonKind.ghost && open,
-                  onPressed: toggle,
+                ) => Semantics(
+                  expanded: open,
+                  child: CarbonButton.iconOnly(
+                    icon: CarbonIcons.chevronDown,
+                    iconDescription: menuLabel,
+                    kind: kind,
+                    size: size,
+                    focusNode: trigger,
+                    // isSelected only applies to ghost buttons.
+                    isSelected: kind == CarbonButtonKind.ghost && open,
+                    onPressed: toggle,
+                  ),
                 ),
           ),
         ],

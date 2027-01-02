@@ -35,12 +35,61 @@ Widget _host(Widget child) => Directionality(
   ),
 );
 
+/// Applies each requested page, as the page is controlled.
+Widget _controlled({
+  required int totalItems,
+  required int page,
+  required List<int> changes,
+  int itemsShown = 10,
+  bool loop = false,
+}) => _host(
+  tabTraversal(
+    StatefulBuilder(
+      builder: (BuildContext context, StateSetter setState) =>
+          CarbonPaginationNav(
+            totalItems: totalItems,
+            page: page,
+            itemsShown: itemsShown,
+            loop: loop,
+            onChange: (int next) {
+              changes.add(next);
+              setState(() => page = next);
+            },
+          ),
+    ),
+  ),
+);
+
+/// The bar from left to right, with `…` for an overflow.
+String _window(WidgetTester tester) {
+  final Finder parts = find.descendant(
+    of: find.byType(CarbonPaginationNav),
+    matching: find.byWidgetPredicate(
+      (Widget w) =>
+          w is Text ||
+          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
+    ),
+  );
+  return tester
+      .widgetList(parts)
+      .map((Widget w) => w is Text ? w.data! : '…')
+      .join(' ');
+}
+
 CarbonButton _arrow(WidgetTester tester, String label) =>
     tester.widget<CarbonButton>(
       find.byWidgetPredicate(
         (Widget w) => w is CarbonButton && w.label == label,
       ),
     );
+
+final Finder _ellipsis = find.byWidgetPredicate(
+  (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
+);
+
+/// The button surface around [content].
+Finder _cell(Finder content) =>
+    find.ancestor(of: content, matching: find.byType(Container)).first;
 
 void main() {
   setUp(() {
@@ -98,6 +147,174 @@ void main() {
         tester.widget<Text>(find.text('1')).style!.fontWeight,
         FontWeight.w400,
       );
+    });
+  });
+
+  group('Carbon geometry', () {
+    for (final CarbonPaginationNavSize size in CarbonPaginationNavSize.values) {
+      testWidgets('the current-page bar is a centered 16x4px (#536), '
+          '${size.name}', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonPaginationNav(
+              totalItems: 5,
+              page: 2,
+              size: size,
+              onChange: (_) {},
+            ),
+          ),
+        );
+        final Finder bar = find.byWidgetPredicate(
+          (Widget w) =>
+              w is ColoredBox &&
+              w.color == CarbonThemeData.white.borderInteractive,
+        );
+        // _mixins.scss `pseudo-underline`: $spacing-05 by $spacing-02.
+        expect(tester.getSize(bar), const Size(16, 4));
+        expect(
+          tester.getRect(bar).bottomCenter,
+          tester.getRect(_cell(find.text('3'))).bottomCenter,
+        );
+      });
+
+      for (final bool disabled in <bool>[false, true]) {
+        testWidgets('the ellipsis is horizontal, 4px below the center (#536), '
+            '${size.name}, disableOverflow: $disabled', (
+          WidgetTester tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              CarbonPaginationNav(
+                totalItems: 20,
+                page: 10,
+                itemsShown: 7,
+                size: size,
+                disableOverflow: disabled,
+                onChange: (_) {},
+              ),
+            ),
+          );
+          expect(_ellipsis, findsNWidgets(2));
+          // `__select-icon` starts at calc(50% - 4px) and is 16px tall.
+          final Rect first = tester.getRect(_cell(find.text('1')));
+          expect(
+            tester.getCenter(_ellipsis.first),
+            first.center + Offset(size.height, 4),
+          );
+        });
+      }
+    }
+
+    testWidgets('page numbers use body-compact-01 and 4px padding (#606)', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonPaginationNav(
+            totalItems: 1000000,
+            page: 1,
+            itemsShown: 5,
+            size: CarbonPaginationNavSize.sm,
+            onChange: (_) {},
+          ),
+        ),
+      );
+      final Finder number = find.text('1000000');
+      expect(tester.widget<Text>(number).style!.letterSpacing, 0.16);
+      expect(
+        tester.getSize(_cell(number)).width,
+        moreOrLessEquals(tester.getSize(number).width + 8),
+      );
+      expect(tester.getSize(_cell(find.text('1'))), const Size(32, 32));
+    });
+  });
+
+  group('item count (#605)', () {
+    /// The number of pages and ellipses between the arrows.
+    int shown(WidgetTester tester) =>
+        _ellipsis.evaluate().length +
+        find
+            .descendant(
+              of: find.byType(CarbonPaginationNav),
+              matching: find.byWidgetPredicate(
+                (Widget w) => w is Text && int.tryParse(w.data ?? '') != null,
+              ),
+            )
+            .evaluate()
+            .length;
+
+    Future<void> pump(
+      WidgetTester tester, {
+      required double viewport,
+      required CarbonPaginationNavSize size,
+      required int itemsShown,
+      int page = 0,
+    }) => tester.pumpWidget(
+      // A new host each time: an Overlay keeps its initial entries.
+      KeyedSubtree(
+        key: UniqueKey(),
+        child: carbideSpecimenHost(
+          size: Size(viewport, 400),
+          child: CarbonPaginationNav(
+            totalItems: 25,
+            page: page,
+            itemsShown: itemsShown,
+            size: size,
+            onChange: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    for (final (CarbonPaginationNavSize size, int requested, int expected)
+        in <(CarbonPaginationNavSize, int, int)>[
+          (CarbonPaginationNavSize.lg, 10, 4),
+          (CarbonPaginationNavSize.md, 10, 5),
+          (CarbonPaginationNavSize.md, 4, 4),
+          (CarbonPaginationNavSize.sm, 10, 7),
+          (CarbonPaginationNavSize.sm, 5, 5),
+        ]) {
+      testWidgets('a 320px viewport shows $expected of $requested at '
+          '${size.name}', (WidgetTester tester) async {
+        for (final int page in <int>[0, 1, 2, 12, 23, 24]) {
+          await pump(
+            tester,
+            viewport: 320,
+            size: size,
+            itemsShown: requested,
+            page: page,
+          );
+          expect(tester.takeException(), isNull);
+          expect(shown(tester), expected, reason: 'page $page');
+          expect(find.text('${page + 1}'), findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('fewer than 4 items fall back to the count of the size', (
+      WidgetTester tester,
+    ) async {
+      for (final (CarbonPaginationNavSize size, int expected)
+          in <(CarbonPaginationNavSize, int)>[
+            (CarbonPaginationNavSize.lg, 4),
+            (CarbonPaginationNavSize.md, 5),
+            (CarbonPaginationNavSize.sm, 4),
+          ]) {
+        await pump(tester, viewport: 1280, size: size, itemsShown: 3);
+        expect(shown(tester), expected, reason: size.name);
+      }
+    });
+
+    testWidgets('a wider viewport shows the requested count', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        viewport: 672,
+        size: CarbonPaginationNavSize.lg,
+        itemsShown: 10,
+      );
+      expect(shown(tester), 10);
     });
   });
 
@@ -302,7 +519,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('…'), findsNWidgets(2));
+      expect(_ellipsis, findsNWidgets(2));
       expect(find.byType(CarbonOverflowMenu), findsNothing);
     });
 
@@ -329,33 +546,295 @@ void main() {
     });
   });
 
-  group('keyboard', () {
-    // The page is controlled, so a stateful host applies each change.
-    Widget controlled({
-      required int totalItems,
-      required int page,
-      required List<int> changes,
-      int itemsShown = 10,
-    }) => _host(
-      tabTraversal(
-        StatefulBuilder(
-          builder: (BuildContext context, StateSetter setState) =>
-              CarbonPaginationNav(
-                totalItems: totalItems,
-                page: page,
-                itemsShown: itemsShown,
-                onChange: (int next) {
-                  changes.add(next);
-                  setState(() => page = next);
-                },
-              ),
-        ),
-      ),
-    );
+  group('current page activation (#610)', () {
+    for (final bool loop in <bool>[false, true]) {
+      for (final int page in <int>[0, 2, 4]) {
+        testWidgets('tapping current page ${page + 1} reports it, '
+            'loop: $loop', (WidgetTester tester) async {
+          final List<int> changes = <int>[];
+          await tester.pumpWidget(
+            _controlled(
+              totalItems: 5,
+              page: page,
+              loop: loop,
+              changes: changes,
+            ),
+          );
+          await tester.tap(find.text('${page + 1}'));
+          await tester.pumpAndSettle();
+          expect(changes, <int>[page]);
+        });
+      }
+    }
 
+    testWidgets('loop wraps the next arrow at the last page', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        _controlled(totalItems: 5, page: 4, loop: true, changes: changes),
+      );
+      _arrow(tester, 'Next page').onPressed!();
+      expect(changes, <int>[0]);
+    });
+  });
+
+  group('visible window (#611)', () {
+    testWidgets('a visible page stays under the pointer', (
+      WidgetTester tester,
+    ) async {
+      final List<int> changes = <int>[];
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+      );
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      final Offset twelve = tester.getCenter(find.text('12'));
+      await tester.tapAt(twelve);
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      await tester.tapAt(twelve);
+      await tester.tap(find.text('10'));
+      await tester.tap(find.text('20'));
+      await tester.pumpAndSettle();
+      expect(changes, <int>[11, 11, 9, 19]);
+      expect(_window(tester), '1 … 10 11 12 … 20');
+    });
+
+    testWidgets('a hidden page moves the window in its direction', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: <int>[]),
+      );
+      Future<void> press(String arrow) async {
+        _arrow(tester, arrow).onPressed!();
+        await tester.pumpAndSettle();
+      }
+
+      await press('Next page');
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      await press('Next page');
+      expect(_window(tester), '1 … 11 12 13 … 20');
+      await press('Previous page');
+      await press('Previous page');
+      expect(_window(tester), '1 … 11 12 13 … 20');
+      await press('Previous page');
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 2 3 4 5 … 20');
+    });
+
+    testWidgets('a new total or item count centers the window again', (
+      WidgetTester tester,
+    ) async {
+      late StateSetter update;
+      int total = 20;
+      int shown = 7;
+      int page = 10;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              update = setState;
+              return CarbonPaginationNav(
+                totalItems: total,
+                page: page,
+                itemsShown: shown,
+                onChange: (_) {},
+              );
+            },
+          ),
+        ),
+      );
+      update(() => page = 11);
+      await tester.pump();
+      expect(_window(tester), '1 … 10 11 12 … 20');
+      update(() => total = 30);
+      await tester.pump();
+      expect(_window(tester), '1 … 11 12 13 … 30');
+      update(() => shown = 5);
+      await tester.pump();
+      expect(_window(tester), '1 … 12 … 30');
+    });
+
+    for (final int shown in <int>[4, 5, 6, 7]) {
+      testWidgets('every page change keeps the current page visible and the '
+          'count at $shown', (WidgetTester tester) async {
+        late StateSetter update;
+        int page = 0;
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                update = setState;
+                return CarbonPaginationNav(
+                  totalItems: 9,
+                  page: page,
+                  itemsShown: shown,
+                  onChange: (_) {},
+                );
+              },
+            ),
+          ),
+        );
+        for (int from = 0; from < 9; from++) {
+          for (int to = 0; to < 9; to++) {
+            update(() => page = from);
+            await tester.pump();
+            final List<String> before = _window(tester).split(' ');
+            update(() => page = to);
+            await tester.pump();
+            final List<String> after = _window(tester).split(' ');
+            final String reason = '$from to $to: $before, $after';
+            expect(after, contains('${to + 1}'), reason: reason);
+            expect(after, hasLength(shown), reason: reason);
+            if (to > 0 && before.contains('${to + 1}')) {
+              expect(after, before, reason: reason);
+            }
+          }
+        }
+      });
+    }
+
+    for (final LogicalKeyboardKey key in <LogicalKeyboardKey>[
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.space,
+    ]) {
+      testWidgets('${key.keyLabel} keeps focus on the activated page', (
+        WidgetTester tester,
+      ) async {
+        final List<int> changes = <int>[];
+        await tester.pumpWidget(
+          _controlled(
+            totalItems: 20,
+            page: 10,
+            itemsShown: 7,
+            changes: changes,
+          ),
+        );
+        focusNodeOf(tester, find.text('12')).requestFocus();
+        await tester.pumpAndSettle();
+        await pressKey(tester, key);
+        await pressKey(tester, key);
+        expect(changes, <int>[11, 11]);
+        expect(focusNodeOf(tester, find.text('12')).hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('focus stays on its page when the window moves', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 11, itemsShown: 7, changes: <int>[]),
+      );
+      expect(_window(tester), '1 … 11 12 13 … 20');
+      focusNodeOf(tester, find.text('13')).requestFocus();
+      await tester.pumpAndSettle();
+      _arrow(tester, 'Next page').onPressed!();
+      _arrow(tester, 'Next page').onPressed!();
+      await tester.pump();
+      _arrow(tester, 'Next page').onPressed!();
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 … 12 13 14 … 20');
+      expect(focusNodeOf(tester, find.text('13')).hasPrimaryFocus, isTrue);
+    });
+  });
+
+  group('focus after an overflow choice (#612)', () {
+    for (final (bool front, int expected) in <(bool, int)>[
+      (true, 1),
+      (false, 18),
+    ]) {
+      testWidgets('page ${expected + 1} takes focus from the '
+          '${front ? 'front' : 'back'} overflow it removes', (
+        WidgetTester tester,
+      ) async {
+        final List<int> changes = <int>[];
+        await tester.pumpWidget(
+          _controlled(
+            totalItems: 20,
+            page: 10,
+            itemsShown: 7,
+            changes: changes,
+          ),
+        );
+        final Finder trigger = front ? _ellipsis.first : _ellipsis.last;
+        focusNodeOf(tester, trigger).requestFocus();
+        await tester.pumpAndSettle();
+        await pressKey(tester, LogicalKeyboardKey.enter);
+        await pressKey(
+          tester,
+          front ? LogicalKeyboardKey.home : LogicalKeyboardKey.end,
+        );
+        await pressKey(tester, LogicalKeyboardKey.enter);
+        expect(changes, <int>[expected]);
+        expect(_ellipsis, findsOneWidget);
+        final Finder page = find.text('${expected + 1}');
+        expect(focusNodeOf(tester, page).hasPrimaryFocus, isTrue);
+        // Tab continues from there.
+        await pressKey(tester, LogicalKeyboardKey.tab);
+        final Finder next = find.text('${expected + 2}');
+        expect(focusNodeOf(tester, next).hasPrimaryFocus, isTrue);
+      });
+    }
+
+    testWidgets('an overflow that stays keeps focus', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 0, itemsShown: 7, changes: <int>[]),
+      );
+      focusNodeOf(tester, _ellipsis).requestFocus();
+      await tester.pumpAndSettle();
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.arrowDown);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      expect(_window(tester), '1 … 7 8 9 … 20');
+      expect(focusNodeOf(tester, _ellipsis.last).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a wider viewport that removes the overflow moves focus', (
+      WidgetTester tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery.fromView(
+          view: tester.view,
+          child: _controlled(totalItems: 6, page: 0, changes: <int>[]),
+        ),
+      );
+      focusNodeOf(tester, _ellipsis).requestFocus();
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(800, 640);
+      await tester.pumpAndSettle();
+      expect(_window(tester), '1 2 3 4 5 6');
+      expect(focusNodeOf(tester, find.text('1')).hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a page change does not take focus from elsewhere', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: <int>[]),
+      );
+      await tester.pumpAndSettle();
+      final FocusNode? before = FocusManager.instance.primaryFocus;
+      await tester.tap(find.text('1'));
+      await tester.pumpAndSettle();
+      expect(_ellipsis, findsOneWidget);
+      expect(FocusManager.instance.primaryFocus, same(before));
+    });
+  });
+
+  group('keyboard', () {
     final Finder more = find.byWidgetPredicate(
       (Widget w) =>
-          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuVertical,
+          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
     );
 
     testWidgets('Tab walks the pages; Enter and Space activate them', (
@@ -363,7 +842,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 3, page: 0, changes: changes),
+        _controlled(totalItems: 3, page: 0, changes: changes),
       );
       await tester.pumpAndSettle();
       // The previous arrow is disabled on the first page, so Tab skips it.
@@ -384,7 +863,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 5, page: 0, changes: changes),
+        _controlled(totalItems: 5, page: 0, changes: changes),
       );
       final FocusNode next = focusNodeOf(
         tester,
@@ -404,7 +883,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
       );
       focusNodeOf(tester, more.first).requestFocus();
       await tester.pumpAndSettle();
@@ -423,7 +902,7 @@ void main() {
     ) async {
       final List<int> changes = <int>[];
       await tester.pumpWidget(
-        controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
+        _controlled(totalItems: 20, page: 10, itemsShown: 7, changes: changes),
       );
       focusNodeOf(tester, more.last).requestFocus();
       await tester.pumpAndSettle();
@@ -477,6 +956,104 @@ void main() {
       expect(find.semantics.byLabel('Active, Page 4'), findsOne);
       expect(find.semantics.byLabel('Page 1'), findsOne);
       expect(find.semantics.byLabel('Active, Page 1'), findsNothing);
+      handle.dispose();
+    });
+  });
+
+  group('announcements and overflow state', () {
+    testWidgets('a page change is announced, the first page is not (#607)', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      int page = 0;
+      late StateSetter update;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              update = setState;
+              return CarbonPaginationNav(
+                totalItems: 5,
+                page: page,
+                onChange: (_) {},
+              );
+            },
+          ),
+        ),
+      );
+      bool live(String label) => tester
+          .getSemantics(find.bySemanticsLabel(label))
+          .flagsCollection
+          .isLiveRegion;
+
+      expect(live('Page 1 of 5'), isFalse);
+      update(() {});
+      await tester.pump();
+      expect(live('Page 1 of 5'), isFalse);
+      update(() => page = 1);
+      await tester.pump();
+      expect(live('Page 2 of 5'), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('the overflow trigger exposes whether it is open (#608)', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CarbonPaginationNav(
+            totalItems: 20,
+            page: 0,
+            itemsShown: 7,
+            onChange: (_) {},
+          ),
+        ),
+      );
+      Matcher trigger({required bool open}) => isSemantics(
+        label: 'More pages',
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: open,
+      );
+      Color? background() =>
+          (tester.widget<Container>(_cell(_ellipsis)).decoration!
+                  as BoxDecoration)
+              .color;
+      final Finder more = find.bySemanticsLabel('More pages');
+      expect(tester.getSemantics(more), trigger(open: false));
+      tester.semantics.tap(find.semantics.byLabel('More pages'));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(more), trigger(open: true));
+      expect(background(), CarbonThemeData.white.backgroundSelected);
+      handle.dispose();
+    });
+
+    testWidgets('a static ellipsis is a named, disabled control', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CarbonPaginationNav(
+            totalItems: 20,
+            page: 0,
+            itemsShown: 7,
+            disableOverflow: true,
+            onChange: (_) {},
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('More pages')),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
       handle.dispose();
     });
   });

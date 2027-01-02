@@ -416,6 +416,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the overflow trigger exposes whether it is open (#608)', (
+    WidgetTester tester,
+  ) async {
+    final SemanticsHandle handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        CarbonPageHeader(title: _title, actions: _actions(<String>[])),
+        width: 160,
+      ),
+    );
+    final Finder trigger = find.bySemanticsLabel('More page actions');
+    for (final bool open in <bool>[false, true]) {
+      expect(
+        tester.getSemantics(trigger),
+        isSemantics(
+          isButton: true,
+          hasTapAction: true,
+          hasExpandedState: true,
+          isExpanded: open,
+        ),
+      );
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+    }
+    handle.dispose();
+  });
+
   testWidgets('empty structured actions add no chrome', (
     WidgetTester tester,
   ) async {
