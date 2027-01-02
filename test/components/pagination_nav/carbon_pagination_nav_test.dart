@@ -42,6 +42,14 @@ CarbonButton _arrow(WidgetTester tester, String label) =>
       ),
     );
 
+final Finder _ellipsis = find.byWidgetPredicate(
+  (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
+);
+
+/// The button surface around [content].
+Finder _cell(Finder content) =>
+    find.ancestor(of: content, matching: find.byType(Container)).first;
+
 void main() {
   setUp(() {
     FocusManager.instance.highlightStrategy =
@@ -98,6 +106,174 @@ void main() {
         tester.widget<Text>(find.text('1')).style!.fontWeight,
         FontWeight.w400,
       );
+    });
+  });
+
+  group('Carbon geometry', () {
+    for (final CarbonPaginationNavSize size in CarbonPaginationNavSize.values) {
+      testWidgets('the current-page bar is a centered 16x4px (#536), '
+          '${size.name}', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          _host(
+            CarbonPaginationNav(
+              totalItems: 5,
+              page: 2,
+              size: size,
+              onChange: (_) {},
+            ),
+          ),
+        );
+        final Finder bar = find.byWidgetPredicate(
+          (Widget w) =>
+              w is ColoredBox &&
+              w.color == CarbonThemeData.white.borderInteractive,
+        );
+        // _mixins.scss `pseudo-underline`: $spacing-05 by $spacing-02.
+        expect(tester.getSize(bar), const Size(16, 4));
+        expect(
+          tester.getRect(bar).bottomCenter,
+          tester.getRect(_cell(find.text('3'))).bottomCenter,
+        );
+      });
+
+      for (final bool disabled in <bool>[false, true]) {
+        testWidgets('the ellipsis is horizontal, 4px below the center (#536), '
+            '${size.name}, disableOverflow: $disabled', (
+          WidgetTester tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              CarbonPaginationNav(
+                totalItems: 20,
+                page: 10,
+                itemsShown: 7,
+                size: size,
+                disableOverflow: disabled,
+                onChange: (_) {},
+              ),
+            ),
+          );
+          expect(_ellipsis, findsNWidgets(2));
+          // `__select-icon` starts at calc(50% - 4px) and is 16px tall.
+          final Rect first = tester.getRect(_cell(find.text('1')));
+          expect(
+            tester.getCenter(_ellipsis.first),
+            first.center + Offset(size.height, 4),
+          );
+        });
+      }
+    }
+
+    testWidgets('page numbers use body-compact-01 and 4px padding (#606)', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonPaginationNav(
+            totalItems: 1000000,
+            page: 1,
+            itemsShown: 5,
+            size: CarbonPaginationNavSize.sm,
+            onChange: (_) {},
+          ),
+        ),
+      );
+      final Finder number = find.text('1000000');
+      expect(tester.widget<Text>(number).style!.letterSpacing, 0.16);
+      expect(
+        tester.getSize(_cell(number)).width,
+        moreOrLessEquals(tester.getSize(number).width + 8),
+      );
+      expect(tester.getSize(_cell(find.text('1'))), const Size(32, 32));
+    });
+  });
+
+  group('item count (#605)', () {
+    /// The number of pages and ellipses between the arrows.
+    int shown(WidgetTester tester) =>
+        _ellipsis.evaluate().length +
+        find
+            .descendant(
+              of: find.byType(CarbonPaginationNav),
+              matching: find.byWidgetPredicate(
+                (Widget w) => w is Text && int.tryParse(w.data ?? '') != null,
+              ),
+            )
+            .evaluate()
+            .length;
+
+    Future<void> pump(
+      WidgetTester tester, {
+      required double viewport,
+      required CarbonPaginationNavSize size,
+      required int itemsShown,
+      int page = 0,
+    }) => tester.pumpWidget(
+      // A new host each time: an Overlay keeps its initial entries.
+      KeyedSubtree(
+        key: UniqueKey(),
+        child: carbideSpecimenHost(
+          size: Size(viewport, 400),
+          child: CarbonPaginationNav(
+            totalItems: 25,
+            page: page,
+            itemsShown: itemsShown,
+            size: size,
+            onChange: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    for (final (CarbonPaginationNavSize size, int requested, int expected)
+        in <(CarbonPaginationNavSize, int, int)>[
+          (CarbonPaginationNavSize.lg, 10, 4),
+          (CarbonPaginationNavSize.md, 10, 5),
+          (CarbonPaginationNavSize.md, 4, 4),
+          (CarbonPaginationNavSize.sm, 10, 7),
+          (CarbonPaginationNavSize.sm, 5, 5),
+        ]) {
+      testWidgets('a 320px viewport shows $expected of $requested at '
+          '${size.name}', (WidgetTester tester) async {
+        for (final int page in <int>[0, 1, 2, 12, 23, 24]) {
+          await pump(
+            tester,
+            viewport: 320,
+            size: size,
+            itemsShown: requested,
+            page: page,
+          );
+          expect(tester.takeException(), isNull);
+          expect(shown(tester), expected, reason: 'page $page');
+          expect(find.text('${page + 1}'), findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('fewer than 4 items fall back to the count of the size', (
+      WidgetTester tester,
+    ) async {
+      for (final (CarbonPaginationNavSize size, int expected)
+          in <(CarbonPaginationNavSize, int)>[
+            (CarbonPaginationNavSize.lg, 4),
+            (CarbonPaginationNavSize.md, 5),
+            (CarbonPaginationNavSize.sm, 4),
+          ]) {
+        await pump(tester, viewport: 1280, size: size, itemsShown: 3);
+        expect(shown(tester), expected, reason: size.name);
+      }
+    });
+
+    testWidgets('a wider viewport shows the requested count', (
+      WidgetTester tester,
+    ) async {
+      await pump(
+        tester,
+        viewport: 672,
+        size: CarbonPaginationNavSize.lg,
+        itemsShown: 10,
+      );
+      expect(shown(tester), 10);
     });
   });
 
@@ -302,7 +478,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('…'), findsNWidgets(2));
+      expect(_ellipsis, findsNWidgets(2));
       expect(find.byType(CarbonOverflowMenu), findsNothing);
     });
 
@@ -355,7 +531,7 @@ void main() {
 
     final Finder more = find.byWidgetPredicate(
       (Widget w) =>
-          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuVertical,
+          w is CarbonIcon && w.icon == CarbonIcons.overflowMenuHorizontal,
     );
 
     testWidgets('Tab walks the pages; Enter and Space activate them', (
@@ -477,6 +653,104 @@ void main() {
       expect(find.semantics.byLabel('Active, Page 4'), findsOne);
       expect(find.semantics.byLabel('Page 1'), findsOne);
       expect(find.semantics.byLabel('Active, Page 1'), findsNothing);
+      handle.dispose();
+    });
+  });
+
+  group('announcements and overflow state', () {
+    testWidgets('a page change is announced, the first page is not (#607)', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      int page = 0;
+      late StateSetter update;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (BuildContext context, StateSetter setState) {
+              update = setState;
+              return CarbonPaginationNav(
+                totalItems: 5,
+                page: page,
+                onChange: (_) {},
+              );
+            },
+          ),
+        ),
+      );
+      bool live(String label) => tester
+          .getSemantics(find.bySemanticsLabel(label))
+          .flagsCollection
+          .isLiveRegion;
+
+      expect(live('Page 1 of 5'), isFalse);
+      update(() {});
+      await tester.pump();
+      expect(live('Page 1 of 5'), isFalse);
+      update(() => page = 1);
+      await tester.pump();
+      expect(live('Page 2 of 5'), isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('the overflow trigger exposes whether it is open (#608)', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CarbonPaginationNav(
+            totalItems: 20,
+            page: 0,
+            itemsShown: 7,
+            onChange: (_) {},
+          ),
+        ),
+      );
+      Matcher trigger({required bool open}) => isSemantics(
+        label: 'More pages',
+        isButton: true,
+        hasTapAction: true,
+        hasExpandedState: true,
+        isExpanded: open,
+      );
+      Color? background() =>
+          (tester.widget<Container>(_cell(_ellipsis)).decoration!
+                  as BoxDecoration)
+              .color;
+      final Finder more = find.bySemanticsLabel('More pages');
+      expect(tester.getSemantics(more), trigger(open: false));
+      tester.semantics.tap(find.semantics.byLabel('More pages'));
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(more), trigger(open: true));
+      expect(background(), CarbonThemeData.white.backgroundSelected);
+      handle.dispose();
+    });
+
+    testWidgets('a static ellipsis is a named, disabled control', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          CarbonPaginationNav(
+            totalItems: 20,
+            page: 0,
+            itemsShown: 7,
+            disableOverflow: true,
+            onChange: (_) {},
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('More pages')),
+        isSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
       handle.dispose();
     });
   });

@@ -10,12 +10,15 @@
 // PaginationNav is page-number navigation (‹ 1 2 … N ›), distinct from the
 // item-range Pagination. When the pages exceed `itemsShown` the middle
 // collapses into overflow menus of the hidden pages (Carbon's calculateCuts).
-
-import 'dart:math' as math;
+//
+// The ellipsis sits 4px below the centre, near the baseline of the numbers:
+// `__select-icon` is 16px tall and starts at `calc(50% - 4px)`.
 
 import 'package:flutter/widgets.dart';
 
-import '../../foundations/fonts.dart';
+import '../../foundations/layout.dart';
+import '../../foundations/typography.dart';
+import '../../icons/carbon_icon.dart';
 import '../../icons/carbon_icon_data.dart';
 import '../../icons/carbon_icons.dart';
 import '../../theme/carbon_theme.dart';
@@ -90,6 +93,10 @@ class CarbonPaginationNav extends StatelessWidget {
   final ValueChanged<int> onChange;
 
   /// The number of page buttons to show before collapsing.
+  ///
+  /// Overflow buttons count towards it. As in Carbon, values below 4 and
+  /// viewports of at most [CarbonBreakpoint.sm] use a count that depends on
+  /// [size]: 4 for `lg`, 5 for `md` (or 4 when requested), and 4 to 7 for `sm`.
   final int itemsShown;
 
   /// Whether the arrows wrap around at the first/last page.
@@ -124,6 +131,20 @@ class CarbonPaginationNav extends StatelessWidget {
     return (front: front, back: back);
   }
 
+  /// Port of Carbon's `itemsDisplayedOnPage`.
+  int _displayedItems(BuildContext context) {
+    final double viewport = MediaQuery.maybeSizeOf(context)?.width ?? 0;
+    final bool small = viewport > 0 && viewport <= CarbonBreakpoint.sm.width;
+    if (itemsShown >= 4 && !small) {
+      return itemsShown;
+    }
+    return switch (size) {
+      CarbonPaginationNavSize.sm => itemsShown.clamp(4, 7),
+      CarbonPaginationNavSize.md => itemsShown == 4 ? 4 : 5,
+      CarbonPaginationNavSize.lg => 4,
+    };
+  }
+
   void _go(int index) {
     if (index >= 0 && index < totalItems && index != page) {
       onChange(index);
@@ -134,7 +155,7 @@ class CarbonPaginationNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int displayed = math.max(itemsShown >= 4 ? itemsShown : 5, 4);
+    final int displayed = _displayedItems(context);
     final _Cuts cuts = _calculateCuts(page, totalItems, displayed);
     final int startOffset = (displayed <= 4 && page > 1) ? 0 : 1;
 
@@ -174,9 +195,7 @@ class CarbonPaginationNav extends StatelessWidget {
       ),
     );
 
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
+    return _PageStatus(
       label: 'Page ${page + 1} of $totalItems',
       child: Row(mainAxisSize: MainAxisSize.min, children: items),
     );
@@ -201,28 +220,50 @@ class CarbonPaginationNav extends StatelessWidget {
     onPressed: () => _go(index),
   );
 
-  Widget _overflow(int fromIndex, int count) {
-    if (disableOverflow) {
-      return _EllipsisButton(height: size.height);
-    }
-    return SizedBox(
-      width: size.height,
-      height: size.height,
-      child: Center(
-        child: CarbonOverflowMenu(
-          iconDescription: 'More pages',
-          buttonSize: size.buttonSize,
-          items: <Widget>[
-            for (int j = 0; j < count; j++)
-              CarbonMenuItem(
-                label: '${fromIndex + j + 1}',
-                onPressed: () => _go(fromIndex + j),
-              ),
-          ],
-        ),
-      ),
-    );
+  Widget _overflow(int fromIndex, int count) => disableOverflow
+      ? _StaticEllipsis(height: size.height)
+      : _PageOverflow(
+          firstPage: fromIndex,
+          count: count,
+          height: size.height,
+          onSelected: _go,
+        );
+}
+
+/// The accessible name of the overflow control.
+const String _overflowLabel = 'More pages';
+
+/// Names the navigation and announces later page changes.
+///
+/// Platforms announce a live region when it first appears, so it only becomes
+/// live once the page changes. Carbon's `aria-live` element is silent on load.
+class _PageStatus extends StatefulWidget {
+  const _PageStatus({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  State<_PageStatus> createState() => _PageStatusState();
+}
+
+class _PageStatusState extends State<_PageStatus> {
+  bool _changed = false;
+
+  @override
+  void didUpdateWidget(_PageStatus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _changed = _changed || widget.label != oldWidget.label;
   }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    liveRegion: _changed,
+    label: widget.label,
+    child: widget.child,
+  );
 }
 
 /// A single page-number button.
@@ -241,80 +282,178 @@ class _PageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CarbonThemeData theme = CarbonTheme.of(context);
     // The text below names this node; CarbonInteraction adds tap and focus.
     return Semantics(
       container: true,
       button: true,
       selected: active,
-      child: CarbonInteraction(
+      child: _PageCell(
+        height: height,
+        showBar: active,
         onPressed: onPressed,
-        builder: (BuildContext context, Set<WidgetState> states) {
-          final Color background = states.contains(WidgetState.hovered)
-              ? theme.backgroundHover
-              : const Color(0x00000000);
-          return CarbonFocusRing(
-            visible: states.contains(WidgetState.focused),
-            child: Container(
-              height: height,
-              constraints: BoxConstraints(minWidth: height),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: background,
-                border: active
-                    ? Border(
-                        bottom: BorderSide(
-                          color: theme.borderInteractive,
-                          width: 2,
-                        ),
-                      )
-                    : null,
-              ),
-              child: Text(
-                '$number',
-                semanticsLabel: active
-                    ? 'Active, Page $number'
-                    : 'Page $number',
-                style: TextStyle(
-                  fontFamily:
-                      'packages/${CarbonFontFamily.package}/${CarbonFontFamily.sans}',
-                  fontSize: 14,
-                  height: 1,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                  color: theme.textPrimary,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// A static overflow ellipsis (when overflow menus are disabled).
-class _EllipsisButton extends StatelessWidget {
-  const _EllipsisButton({required this.height});
-
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final CarbonThemeData theme = CarbonTheme.of(context);
-    return SizedBox(
-      width: height,
-      height: height,
-      child: Center(
         child: Text(
-          '…',
-          style: TextStyle(
-            fontFamily:
-                'packages/${CarbonFontFamily.package}/${CarbonFontFamily.sans}',
-            fontSize: 14,
-            color: theme.textPrimary,
+          '$number',
+          semanticsLabel: active ? 'Active, Page $number' : 'Page $number',
+          style: CarbonTypeStyles.bodyCompact01.copyWith(
+            height: 1,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            color: CarbonTheme.of(context).textPrimary,
           ),
         ),
       ),
     );
   }
+}
+
+/// The interactive surface shared by page numbers and overflow triggers.
+class _PageCell extends StatelessWidget {
+  const _PageCell({
+    required this.height,
+    required this.onPressed,
+    required this.child,
+    this.showBar = false,
+    this.open = false,
+    this.focusNode,
+  });
+
+  final double height;
+  final VoidCallback onPressed;
+  final Widget child;
+
+  /// Whether to draw the current-page bar.
+  final bool showBar;
+
+  /// Whether the menu of an overflow trigger is open.
+  final bool open;
+  final FocusNode? focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final CarbonThemeData theme = CarbonTheme.of(context);
+    return CarbonInteraction(
+      onPressed: onPressed,
+      focusNode: focusNode,
+      builder: (BuildContext context, Set<WidgetState> states) =>
+          CarbonFocusRing(
+            visible: states.contains(WidgetState.focused),
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: <Widget>[
+                Container(
+                  constraints: BoxConstraints(
+                    minWidth: height,
+                    minHeight: height,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CarbonSpacing.spacing02,
+                  ),
+                  decoration: BoxDecoration(
+                    color: switch (states.contains(WidgetState.hovered)) {
+                      true => theme.backgroundHover,
+                      false when open => theme.backgroundSelected,
+                      false => const Color(0x00000000),
+                    },
+                  ),
+                  child: Center(widthFactor: 1, heightFactor: 1, child: child),
+                ),
+                if (showBar)
+                  SizedBox(
+                    width: CarbonSpacing.spacing05,
+                    height: CarbonSpacing.spacing02,
+                    child: ColoredBox(color: theme.borderInteractive),
+                  ),
+              ],
+            ),
+          ),
+    );
+  }
+}
+
+/// An ellipsis that opens a menu of the hidden pages.
+class _PageOverflow extends StatefulWidget {
+  const _PageOverflow({
+    required this.firstPage,
+    required this.count,
+    required this.height,
+    required this.onSelected,
+  });
+
+  /// The 0-based index of the first hidden page.
+  final int firstPage;
+  final int count;
+  final double height;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<_PageOverflow> createState() => _PageOverflowState();
+}
+
+class _PageOverflowState extends State<_PageOverflow> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'Carbon page overflow');
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int firstPage = widget.firstPage;
+    return CarbonOverflowMenu(
+      iconDescription: _overflowLabel,
+      focusNode: _focusNode,
+      triggerBuilder: (BuildContext context, bool open, VoidCallback toggle) =>
+          Semantics(
+            container: true,
+            button: true,
+            expanded: open,
+            label: _overflowLabel,
+            child: _PageCell(
+              height: widget.height,
+              open: open,
+              focusNode: _focusNode,
+              onPressed: toggle,
+              child: const _Ellipsis(),
+            ),
+          ),
+      items: <Widget>[
+        for (int page = firstPage; page < firstPage + widget.count; page++)
+          CarbonMenuItem(
+            label: '${page + 1}',
+            onPressed: () => widget.onSelected(page),
+          ),
+      ],
+    );
+  }
+}
+
+/// A static overflow ellipsis (when overflow menus are disabled).
+class _StaticEllipsis extends StatelessWidget {
+  const _StaticEllipsis({required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    enabled: false,
+    label: _overflowLabel,
+    child: SizedBox.square(
+      dimension: height,
+      child: const Center(child: _Ellipsis()),
+    ),
+  );
+}
+
+/// Carbon's horizontal ellipsis, 4px below the centre.
+class _Ellipsis extends StatelessWidget {
+  const _Ellipsis();
+
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+    offset: const Offset(0, CarbonSpacing.spacing02),
+    child: const CarbonIcon(CarbonIcons.overflowMenuHorizontal),
+  );
 }
