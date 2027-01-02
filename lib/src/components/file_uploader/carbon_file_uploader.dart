@@ -163,9 +163,7 @@ class _CarbonFileUploaderDropContainerState
         onActivate: action,
         builder: (FocusNode focusNode) => ExcludeSemantics(
           child: MouseRegion(
-            cursor: widget.disabled
-                ? SystemMouseCursors.forbidden
-                : SystemMouseCursors.click,
+            cursor: _cursor(action, disabled: widget.disabled),
             onEnter: (_) => setState(() => _hovered = true),
             onExit: (_) => setState(() => _hovered = false),
             child: GestureDetector(
@@ -194,6 +192,12 @@ class _CarbonFileUploaderDropContainerState
       ),
     );
   }
+}
+
+/// The cursor over a control that runs [action].
+MouseCursor _cursor(VoidCallback? action, {required bool disabled}) {
+  if (disabled) return SystemMouseCursors.forbidden;
+  return action == null ? SystemMouseCursors.basic : SystemMouseCursors.click;
 }
 
 /// Runs [action] when [event] presses Enter or Space.
@@ -236,7 +240,7 @@ class _DropZone extends StatelessWidget {
         : theme.linkPrimary;
 
     // Hover, focus and drag-over all draw `outline: 2px solid $focus;
-    // outline-offset: -2px`. Only hover and focus underline the label.
+    // outline-offset: -2px`. Hover, focus and press underline the label.
     return CarbonFocusRing(
       visible: active || dragOver,
       child: CustomPaint(
@@ -255,7 +259,7 @@ class _DropZone extends StatelessWidget {
             label,
             style: CarbonTypeStyles.bodyCompact01.copyWith(
               color: color,
-              decoration: active ? TextDecoration.underline : null,
+              decoration: active || pressed ? TextDecoration.underline : null,
               decorationColor: color,
             ),
           ),
@@ -409,7 +413,9 @@ class CarbonFileUploaderItem extends StatefulWidget {
 }
 
 class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
-  bool _deleteFocused = false;
+  /// Keeps the row's state, and with it the focused control, when [build]
+  /// nests the row differently because `invalid` changed.
+  final GlobalKey _rowKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -418,6 +424,7 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
     final Color text = widget.disabled ? theme.textDisabled : theme.textPrimary;
 
     final Widget row = ConstrainedBox(
+      key: _rowKey,
       // `min-block-size: layout.size('height')`. An invalid row reaches it
       // with its block padding around `grid-template-rows: minmax(24px, auto)`.
       constraints: BoxConstraints(
@@ -447,9 +454,7 @@ class _CarbonFileUploaderItemState extends State<CarbonFileUploaderItem> {
             status: widget.status,
             invalid: widget.invalid,
             disabled: widget.disabled,
-            deleteFocused: _deleteFocused,
             onDelete: widget.onDelete,
-            onDeleteFocusChange: (bool f) => setState(() => _deleteFocused = f),
           ),
         ],
       ),
@@ -591,17 +596,13 @@ class _StateContainer extends StatelessWidget {
     required this.status,
     required this.invalid,
     required this.disabled,
-    required this.deleteFocused,
     required this.onDelete,
-    required this.onDeleteFocusChange,
   });
 
   final CarbonFileStatus status;
   final bool invalid;
   final bool disabled;
-  final bool deleteFocused;
   final VoidCallback? onDelete;
-  final ValueChanged<bool> onDeleteFocusChange;
 
   @override
   Widget build(BuildContext context) {
@@ -631,9 +632,7 @@ class _StateContainer extends StatelessWidget {
               ),
               CarbonFileStatus.edit => _DeleteButton(
                 disabled: disabled,
-                focused: deleteFocused,
                 onDelete: onDelete,
-                onFocusChange: onDeleteFocusChange,
               ),
             },
           ],
@@ -644,23 +643,24 @@ class _StateContainer extends StatelessWidget {
 }
 
 /// The close (remove) control for an editable item.
-class _DeleteButton extends StatelessWidget {
-  const _DeleteButton({
-    required this.disabled,
-    required this.focused,
-    required this.onDelete,
-    required this.onFocusChange,
-  });
+class _DeleteButton extends StatefulWidget {
+  const _DeleteButton({required this.disabled, required this.onDelete});
 
   final bool disabled;
-  final bool focused;
   final VoidCallback? onDelete;
-  final ValueChanged<bool> onFocusChange;
+
+  @override
+  State<_DeleteButton> createState() => _DeleteButtonState();
+}
+
+class _DeleteButtonState extends State<_DeleteButton> {
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
     final CarbonThemeData theme = CarbonTheme.of(context);
-    final VoidCallback? action = disabled ? null : onDelete;
+    final bool disabled = widget.disabled;
+    final VoidCallback? action = disabled ? null : widget.onDelete;
 
     return CarbonControlSemantics(
       state: CarbonControlState.resolve(hasCallback: action != null),
@@ -670,9 +670,7 @@ class _DeleteButton extends StatelessWidget {
       onActivate: action,
       builder: (FocusNode focusNode) => ExcludeSemantics(
         child: MouseRegion(
-          cursor: disabled
-              ? SystemMouseCursors.forbidden
-              : SystemMouseCursors.click,
+          cursor: _cursor(action, disabled: disabled),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: action,
@@ -680,9 +678,9 @@ class _DeleteButton extends StatelessWidget {
               focusNode: focusNode,
               canRequestFocus: action != null,
               onKeyEvent: (_, KeyEvent event) => _activateOnKey(event, action),
-              onFocusChange: onFocusChange,
+              onFocusChange: (bool f) => setState(() => _focused = f),
               child: CarbonFocusRing(
-                visible: focused,
+                visible: action != null && _focused,
                 child: SizedBox.square(
                   dimension: CarbonSpacing.spacing06,
                   child: Center(

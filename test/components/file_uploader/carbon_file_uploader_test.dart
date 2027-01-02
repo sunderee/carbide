@@ -22,6 +22,7 @@ Widget _host(
   Widget child, {
   double scale = 1,
   TextDirection direction = TextDirection.ltr,
+  double width = 360,
 }) => Directionality(
   textDirection: direction,
   child: MediaQuery(
@@ -30,7 +31,7 @@ Widget _host(
       data: CarbonThemeData.white,
       child: Align(
         alignment: Alignment.topLeft,
-        child: SizedBox(width: 360, child: child),
+        child: SizedBox(width: width, child: child),
       ),
     ),
   ),
@@ -74,6 +75,17 @@ CarbonFocusRing _ringAround(WidgetTester tester, Finder of) =>
     tester.widget<CarbonFocusRing>(
       find.ancestor(of: of, matching: find.byType(CarbonFocusRing)).first,
     );
+
+final Finder _closeIcon = find.byWidgetPredicate(
+  (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.close,
+);
+
+/// The cursor of the innermost mouse region around [of].
+MouseCursor _cursorAround(WidgetTester tester, Finder of) => tester
+    .widget<MouseRegion>(
+      find.ancestor(of: of, matching: find.byType(MouseRegion)).first,
+    )
+    .cursor;
 
 /// The bare host has no WidgetsApp shortcut map, so real Tab traversal is
 /// wired up locally (same pattern as the ui_shell header tests).
@@ -189,7 +201,7 @@ void main() {
     });
 
     for (final double scale in <double>[1.3, 2]) {
-      testWidgets('grows with its label at ${scale}x', (
+      testWidgets('grows with its label at ${scale}x in 320px', (
         WidgetTester tester,
       ) async {
         await tester.pumpWidget(
@@ -199,6 +211,7 @@ void main() {
               onPressed: () {},
             ),
             scale: scale,
+            width: 320,
           ),
         );
         final RenderParagraph label = tester.renderObject(
@@ -206,13 +219,21 @@ void main() {
         );
         final double needed = label.getMaxIntrinsicHeight(label.size.width);
         expect(label.size.height, greaterThanOrEqualTo(needed));
+        final Size zone = tester.getSize(_dropZone);
+        expect(zone.width, 320);
         expect(
-          tester.getSize(_dropZone).height,
+          zone.height,
           math.max(
             CarbonFileUploaderDropContainer.height,
             needed + 2 * CarbonSpacing.spacing05,
           ),
         );
+        if (scale == 2) {
+          expect(
+            zone.height,
+            greaterThan(CarbonFileUploaderDropContainer.height),
+          );
+        }
       });
     }
 
@@ -256,6 +277,53 @@ void main() {
       Focus.of(tester.element(label)).requestFocus();
       await tester.pumpAndSettle();
       expectLook(theme.linkPrimary, active: true);
+    });
+
+    testWidgets('a touch press underlines the label without the outline', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          CarbonFileUploaderDropContainer(label: 'Drop zone', onPressed: () {}),
+        ),
+      );
+      final Finder label = find.text('Drop zone');
+      TextStyle style() => tester.widget<Text>(label).style!;
+
+      final TestGesture touch = await tester.startGesture(
+        tester.getCenter(_dropZone),
+      );
+      await tester.pump(kPressTimeout);
+      expect(style().color, theme.textPrimary);
+      expect(style().decoration, TextDecoration.underline);
+      expect(_ringAround(tester, label).visible, isFalse);
+
+      await touch.up();
+      await tester.pump();
+      expect(style().color, theme.linkPrimary);
+      expect(style().decoration, isNull);
+    });
+
+    testWidgets('the cursor follows whether it can be activated', (
+      WidgetTester tester,
+    ) async {
+      for (final (VoidCallback? onPressed, bool disabled, MouseCursor cursor)
+          in <(VoidCallback?, bool, MouseCursor)>[
+            (() {}, false, SystemMouseCursors.click),
+            (null, false, SystemMouseCursors.basic),
+            (() {}, true, SystemMouseCursors.forbidden),
+          ]) {
+        await tester.pumpWidget(
+          _host(
+            CarbonFileUploaderDropContainer(
+              label: 'Drop zone',
+              onPressed: onPressed,
+              disabled: disabled,
+            ),
+          ),
+        );
+        expect(_cursorAround(tester, find.text('Drop zone')), cursor);
+      }
     });
 
     testWidgets('disabling during a press clears the pressed color', (
@@ -337,6 +405,101 @@ void main() {
       expect(find.text('report.pdf'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Remove file'));
       expect(removed, 1);
+    });
+
+    testWidgets('the remove cursor follows whether it can be activated', (
+      WidgetTester tester,
+    ) async {
+      for (final (VoidCallback? onDelete, bool disabled, MouseCursor cursor)
+          in <(VoidCallback?, bool, MouseCursor)>[
+            (() {}, false, SystemMouseCursors.click),
+            (null, false, SystemMouseCursors.basic),
+            (() {}, true, SystemMouseCursors.forbidden),
+          ]) {
+        await tester.pumpWidget(
+          _host(
+            CarbonFileUploaderItem(
+              name: 'a.pdf',
+              onDelete: onDelete,
+              disabled: disabled,
+            ),
+          ),
+        );
+        expect(_cursorAround(tester, _closeIcon), cursor);
+      }
+    });
+
+    testWidgets('the remove focus ring does not outlive its focus', (
+      WidgetTester tester,
+    ) async {
+      Future<void> pumpItem({
+        CarbonFileStatus status = CarbonFileStatus.edit,
+        bool disabled = false,
+        bool removable = true,
+      }) => tester.pumpWidget(
+        _host(
+          CarbonFileUploaderItem(
+            name: 'a.pdf',
+            status: status,
+            disabled: disabled,
+            onDelete: removable ? () {} : null,
+          ),
+        ),
+      );
+      bool ring() => _ringAround(tester, _closeIcon).visible;
+      Future<void> focusRemove() async {
+        Focus.of(tester.element(_closeIcon)).requestFocus();
+        await tester.pumpAndSettle();
+        expect(ring(), isTrue);
+      }
+
+      for (final CarbonFileStatus status in <CarbonFileStatus>[
+        CarbonFileStatus.uploading,
+        CarbonFileStatus.complete,
+      ]) {
+        await pumpItem();
+        await focusRemove();
+        await pumpItem(status: status);
+        await pumpItem();
+        expect(ring(), isFalse, reason: status.name);
+      }
+
+      // The ring goes in the same frame, before the focus change arrives.
+      await focusRemove();
+      await pumpItem(disabled: true);
+      expect(ring(), isFalse);
+      await pumpItem();
+      await tester.pump();
+      expect(ring(), isFalse);
+
+      await focusRemove();
+      await pumpItem(removable: false);
+      expect(ring(), isFalse);
+    });
+
+    testWidgets('the remove control keeps focus when validity changes', (
+      WidgetTester tester,
+    ) async {
+      Future<void> pumpItem({required bool invalid}) => tester.pumpWidget(
+        _host(
+          CarbonFileUploaderItem(
+            name: 'a.pdf',
+            invalid: invalid,
+            errorSubject: 'File type invalid',
+            onDelete: () {},
+          ),
+        ),
+      );
+      await pumpItem(invalid: false);
+      Focus.of(tester.element(_closeIcon)).requestFocus();
+      await tester.pumpAndSettle();
+
+      for (final bool invalid in <bool>[true, false]) {
+        await pumpItem(invalid: invalid);
+        await tester.pumpAndSettle();
+        expect(Focus.of(tester.element(_closeIcon)).hasPrimaryFocus, isTrue);
+        expect(_ringAround(tester, _closeIcon).visible, isTrue);
+      }
     });
 
     testWidgets('complete status shows the checkmark in interactive', (
@@ -733,13 +896,10 @@ void main() {
       );
 
       // Second Tab stop: the item's remove ('x') button, with the ring.
-      final Finder close = find.byWidgetPredicate(
-        (Widget w) => w is CarbonIcon && w.icon == CarbonIcons.close,
-      );
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
-      expect(Focus.of(tester.element(close)).hasPrimaryFocus, isTrue);
-      expect(_ringAround(tester, close).visible, isTrue);
+      expect(Focus.of(tester.element(_closeIcon)).hasPrimaryFocus, isTrue);
+      expect(_ringAround(tester, _closeIcon).visible, isTrue);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
