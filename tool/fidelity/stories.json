@@ -1756,7 +1756,7 @@
           "height": 420
         },
         "target": ".cds--menu--open",
-        "finding": "Capture the open menu, which paints outside its 0px story root, with focus on Share with and its submenu closed. Known differences: Carbide shares one column between checkmarks and icons, fills the focused row, and gives selectable items no icon or shortcut. The test font has no command or delete symbols, and test shadows are solid."
+        "finding": "Capture the open menu, which paints outside its 0px story root, with focus on Share with and its submenu closed. The checkmark and icon columns, selectable icons and shortcuts, and the unfilled focused row match (#538). The test font has no command or delete symbols, and test shadows are solid."
       },
       "baseline": {
         "algorithm": "mean-absolute-24x24-luminance",
