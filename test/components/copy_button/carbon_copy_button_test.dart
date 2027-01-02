@@ -4,7 +4,7 @@
 // Version 2.0. See the LICENSE file in the project root.
 
 import 'package:carbide/carbide.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPressTimeout;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -105,6 +105,46 @@ void main() {
         tester.getSize(find.byKey(const ValueKey<String>('lg'))),
         const Size(48, 48),
       );
+    });
+
+    testWidgets('disabling during a press ends the press', (
+      WidgetTester tester,
+    ) async {
+      final ValueNotifier<bool> enabled = ValueNotifier<bool>(true);
+      addTearDown(enabled.dispose);
+      await tester.pumpWidget(
+        _host(
+          ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, bool value, _) =>
+                CarbonCopyButton(value: 'token', enabled: value),
+          ),
+        ),
+      );
+      Color fill() => tester
+          .widget<ColoredBox>(
+            find
+                .descendant(
+                  of: find.byType(CarbonCopyButton),
+                  matching: find.byType(ColoredBox),
+                )
+                .first,
+          )
+          .color;
+      final TestGesture touch = await tester.startGesture(
+        tester.getCenter(find.byType(CarbonCopyButton)),
+      );
+      await tester.pump(kPressTimeout);
+      expect(fill(), CarbonThemeData.white.layerActive01);
+
+      enabled.value = false;
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await touch.up();
+
+      enabled.value = true;
+      await tester.pump();
+      expect(fill(), CarbonThemeData.white.layer01);
     });
 
     testWidgets('rest fill is the contextual layer token', (

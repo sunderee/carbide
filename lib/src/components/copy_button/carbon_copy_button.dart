@@ -132,6 +132,14 @@ class _CarbonCopyState extends State<CarbonCopy> {
   static const int _leaveDelayMs = 300;
 
   @override
+  void didUpdateWidget(CarbonCopy oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Disabling during a press cancels the tap while this widget rebuilds, when
+    // `setState` is not allowed. Ending the press here makes that a no-op.
+    if (!widget.enabled) _pressed = false;
+  }
+
+  @override
   void dispose() {
     _feedbackTimer?.cancel();
     _hoverTimer?.cancel();
@@ -144,6 +152,10 @@ class _CarbonCopyState extends State<CarbonCopy> {
 
   String get _currentLabel =>
       _feedback ? widget.feedback : (widget.label ?? '');
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
 
   void _setHovered(bool value) {
     _hoverTimer?.cancel();
@@ -242,13 +254,9 @@ class _CarbonCopyState extends State<CarbonCopy> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: enabled ? _activate : null,
-              onTapDown: enabled
-                  ? (_) => setState(() => _pressed = true)
-                  : null,
-              onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
-              onTapCancel: enabled
-                  ? () => setState(() => _pressed = false)
-                  : null,
+              onTapDown: enabled ? (_) => _setPressed(true) : null,
+              onTapUp: enabled ? (_) => _setPressed(false) : null,
+              onTapCancel: enabled ? () => _setPressed(false) : null,
               child: Focus(
                 focusNode: focus,
                 autofocus: widget.autofocus,
