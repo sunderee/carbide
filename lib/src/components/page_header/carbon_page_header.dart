@@ -671,17 +671,20 @@ class _StructuredTitleRowState extends State<_StructuredTitleRow> {
                   ],
                   triggerBuilder:
                       (BuildContext context, bool open, VoidCallback toggle) =>
-                          CarbonButton.iconOnly(
-                            icon: CarbonIcons.overflowMenuVertical,
-                            iconDescription: header.actionsOverflowLabel,
-                            kind: CarbonButtonKind.ghost,
-                            size: CarbonButtonSize.sm,
-                            focusNode: _overflowFocus,
-                            isSelected: open,
-                            onPressed: () {
-                              _overflowFocus.requestFocus();
-                              toggle();
-                            },
+                          Semantics(
+                            expanded: open,
+                            child: CarbonButton.iconOnly(
+                              icon: CarbonIcons.overflowMenuVertical,
+                              iconDescription: header.actionsOverflowLabel,
+                              kind: CarbonButtonKind.ghost,
+                              size: CarbonButtonSize.sm,
+                              focusNode: _overflowFocus,
+                              isSelected: open,
+                              onPressed: () {
+                                _overflowFocus.requestFocus();
+                                toggle();
+                              },
+                            ),
                           ),
                 ),
             ],

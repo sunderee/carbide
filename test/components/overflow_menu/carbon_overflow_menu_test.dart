@@ -64,6 +64,44 @@ void main() {
     ),
   ];
 
+  group('expanded state (#608)', () {
+    for (final (String label, Widget control) in <(String, Widget)>[
+      ('Options', CarbonOverflowMenu(items: items((_) {}))),
+      ('Actions', CarbonMenuButton(label: 'Actions', items: items((_) {}))),
+      (
+        'Additional actions',
+        CarbonComboButton(
+          label: 'Save',
+          onPressed: () {},
+          items: items((_) {}),
+        ),
+      ),
+    ]) {
+      testWidgets(
+        '${control.runtimeType} names, opens and describes one node',
+        (WidgetTester tester) async {
+          final SemanticsHandle handle = tester.ensureSemantics();
+          await tester.pumpWidget(_host(control));
+          Matcher trigger({required bool open}) => isSemantics(
+            label: label,
+            isButton: true,
+            hasTapAction: true,
+            hasExpandedState: true,
+            isExpanded: open,
+          );
+          final Finder node = find.bySemanticsLabel(label);
+          expect(tester.getSemantics(node), trigger(open: false));
+          tester.semantics.tap(find.semantics.byLabel(label));
+          await tester.pumpAndSettle();
+          expect(tester.getSemantics(node), trigger(open: true));
+          await pressKey(tester, LogicalKeyboardKey.escape);
+          expect(tester.getSemantics(node), trigger(open: false));
+          handle.dispose();
+        },
+      );
+    }
+  });
+
   group('CarbonOverflowMenu', () {
     testWidgets('icon trigger opens the menu; an item runs + closes', (
       WidgetTester tester,
