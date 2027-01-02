@@ -13,6 +13,14 @@
 - `CarbonPaginationNav` page numbers have 4px side padding and the letter
   spacing of `body-compact-01` (#606). Buttons grow for wide numbers.
 - `CarbonPaginationNav` announces "Page 3 of 25" when the page changes (#607).
+- `CarbonPaginationNav` calls `onChange` when the current page is tapped, as in
+  Carbon (#610). It did so only with `loop`, which now only affects the arrows.
+- `CarbonPaginationNav` keeps the visible pages in place until the current page
+  would be hidden (#611). It centered the current page on every change, which
+  moved buttons under the pointer and keyboard focus to another page.
+- `CarbonPaginationNav` moves focus to the current page when the focused
+  overflow disappears, such as after choosing page 2 from it (#612). Focus left
+  the control.
 - Assistive technology reads the triggers of `CarbonOverflowMenu`,
   `CarbonMenuButton`, `CarbonComboButton`, the `CarbonPaginationNav` overflow
   and the `CarbonPageHeader` action overflow as expanded or collapsed (#608).
